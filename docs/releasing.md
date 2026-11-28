@@ -60,8 +60,8 @@ lintian overrides ship in the .deb (`packaging/debian/lintian-overrides`, instal
 lintian, overridden:
 
 - `no-manual-page` (W, the five binaries): no man pages yet; each binary has `--help`.
-- `hardening-no-fortify-functions` (I): Rust code calls none of the C library functions
-  that `_FORTIFY_SOURCE` wraps.
+- `hardening-no-fortify-functions` (I): `_FORTIFY_SOURCE` is a C header mechanism; the
+  calls rustc generates (memcpy and friends) do not go through it.
 - `initial-upload-closes-no-bugs` (W): the package is not uploaded to Debian, so there is no
   ITP bug to close.
 

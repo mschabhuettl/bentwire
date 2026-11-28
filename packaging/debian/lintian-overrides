@@ -4,8 +4,8 @@
 # No man pages yet: every binary documents itself with --help.
 bentwire: no-manual-page [usr/bin/*]
 
-# Rust code does not use the C library's fortifiable functions (memcpy and friends come
-# from Rust's own implementations), so there is nothing for _FORTIFY_SOURCE to wrap.
+# _FORTIFY_SOURCE is a C header mechanism: the calls rustc generates (memcpy, memmove,
+# ...) do not go through those headers, so the *_chk variants never appear.
 bentwire: hardening-no-fortify-functions [usr/bin/*]
 
 # The package is not uploaded to Debian, so there is no ITP bug for the first changelog

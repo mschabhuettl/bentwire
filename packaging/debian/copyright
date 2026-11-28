@@ -19,6 +19,13 @@ Files: *
 Copyright: 2026 Matthias Schabhüttl
 License: Expat or Apache-2.0
 
+Files: vendor/*
+Copyright: The authors of each crate (see its Cargo.toml and credits.md)
+License: Expat
+Comment:
+ The crates not named in the stanzas below: licensed under MIT, or with MIT
+ as one of their alternatives, which bentwire uses.
+
 Files: characters/builtin/*
 Copyright: 2026 Matthias Schabhüttl
 License: CC0-1.0
@@ -82,7 +89,7 @@ License: Unlicense
 Files: vendor/encoding_rs/*
 Copyright: Mozilla Foundation
            WHATWG (Apple, Google, Mozilla, Microsoft)
-License: (Expat or Apache-2.0) and BSD-3-clause
+License: Expat or Apache-2.0, and BSD-3-clause
 Comment:
  encoding_rs includes data derived from the WHATWG Encoding Standard, licensed
  under the BSD 3-Clause License.
@@ -90,7 +97,7 @@ Comment:
 Files: vendor/unicode-ident/*
 Copyright: David Tolnay
            1991-2023 Unicode, Inc.
-License: (Expat or Apache-2.0) and Unicode-3.0
+License: Expat or Apache-2.0, and Unicode-3.0
 
 License: Expat
  Permission is hereby granted, free of charge, to any person obtaining a copy
