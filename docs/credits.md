@@ -66,6 +66,16 @@ generator, no traced or copied artwork and no third-party data. It is dedicated 
 public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), with the
 same `LICENSE` files as Wire.
 
+## Cron
+
+Cron (`characters/builtin/cron`, `cron-retro`) is bentwire's fourth own character, a
+twin-bell alarm clock with a face, made the same way as Wire, Quack and Hermit: the vector
+rig in `crates/bentwire-convert/src/cron/`, the shared rasteriser and animation table in
+`crates/bentwire-convert/src/own/` and its chimes, ring and tick synthesized by code, with
+no image generator, no traced or copied artwork and no third-party data. It is dedicated to
+the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), with
+the same `LICENSE` files as Wire.
+
 ## Tahoma replacement (Wine)
 
 `assets/fonts/tahoma.ttf` and `tahomabd.ttf` are Wine's metric-compatible Tahoma

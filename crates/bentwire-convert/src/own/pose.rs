@@ -81,15 +81,20 @@ pub struct Pose {
     /// Per arm (screen left, screen right): upper arm angle from straight down, outward
     /// positive, and the elbow bend added for the forearm; degrees.
     pub arms: [(f64, f64); 2],
-    /// Curl on top, degrees.
+    /// Curl on top, degrees (Cron: the hammer's swing, which shakes the bells).
     pub curl: f64,
     pub prop: Prop,
-    /// Whole figure turned about the ground point, degrees clockwise (Quack's wobble; Wire
-    /// does not use it).
+    /// Whole figure turned about the ground point, degrees clockwise (Quack's wobble, Cron's
+    /// ring and tick; Wire does not use it).
     pub rock: f64,
     /// How far the figure has pulled into its shell, 0 (out) to 1 (gone inside); Hermit's
     /// retreat, Wire and Quack do not use it.
     pub tuck: f64,
+    /// How far clock hands have turned, degrees clockwise (the minute hand; the hour hand
+    /// turns a twelfth of it); Cron's, the others do not use it.
+    pub hands: f64,
+    /// How far bells hang down, 0 to 1 (Cron asleep); the others do not use it.
+    pub droop: f64,
 }
 
 pub const REST: Pose = Pose {
@@ -110,6 +115,8 @@ pub const REST: Pose = Pose {
     prop: Prop::None,
     rock: 0.0,
     tuck: 0.0,
+    hands: 0.0,
+    droop: 0.0,
 };
 
 impl Pose {
@@ -149,6 +156,8 @@ impl Pose {
             prop: if h { b.prop } else { self.prop },
             rock: l(self.rock, b.rock),
             tuck: l(self.tuck, b.tuck),
+            hands: l(self.hands, b.hands),
+            droop: l(self.droop, b.droop),
         }
     }
 }

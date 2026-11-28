@@ -1,10 +1,11 @@
-//! The builtin characters Wire, Quack and Hermit (A-CHAR-1): reproducible, complete in both
+//! The builtin characters Wire, Quack, Hermit and Cron (A-CHAR-1): reproducible, complete in both
 //! renderings, every animation ends (or is an idle loop), mouths on the frames speech holds,
 //! and the committed copy in characters/builtin is what the generator writes.
 
 use bentwire_character::model::{Branch, Exit, Manifest};
 use bentwire_character::write::PackageData;
 use bentwire_character::{AGENT_STATES, Character};
+use bentwire_convert::cron::CRON;
 use bentwire_convert::hermit::HERMIT;
 use bentwire_convert::own::{Design, LICENCE, Style};
 use bentwire_convert::quack::QUACK;
@@ -32,7 +33,7 @@ impl Ch {
     }
 }
 
-const CHARS: [Ch; 6] = [
+const CHARS: [Ch; 8] = [
     Ch {
         design: &WIRE,
         style: Style::Modern,
@@ -63,16 +64,26 @@ const CHARS: [Ch; 6] = [
         style: Style::Retro,
         n: 5,
     },
+    Ch {
+        design: &CRON,
+        style: Style::Modern,
+        n: 6,
+    },
+    Ch {
+        design: &CRON,
+        style: Style::Retro,
+        n: 7,
+    },
 ];
 
 /// Each character built once per test binary (a build takes seconds in debug mode).
 fn built(c: Ch) -> &'static PackageData {
-    static CELLS: [OnceLock<PackageData>; 6] = [const { OnceLock::new() }; 6];
+    static CELLS: [OnceLock<PackageData>; 8] = [const { OnceLock::new() }; 8];
     CELLS[c.n].get_or_init(|| c.design.build(c.style).unwrap())
 }
 
 fn loaded(c: Ch) -> &'static Character {
-    static CELLS: [OnceLock<Character>; 6] = [const { OnceLock::new() }; 6];
+    static CELLS: [OnceLock<Character>; 8] = [const { OnceLock::new() }; 8];
     CELLS[c.n].get_or_init(|| built(c).load().unwrap())
 }
 
@@ -412,6 +423,8 @@ fn a_char_1_committed_builtin_matches_generator() {
     assert_eq!(
         ids,
         [
+            "cron",
+            "cron-retro",
             "hermit",
             "hermit-retro",
             "quack",
@@ -448,7 +461,7 @@ fn assert_manifest_ids(m: &Manifest, name: &str) {
 }
 
 /// Quack's own touches within the shared table: Alert and GetAttention squeak (Wire's are
-/// silent, Hermit's clack), and Idle1_3 rocks the whole duck one way and then the other.
+/// silent, Hermit's clack, Cron's ring), and Idle1_3 rocks the whole duck one way and then the other.
 #[test]
 fn a_char_1_quack_squeaks_and_wobbles() {
     for ch in CHARS {
@@ -458,6 +471,7 @@ fn a_char_1_quack_squeaks_and_wobbles() {
         let own = match ch.design.id {
             "quack" => Some("squeak"),
             "hermit" => Some("clack"),
+            "cron" => Some("ring"),
             _ => None,
         };
         for a in ["Alert", "GetAttention"] {
@@ -532,5 +546,63 @@ fn a_char_1_hermit_hides_in_its_shell() {
         let sleep = counts("Idle3_1");
         let half = sleep.iter().filter(|&&n| n > 0 && n < rest / 2).count();
         assert!(half >= 4, "{ch:?}: asleep half inside: {sleep:?}");
+    }
+}
+
+/// Pixels of a picture in the colour of Cron's clock hands (Role::Hands).
+fn hands(p: &bentwire_character::Rgba) -> Vec<usize> {
+    p.data
+        .chunks(4)
+        .enumerate()
+        .filter(|(_, c)| *c == [0x2c, 0x3c, 0x5c, 0xff])
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// Cron's own touches within the shared table: its hands spin through Processing (no gear),
+/// it rings on Alert and GetAttention (the hammer swings, so the frames differ), its minute
+/// hand ticks on in Idle1_3, and it has its sounds.
+#[test]
+fn a_char_1_cron_spins_its_hands_and_rings() {
+    for ch in CHARS.into_iter().filter(|c| c.design.id == "cron") {
+        let c = loaded(ch);
+        let m = &c.manifest;
+        for id in ["show", "hide", "ring", "tick"] {
+            assert!(m.sounds.iter().any(|(s, _)| s == id), "{ch:?} {id}");
+        }
+        let frames = |name: &str| -> Vec<Vec<usize>> {
+            m.animation(name)
+                .unwrap()
+                .frames
+                .iter()
+                .map(|f| hands(&c.compose_frame(f, None, 1)))
+                .collect()
+        };
+        let rest = frames("RestPose").remove(0);
+        assert!(rest.len() > 10, "{ch:?}: {}", rest.len());
+        // Processing: the hands stand differently from one turn frame to the next.
+        let p = frames("Processing");
+        let turn = &p[1..9];
+        for w in turn.windows(2) {
+            assert!(!w[0].is_empty() && w[0] != w[1], "{ch:?}");
+        }
+        let mut distinct = turn.to_vec();
+        distinct.sort();
+        distinct.dedup();
+        assert!(distinct.len() >= 4, "{ch:?}: {}", distinct.len());
+        assert_eq!(*p.last().unwrap(), rest, "{ch:?}");
+        // Idle1_3: the minute hand moves on and comes back to rest.
+        let tick = frames("Idle1_3");
+        assert!(tick.iter().any(|h| *h != rest), "{ch:?}");
+        assert_eq!(*tick.last().unwrap(), rest, "{ch:?}");
+        // Ringing: consecutive Alert frames swing the other way.
+        let a = &m.animation("Alert").unwrap().frames;
+        let pic = |i: usize| c.compose_frame(&a[i], None, 1).data;
+        assert!(pic(1) != pic(2) && pic(2) != pic(3), "{ch:?}");
+        assert_eq!(a[0].sound.as_deref(), Some("ring"));
+        assert_eq!(
+            m.animation("Idle1_3").unwrap().frames[0].sound.as_deref(),
+            Some("tick")
+        );
     }
 }
