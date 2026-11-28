@@ -52,7 +52,7 @@ ships no Microsoft characters: they live in the separate
 <td align="center"><img src="https://raw.githubusercontent.com/mschabhuettl/bentwire-classics/main/screenshots/tour.gif" width="400" alt="Clippit, Merlin, Genie, Peedy and Rover one after another: each appears, greets and leaves"><br>Some of the classic characters</td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/screenshots/tour.gif" width="400" alt="Cron, Hermit, Quack and Wire, each smooth and retro, one after another: each appears, greets and leaves"><br>The builtin characters</td>
+<td align="center" colspan="2"><img src="docs/screenshots/tour.gif" width="400" alt="Blink, Cron, Hermit, Quack and Wire, each smooth and retro, one after another: each appears, greets and leaves"><br>The builtin characters</td>
 </tr>
 </table>
 
@@ -105,7 +105,7 @@ yay -S bentwire
 
 The PKGBUILDs are kept in [`packaging/aur/`](packaging/aur/).
 
-The package installs the daemon, the CLI, the builtin characters Wire, Quack, Hermit and Cron
+The package installs the daemon, the CLI, the builtin characters Wire, Quack, Hermit, Cron and Blink
 and the D-Bus activation file, so `bentwire say hello` starts the daemon on demand. The optional systemd user unit is
 installed but not enabled. The classics pack is not packaged, because its repository grants
 no licence for Microsoft's files; install it as described [below](#the-classics-pack).
@@ -144,7 +144,7 @@ cd bentwire
 cargo build --release -p bentwired -p bentwire
 install -Dm755 target/release/bentwired target/release/bentwire -t ~/.local/bin/
 
-# The builtin characters, Wire, Quack, Hermit and Cron.
+# The builtin characters, Wire, Quack, Hermit, Cron and Blink.
 mkdir -p ~/.local/share/bentwire/characters
 cp -r characters/builtin ~/.local/share/bentwire/characters/
 
@@ -168,7 +168,7 @@ Release binaries for x86_64 Linux are attached to each
 
 Each [GitHub release](https://github.com/mschabhuettl/bentwire/releases) has a Flatpak
 bundle, `bentwire-VERSION-x86_64.flatpak` (app ID `org.bentwire.Agent`, with Wire, Quack,
-Hermit, Cron and espeak-ng). The runtime comes from Flathub:
+Hermit, Cron, Blink and espeak-ng). The runtime comes from Flathub:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -220,6 +220,17 @@ same way (`crates/bentwire-convert/src/cron/`, CC0), as `cron` and `cron-retro`
 (`bentwire select cron`). It has Wire's animations, spins its hands while it processes and
 searches, ticks its minute hand on when idle, rings on Alert and GetAttention (bells
 shaking, the hammer a blur) and lets its bells droop while it sleeps.
+
+### Blink, the text cursor
+
+<img src="docs/images/blink.png" width="496" alt="Blink, a green block text cursor with a face, little arms and feet, says hello in the Agent word balloon: on the left smooth, on the right the retro rendering with hard pixels">
+
+Blink is the fifth builtin character: a text cursor with a face, drawn by code the same way
+(`crates/bentwire-convert/src/blink/`, CC0), as `blink` and `blink-retro` (`bentwire select
+blink`). It has Wire's animations, blinks (the block goes hollow and comes back) when idle,
+types a short line with a key click per character while it writes, turns into an I-beam
+while it searches, shows a text spinner while it processes, flashes on Alert and beeps on
+Alert and GetAttention.
 
 ### The classics pack
 

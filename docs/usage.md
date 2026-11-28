@@ -87,7 +87,9 @@ shell: `hermit` and `hermit-retro` (`bentwire select hermit`); it peeks out of i
 pulls into it to hide, when surprised and to sleep, and clacks its claws on Alert and
 GetAttention. Cron, a twin-bell alarm clock: `cron` and `cron-retro` (`bentwire select
 cron`); its hands spin while it works, it ticks when idle, rings on Alert and GetAttention
-and lets its bells droop while it sleeps. All have the Agent animation set
+and lets its bells droop while it sleeps. Blink, a text cursor: `blink` and `blink-retro`
+(`bentwire select blink`); it blinks when idle, types along while it writes, turns into an
+I-beam while it searches and beeps on Alert and GetAttention. All have the Agent animation set
 (`bentwire animations` lists it) and move their mouth with speech output.
 
 ## Smooth edges
