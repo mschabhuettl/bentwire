@@ -76,6 +76,16 @@ no image generator, no traced or copied artwork and no third-party data. It is d
 the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), with
 the same `LICENSE` files as Wire.
 
+## Blink
+
+Blink (`characters/builtin/blink`, `blink-retro`) is bentwire's fifth own character, a text
+cursor with a face, made the same way as Wire, Quack, Hermit and Cron: the vector rig in
+`crates/bentwire-convert/src/blink/`, the shared rasteriser and animation table in
+`crates/bentwire-convert/src/own/` and its beeps and key click synthesized by code, with no
+image generator, no traced or copied artwork and no third-party data. It is dedicated to the
+public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), with the
+same `LICENSE` files as Wire.
+
 ## Tahoma replacement (Wine)
 
 `assets/fonts/tahoma.ttf` and `tahomabd.ttf` are Wine's metric-compatible Tahoma

@@ -387,9 +387,10 @@ pub fn mouth_shapes(t: u8, retro: bool) -> Vec<Shape> {
 
 /// The tray icon: the face and eyes in the shell's mouth, from `origin` at `k` pixels per
 /// unit.
-pub fn icon_view() -> (P, f64) {
+pub fn icon_view(retro: bool) -> (P, f64) {
     let r = Rig::new(&REST);
     let c = r.t((CX + 1.0, 82.0));
-    let side = 70.0 * ZOOM;
+    // Retro: a little closer, so the hard-edged eyes keep whole pixels.
+    let side = if retro { 64.0 } else { 70.0 } * ZOOM;
     ((c.0 - side / 2.0, c.1 - side / 2.0), 32.0 / side)
 }

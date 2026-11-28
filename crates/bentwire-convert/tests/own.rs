@@ -1,10 +1,11 @@
-//! The builtin characters Wire, Quack, Hermit and Cron (A-CHAR-1): reproducible, complete in both
+//! The builtin characters Wire, Quack, Hermit, Cron and Blink (A-CHAR-1): reproducible, complete in both
 //! renderings, every animation ends (or is an idle loop), mouths on the frames speech holds,
 //! and the committed copy in characters/builtin is what the generator writes.
 
 use bentwire_character::model::{Branch, Exit, Manifest};
 use bentwire_character::write::PackageData;
 use bentwire_character::{AGENT_STATES, Character};
+use bentwire_convert::blink::BLINK;
 use bentwire_convert::cron::CRON;
 use bentwire_convert::hermit::HERMIT;
 use bentwire_convert::own::{Design, LICENCE, Style};
@@ -33,7 +34,7 @@ impl Ch {
     }
 }
 
-const CHARS: [Ch; 8] = [
+const CHARS: [Ch; 10] = [
     Ch {
         design: &WIRE,
         style: Style::Modern,
@@ -74,16 +75,26 @@ const CHARS: [Ch; 8] = [
         style: Style::Retro,
         n: 7,
     },
+    Ch {
+        design: &BLINK,
+        style: Style::Modern,
+        n: 8,
+    },
+    Ch {
+        design: &BLINK,
+        style: Style::Retro,
+        n: 9,
+    },
 ];
 
 /// Each character built once per test binary (a build takes seconds in debug mode).
 fn built(c: Ch) -> &'static PackageData {
-    static CELLS: [OnceLock<PackageData>; 8] = [const { OnceLock::new() }; 8];
+    static CELLS: [OnceLock<PackageData>; 10] = [const { OnceLock::new() }; 10];
     CELLS[c.n].get_or_init(|| c.design.build(c.style).unwrap())
 }
 
 fn loaded(c: Ch) -> &'static Character {
-    static CELLS: [OnceLock<Character>; 8] = [const { OnceLock::new() }; 8];
+    static CELLS: [OnceLock<Character>; 10] = [const { OnceLock::new() }; 10];
     CELLS[c.n].get_or_init(|| built(c).load().unwrap())
 }
 
@@ -423,6 +434,8 @@ fn a_char_1_committed_builtin_matches_generator() {
     assert_eq!(
         ids,
         [
+            "blink",
+            "blink-retro",
             "cron",
             "cron-retro",
             "hermit",
@@ -461,7 +474,7 @@ fn assert_manifest_ids(m: &Manifest, name: &str) {
 }
 
 /// Quack's own touches within the shared table: Alert and GetAttention squeak (Wire's are
-/// silent, Hermit's clack, Cron's ring), and Idle1_3 rocks the whole duck one way and then the other.
+/// silent, Hermit's clack, Cron's ring, Blink's bell), and Idle1_3 rocks the whole duck one way and then the other.
 #[test]
 fn a_char_1_quack_squeaks_and_wobbles() {
     for ch in CHARS {
@@ -472,6 +485,7 @@ fn a_char_1_quack_squeaks_and_wobbles() {
             "quack" => Some("squeak"),
             "hermit" => Some("clack"),
             "cron" => Some("ring"),
+            "blink" => Some("bell"),
             _ => None,
         };
         for a in ["Alert", "GetAttention"] {
@@ -604,5 +618,67 @@ fn a_char_1_cron_spins_its_hands_and_rings() {
             m.animation("Idle1_3").unwrap().frames[0].sound.as_deref(),
             Some("tick")
         );
+    }
+}
+
+/// Pixels of a picture in one colour, fully opaque.
+fn colour(p: &bentwire_character::Rgba, rgb: [u8; 3]) -> usize {
+    p.data
+        .chunks(4)
+        .filter(|c| c[..3] == rgb && c[3] == 0xff)
+        .count()
+}
+
+/// Blink's own touches within the shared table: Idle1_3 blinks the block off (hollow) and on
+/// again, Writing types a line (a key click on each new character, the text growing),
+/// Searching turns the block into an I-beam, its processing spinner turns, and it has its
+/// sounds.
+#[test]
+fn a_char_1_blink_blinks_types_and_searches_as_an_i_beam() {
+    // Role::Phosphor and Role::PhosphorLight.
+    const BODY: [u8; 3] = [0x52, 0xd6, 0x7e];
+    const TEXT: [u8; 3] = [0xb8, 0xf6, 0xc8];
+    for ch in CHARS.into_iter().filter(|c| c.design.id == "blink") {
+        let c = loaded(ch);
+        let m = &c.manifest;
+        for id in ["show", "hide", "key", "bell"] {
+            assert!(m.sounds.iter().any(|(s, _)| s == id), "{ch:?} {id}");
+        }
+        let pics = |name: &str| -> Vec<bentwire_character::Rgba> {
+            m.animation(name)
+                .unwrap()
+                .frames
+                .iter()
+                .map(|f| c.compose_frame(f, None, 1))
+                .collect()
+        };
+        let rest = colour(&pics("RestPose")[0], BODY);
+        assert!(rest > 500, "{ch:?}: {rest}");
+        // Idle1_3: off (only the edge left) and back on.
+        let blink: Vec<usize> = pics("Idle1_3").iter().map(|p| colour(p, BODY)).collect();
+        assert!(blink.iter().any(|&n| n < rest / 3), "{ch:?}: {blink:?}");
+        assert_eq!(*blink.last().unwrap(), rest, "{ch:?}");
+        // Writing: a key click on each new character, and the line grows with them.
+        let w = m.animation("Writing").unwrap();
+        let keys: Vec<usize> = (0..w.frames.len())
+            .filter(|&i| w.frames[i].sound.as_deref() == Some("key"))
+            .collect();
+        assert!(keys.len() >= 4, "{ch:?}: {keys:?}");
+        let text: Vec<usize> = pics("Writing").iter().map(|p| colour(p, TEXT)).collect();
+        for k in keys[..4].windows(2) {
+            assert!(text[k[1]] > text[k[0]], "{ch:?}: {text:?}");
+        }
+        // Searching: the I-beam is much narrower than the block.
+        let search: Vec<usize> = pics("Searching").iter().map(|p| colour(p, BODY)).collect();
+        assert!(
+            search.iter().any(|&n| n > 0 && n < rest * 2 / 3),
+            "{ch:?}: {search:?}"
+        );
+        assert_eq!(*search.last().unwrap(), rest, "{ch:?}");
+        // Processing: the spinner stands differently from one frame to the next.
+        let p = pics("Processing");
+        for w in p[1..9].windows(2) {
+            assert!(w[0].data != w[1].data, "{ch:?}");
+        }
     }
 }

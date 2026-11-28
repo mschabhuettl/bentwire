@@ -59,6 +59,9 @@ fn info(style: Style) -> Vec<Info> {
     }
 }
 
+/// The right arm at the chin (Think): the upper arm down and in, the glove under the mouth.
+const CHIN: (f64, f64) = (-19.0, -63.0);
+
 /// The minute hand's turn per frame while it spins (processing, searching).
 const SPIN: f64 = 90.0;
 
@@ -125,6 +128,15 @@ fn adapt(anims: &mut [Anim]) {
                     }
                 }
             }
+            "Think" | "Thinking" | "GetWizardy" => {
+                // The short arm reaches the chin: the shared chin pose and the way to it,
+                // mapped onto Cron's own.
+                for (p, _) in &mut a.frames {
+                    let (r, c) = (REST.arms[1], own::A_CHIN);
+                    let t = (p.arms[1].0 - r.0) / (c.0 - r.0);
+                    p.arms[1] = (r.0 + (CHIN.0 - r.0) * t, r.1 + (CHIN.1 - r.1) * t);
+                }
+            }
             _ => {}
         }
         let mut spin = 0.0;
@@ -145,7 +157,7 @@ fn adapt(anims: &mut [Anim]) {
                     // The way up to the lens pose: the forearm already points up, so the
                     // lens stays inside the picture.
                     let (a, b) = p.arms[1];
-                    p.arms[1].1 = b.max(140.0 - a);
+                    p.arms[1].1 = b.max(160.0 - a);
                 }
                 Prop::Zzz(_) => p.droop = 1.0,
                 _ => {}
