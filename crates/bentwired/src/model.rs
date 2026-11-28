@@ -249,6 +249,8 @@ mod tests {
             ("hermit-retro", "Hermit (retro)", "Hermit"),
             ("cron", "Cron", "Cron"),
             ("cron-retro", "Cron (retro)", "Cron"),
+            ("blink", "Blink", "Blink"),
+            ("blink-retro", "Blink (retro)", "Blink"),
         ] {
             let m = model_from(id, &Character::load(root.join(id)).unwrap());
             for (lang, first) in [

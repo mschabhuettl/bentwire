@@ -120,7 +120,7 @@ pub struct State {
 }
 
 /// The characters of the builtin pack (A-CHAR-1, B-CHAR-6).
-pub const BUILTIN: [&str; 8] = [
+pub const BUILTIN: [&str; 10] = [
     "wire",
     "wire-retro",
     "quack",
@@ -129,6 +129,8 @@ pub const BUILTIN: [&str; 8] = [
     "hermit-retro",
     "cron",
     "cron-retro",
+    "blink",
+    "blink-retro",
 ];
 /// The builtin character up to 0.3, which a 0.1.1 state file names (B-CFG-2 upgrade rule).
 pub const PLACEHOLDER: &str = "bentwire-placeholder";
