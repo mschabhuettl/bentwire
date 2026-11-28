@@ -84,13 +84,13 @@ fn adapt(anims: &mut [Anim]) {
     let show = Seq::at(shell(0.5, 0.12), 70)
         .to(shell(0.8, 0.6), 1, 70)
         .to(shell(1.04, 1.06), 1, 80)
-        .to(shell(1.0, 1.0), 1, 160)
+        .to(shell(1.0, 1.0), 1, 100)
         .to(peek(0.0), 1, 90)
         .to(peek(-1.0), 1, 90)
-        .hold(250)
-        .to(peek(1.0), 2, 80)
-        .hold(250)
-        .to(REST, 2, 80);
+        .hold(150)
+        .to(peek(1.0), 2, 60)
+        .hold(150)
+        .to(REST, 2, 60);
     let hide = rest(60)
         .to(pose(|p| p.eyes = Eyes::Wide), 1, 120)
         .to(inside(0.5, 0.0, Eyes::Wide), 1, 60)
@@ -157,8 +157,8 @@ fn sounds() -> Vec<(&'static str, Pcm)> {
         (
             "show",
             pcm(clicks(
-                &[(0, 520, 7000), (330, 1500, 5000), (470, 1900, 5500)],
-                620,
+                &[(0, 520, 7000), (320, 1500, 5000), (410, 1900, 5500)],
+                560,
             )),
         ),
         (
