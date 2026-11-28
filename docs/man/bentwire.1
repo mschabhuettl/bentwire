@@ -1,0 +1,154 @@
+.TH BENTWIRE 1 "" bentwire "User Commands"
+.SH NAME
+bentwire \- control the bentwire desktop character
+.SH SYNOPSIS
+.B bentwire
+.I command
+.RI [ args ]
+.SH DESCRIPTION
+.B bentwire
+is a thin D\-Bus client of
+.BR bentwired (1).
+Without a running daemon it relies on D\-Bus activation; if that also fails, it prints
+"bentwired is not running" and exits 1.
+.B bentwire help
+prints the usage.
+.PP
+Commands that print a request id return as soon as the request is queued;
+.B \-\-wait
+blocks until it completes.
+.SH COMMANDS
+.TP
+\fBplay\fR \fIname\fR [\fB\-\-wait\fR]
+Play an animation or state; a missing name falls back to a similar one.
+.TP
+\fBsay\fR \fItext\fR [\fB\-\-speak\fR | \fB\-\-no\-speak\fR] [\fB\-\-wait\fR]
+Speak \fItext\fR in the word balloon ("a|b" picks one alternative).
+\fB\-\-speak\fR and \fB\-\-no\-speak\fR speak it aloud or not, whatever the speech
+setting.
+.TP
+\fBask\fR [\fItext\fR] [\fIoptions\fR]
+Show an Office balloon and wait for the answer. Prints the result on the first line:
+\fBok\fR, \fBcancel\fR, \fByes\fR, \fBno\fR and the other button names,
+\fBbutton:\fIn\fR for custom buttons, \fBlabel:\fIn\fR for a clicked label, or
+\fBnone\fR; with check boxes a second line \fBchecked:\fR with comma\-separated 0 or 1.
+Options:
+.RS
+.TP
+.BI \-\-heading " H"
+Heading.
+.TP
+.BI \-\-icon " I"
+none, alert, tip, info, warning, query or critical.
+.TP
+.BI \-\-buttons " SET"
+A button set: none, ok (default), cancel, ok\-cancel, yes\-no, yes\-no\-cancel,
+back\-close, next\-close, back\-next\-close, retry\-cancel, abort\-retry\-ignore,
+search\-close, back\-next\-snooze, tips\-options\-close, yes\-all\-no\-cancel.
+.TP
+.BI \-\-button " CAPTION"
+A custom button, 1 to 6 times; & marks the mnemonic letter.
+.TP
+.BI \-\-label " L"
+A label, up to 5 times.
+.TP
+.BI \-\-label\-type " T"
+buttons (clickable, default), bullets or numbers.
+.TP
+.BI \-\-checkbox " C"
+A check box, up to 5 times.
+.TP
+.BI \-\-mode " M"
+modal (default) or autodown (also closes on a click on the character or the balloon
+and on the next request).
+.TP
+.BI \-\-animation " NAME"
+Played before the balloon (default Explain, "" for none).
+.RE
+.TP
+\fBmoveto\fR \fIx y\fR [\fB\-\-speed\fR \fIMS\fR] [\fB\-\-wait\fR]
+Slide to a position (default speed 1000).
+.TP
+\fBgestureat\fR \fIx y\fR [\fB\-\-wait\fR]
+Gesture towards a point.
+.TP
+\fBshow\fR [\fB\-\-fast\fR] [\fB\-\-wait\fR]
+Show the character, animated unless \fB\-\-fast\fR.
+.TP
+\fBhide\fR [\fB\-\-fast\fR] [\fB\-\-wait\fR]
+Hide the character.
+.TP
+\fBstop\fR [\fIid\fR] [\fB\-\-all\fR]
+Stop one request, the current one, or all.
+.TP
+\fBcharacters\fR
+List the installed characters: id and name, tab\-separated, the current one marked
+with *.
+.TP
+\fBcharacters install classics\fR
+Download the bentwire\-classics pack (with
+.BR curl (1),
+checked by SHA\-256) into \fI$XDG_DATA_HOME/bentwire/characters/classics\fR.
+.TP
+\fBaddons\fR [\fBlist\fR]
+List the installed add\-ons: name, kind, version and enabled or disabled.
+.TP
+\fBaddons install\fR \fIfolder\fR|\fIarchive\fR|\fIhttps\-url\fR [\fB\-\-sha256\fR \fIHEX\fR]
+Install an add\-on from a folder, a .tar.gz or .zip archive or a download. Bridges are
+not enabled by an install.
+.TP
+\fBaddons enable\fR|\fBdisable\fR|\fBremove\fR \fIname\fR
+Switch an add\-on on or off, or delete it.
+.TP
+\fBselect\fR \fIid\fR
+Switch to another character.
+.TP
+\fBanimations\fR
+List the animation names of the current character.
+.TP
+\fBscale\fR [\fIn\fR]
+Set the size factor, 1 to 4; without \fIn\fR, print it.
+.TP
+\fBspeech\fR [\fBon\fR | \fBoff\fR]
+Turn speech output (espeak\-ng) on or off; without an argument, print it.
+.TP
+\fBsmooth\fR [\fBon\fR | \fBoff\fR]
+Turn smooth edges on or off; without an argument, print it.
+.TP
+\fBstatus\fR
+Print character, visible, left, top and idle as key=value lines.
+.TP
+\fBquit\fR
+Stop the daemon.
+.TP
+\fBconvert\fR \fIsource dest\fR [\fB\-\-palette\fR \fIFILE\fR] [\fB\-\-lang\fR \fITAG\fR] [\fB\-\-codepage\fR \fILABEL\fR]
+Convert a character file locally, without the daemon, as
+.BR bentwire\-convert (1)
+does; \fB\-\-palette\fR names an Office .acs file or MSO97.DLL.
+.SH EXIT STATUS
+.TP
+0
+Success.
+.TP
+1
+Usage, D\-Bus or method error (the error name and message go to stderr).
+.TP
+2
+The request failed.
+.TP
+3
+Interrupted, or the ask result is none.
+.SH ENVIRONMENT
+.TP
+.BR XDG_DATA_HOME ", " XDG_CONFIG_HOME
+Where \fBcharacters install\fR and \fBaddons\fR keep their files
+(\fI$XDG_DATA_HOME/bentwire/\fR, \fI$XDG_CONFIG_HOME/bentwire/addons.toml\fR;
+defaults \fI~/.local/share\fR and \fI~/.config\fR).
+.TP
+.B BENTWIRE_CLASSICS_URL
+Replaces the download base URL of \fBcharacters install classics\fR.
+.SH SEE ALSO
+.BR bentwired (1),
+.BR bentwire\-convert (1),
+.BR bentwire\-notify (1),
+.BR bentwire\-mqtt (1)
