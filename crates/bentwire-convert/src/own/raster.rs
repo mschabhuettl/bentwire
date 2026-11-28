@@ -40,6 +40,11 @@ pub enum Role {
     Brass,
     BrassLight,
     Hands,
+    PhosphorDark,
+    Phosphor,
+    PhosphorLight,
+    Slate,
+    SlateLight,
 }
 
 pub fn rgb(r: Role) -> [u8; 3] {
@@ -75,6 +80,11 @@ pub fn rgb(r: Role) -> [u8; 3] {
         Role::Brass => [0xec, 0xb4, 0x44],
         Role::BrassLight => [0xff, 0xe8, 0xa4],
         Role::Hands => [0x2c, 0x3c, 0x5c],
+        Role::PhosphorDark => [0x1c, 0x8a, 0x4c],
+        Role::Phosphor => [0x52, 0xd6, 0x7e],
+        Role::PhosphorLight => [0xb8, 0xf6, 0xc8],
+        Role::Slate => [0x3c, 0x46, 0x56],
+        Role::SlateLight => [0x7c, 0x8a, 0x9e],
     }
 }
 

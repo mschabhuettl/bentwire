@@ -94,6 +94,8 @@ pub(crate) struct Anim {
     ret: Option<String>,
     mouths: bool,
     pub(crate) sound: Option<&'static str>,
+    /// Sounds on later frames: (frame, sound).
+    pub(crate) frame_sounds: Vec<(usize, &'static str)>,
 }
 
 impl Anim {
@@ -109,6 +111,7 @@ impl Anim {
             ret: None,
             mouths: false,
             sound: None,
+            frame_sounds: vec![],
         }
     }
 
@@ -142,6 +145,7 @@ impl Anim {
             ret: self.ret.clone(),
             mouths: self.mouths,
             sound: self.sound,
+            frame_sounds: self.frame_sounds.clone(),
         }
     }
 }
@@ -235,7 +239,7 @@ const A_HIP: (f64, f64) = (75.0, -125.0);
 const A_EAR: (f64, f64) = (105.0, 70.0);
 const A_STOP: (f64, f64) = (95.0, 75.0);
 const A_LENS: (f64, f64) = (110.0, 50.0);
-const A_WRITE: (f64, f64) = (70.0, 25.0);
+pub(crate) const A_WRITE: (f64, f64) = (70.0, 25.0);
 const A_SCRATCH: (f64, f64) = (110.0, 80.0);
 
 fn arms(l: (f64, f64), r: (f64, f64)) -> [(f64, f64); 2] {
@@ -1133,6 +1137,9 @@ impl Design {
                 }
                 if i == 0 {
                     f.sound = a.sound.map(String::from);
+                }
+                if let Some(&(_, s)) = a.frame_sounds.iter().find(|s| s.0 == i) {
+                    f.sound = Some(s.into());
                 }
                 f.exit = match a.tail {
                     None => Some(Exit::End),

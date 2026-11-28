@@ -95,6 +95,11 @@ pub struct Pose {
     pub hands: f64,
     /// How far bells hang down, 0 to 1 (Cron asleep); the others do not use it.
     pub droop: f64,
+    /// The body blinked off, 0 (lit) or 1 (only its edge); Blink's, the others do not use it.
+    pub blank: f64,
+    /// How far the body has turned into an I-beam, 0 to 1 (Blink searching); the others do
+    /// not use it.
+    pub beam: f64,
 }
 
 pub const REST: Pose = Pose {
@@ -117,16 +122,21 @@ pub const REST: Pose = Pose {
     tuck: 0.0,
     hands: 0.0,
     droop: 0.0,
+    blank: 0.0,
+    beam: 0.0,
 };
 
 impl Pose {
-    /// Upright, unscaled and out of any shell: the mouth is the separate smile layer and can take overlays.
+    /// Upright, unscaled, out of any shell and in its own shape: the mouth is the separate
+    /// smile layer and can take overlays.
     pub fn upright(&self) -> bool {
         self.sx == 1.0
             && self.sy == 1.0
             && (self.tilt + self.rock).abs() <= 6.0
             && self.mouth == Mouth::Smile
             && self.tuck == 0.0
+            && self.blank == 0.0
+            && self.beam == 0.0
     }
 
     /// Linear blend towards `b` at `t` (0..1); discrete parts switch at the half.
@@ -158,6 +168,8 @@ impl Pose {
             tuck: l(self.tuck, b.tuck),
             hands: l(self.hands, b.hands),
             droop: l(self.droop, b.droop),
+            blank: if h { b.blank } else { self.blank },
+            beam: l(self.beam, b.beam),
         }
     }
 }
