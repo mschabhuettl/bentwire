@@ -3,6 +3,7 @@
 pub mod acf;
 pub mod acs;
 pub mod act;
+pub mod blink;
 pub mod build;
 pub mod classics;
 pub mod cron;
