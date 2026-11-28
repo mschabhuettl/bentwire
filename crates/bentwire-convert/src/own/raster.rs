@@ -33,6 +33,13 @@ pub enum Role {
     CrabDark,
     Crab,
     CrabLight,
+    CaseDark,
+    Case,
+    CaseLight,
+    BrassDark,
+    Brass,
+    BrassLight,
+    Hands,
 }
 
 pub fn rgb(r: Role) -> [u8; 3] {
@@ -61,6 +68,13 @@ pub fn rgb(r: Role) -> [u8; 3] {
         Role::CrabDark => [0xb0, 0x34, 0x24],
         Role::Crab => [0xec, 0x5c, 0x40],
         Role::CrabLight => [0xff, 0xa0, 0x80],
+        Role::CaseDark => [0x1c, 0x6c, 0x78],
+        Role::Case => [0x38, 0xa6, 0xae],
+        Role::CaseLight => [0x9c, 0xe2, 0xdc],
+        Role::BrassDark => [0xb4, 0x7c, 0x20],
+        Role::Brass => [0xec, 0xb4, 0x44],
+        Role::BrassLight => [0xff, 0xe8, 0xa4],
+        Role::Hands => [0x2c, 0x3c, 0x5c],
     }
 }
 
