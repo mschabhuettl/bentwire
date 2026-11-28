@@ -52,6 +52,9 @@ contents:
   - src: usr/lib/systemd/user/
     dst: /usr/lib/systemd/user/
     type: tree
+  - src: usr/share/man/man1/
+    dst: /usr/share/man/man1/
+    type: tree
   # .deb: README.md, credits.md and the machine-readable copyright file (which carries the
   # licences, so no /usr/share/licenses), and the lintian overrides.
   - src: usr/share/doc/bentwire/

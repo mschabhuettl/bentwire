@@ -10,7 +10,8 @@ Run on the commit that gets the tag, with the commands from [CONTRIBUTING.md](..
 and the repository's `CLAUDE.md`:
 
 1. `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
-   `cargo test --workspace`.
+   `cargo test --workspace`, `scripts/man-check.sh target/debug` (the man pages in
+   `docs/man/` against each binary's `--help`).
 2. Real-data tests: `scripts/oracle-check.sh`, `scripts/oracle-check.sh library` and
    `scripts/oracle-check.sh oracle` (need the original files, the reference parsers and the
    classics pack; "NOT RUN" is a failure here).
@@ -57,9 +58,11 @@ lintian overrides ship in the .deb (`packaging/debian/lintian-overrides`, instal
 `/usr/share/lintian/overrides/bentwire`), the rpmlint filters are used only by the script
 (`packaging/nfpm/bentwire.rpmlintrc`; a filter that matches nothing fails it).
 
+The man pages come from `docs/man/` (gzipped with `-9n` by `scripts/package-build.sh`), so
+lintian's `no-manual-page` and rpmlint's `no-manual-page-for-binary` do not occur.
+
 lintian, overridden:
 
-- `no-manual-page` (W, the five binaries): no man pages yet; each binary has `--help`.
 - `hardening-no-fortify-functions` (I): `_FORTIFY_SOURCE` is a C header mechanism; the
   calls rustc generates (memcpy and friends) do not go through it.
 - `initial-upload-closes-no-bugs` (W): the package is not uploaded to Debian, so there is no
@@ -77,7 +80,6 @@ lintian, shown but accepted (info):
 
 rpmlint, filtered:
 
-- `no-manual-page-for-binary` (W): as for lintian.
 - `files-duplicate` (W) and `files-duplicated-waste` (E): the character folders' identical
   `LICENSE` files and the sounds shared by a character and its retro variant (about
   150 kB).
@@ -122,7 +124,7 @@ other set):
 
 | Asset | Built by |
 |---|---|
-| `bentwire-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` | job `build` (binaries, builtin characters, packaging, clients, docs, licences) |
+| `bentwire-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` | job `build` (binaries, builtin characters, packaging, clients, docs, man pages, licences) |
 | `bentwire-X.Y.Z-x86_64.flatpak` | `.github/workflows/flatpak.yml` (renamed in `publish`) |
 | `bentwire_X.Y.Z-1_amd64.deb` | job `build`, `scripts/package-build.sh` from the same binaries |
 | `bentwire-X.Y.Z-1.x86_64.rpm` | job `build`, `scripts/package-build.sh` from the same binaries |
