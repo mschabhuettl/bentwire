@@ -125,6 +125,7 @@ other set):
 | Asset | Built by |
 |---|---|
 | `bentwire-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` | job `build` (binaries, builtin characters, packaging, clients, docs, man pages, licences) |
+| `bentwire-X.Y.Z-x86_64-unknown-linux-gnu-debug.tar.xz` | job `build`, the debug files of the five binaries (see "Debug files") |
 | `bentwire-X.Y.Z-x86_64.flatpak` | `.github/workflows/flatpak.yml` (renamed in `publish`) |
 | `bentwire_X.Y.Z-1_amd64.deb` | job `build`, `scripts/package-build.sh` from the same binaries |
 | `bentwire-X.Y.Z-1.x86_64.rpm` | job `build`, `scripts/package-build.sh` from the same binaries |
@@ -137,6 +138,34 @@ After the release, check it against the downloaded assets:
 ```sh
 gh release download vX.Y.Z -D rel && (cd rel && sha256sum -c sha256sums.txt)
 ```
+
+## Debug files
+
+The release binaries are built with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` (only
+in `release.yml`); the job `build` then moves the debug info of each binary into
+`usr/lib/debug/.build-id/<xx>/<rest>.debug` of the `-debug.tar.xz` asset (`objcopy
+--only-keep-debug`, named by the binary's GNU build id) and strips it from the binaries.
+The tarball's binaries keep their symbol table, the .deb and .rpm binaries are stripped;
+all keep the build id note, which `readelf -n /usr/bin/bentwired` shows. The tarball, .deb
+and .rpm of one release share the binaries and so the debug files; the Flatpak and the
+AUR source packages build their own and are not covered.
+
+The archive is about 15 MB (xz -9) and unpacks to about 170 MB. To resolve a backtrace of
+a released binary (function names and file:line):
+
+```sh
+mkdir dbg && tar -C dbg -xJf bentwire-X.Y.Z-x86_64-unknown-linux-gnu-debug.tar.xz
+D="set debug-file-directory $PWD/dbg/usr/lib/debug"
+# a core dump (coredumpctl dump bentwired >core), then "bt" in gdb:
+gdb -iex "$D" /usr/bin/bentwired core
+# a panic: run it under gdb and stop where it panics, then "bt":
+gdb -iex "$D" -ex 'break __rustc::rust_panic' -ex run --args /usr/bin/bentwired
+# one address relative to the binary's load address (PIE); the file is the build id,
+# readelf -n /usr/bin/bentwired, split after two characters:
+eu-addr2line -f -i -C -e dbg/usr/lib/debug/.build-id/xx/rest.debug 0x1a2b3c
+```
+
+Unpacked into `/` instead, the files sit where gdb looks by default (`/usr/lib/debug`).
 
 ## After the release
 
