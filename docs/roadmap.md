@@ -77,6 +77,13 @@ track the current state.
 - **Hermit**, the third own character (issue #24).
 - Smooth edges keep thin lines; FLAC files without decoder warnings.
 
+## 0.8 "On time and packaged"
+
+- **Cron**, the fourth own character (issue #24).
+- `.deb` (Debian 13, Ubuntu 24.04) and `.rpm` (Fedora 41 and newer) packages on every
+  release, tested in fresh containers; `sha256sums.txt` lists every release asset.
+- Hermit: a roomier tray icon and a shorter Show.
+
 ## Own characters (after 0.2)
 
 - Free (CC0) characters made by code, with no image generators. Each character is
@@ -89,8 +96,10 @@ track the current state.
 - The third is **Hermit**, a hermit crab in a spiral shell. Done: `hermit` and
   `hermit-retro` in `builtin`; it pulls into its shell for Hide and when startled, and
   sleeps half inside (issue #24).
-- Ideas after that: Greybeard (an old sysadmin), Blink (a
-  cursor), Cron (an alarm clock), Floppy.
+- The fourth is **Cron**, an alarm clock with a face. Done: `cron` and `cron-retro` in
+  `builtin`; its hands spin for Processing and Searching, it rings on Alert and
+  GetAttention, and it ticks when idle (issue #24).
+- Ideas after that: Greybeard (an old sysadmin), Blink (a cursor), Floppy.
 - Later, a separate `mascots` pack with free mascots of free-software projects (for example
   Ferris, Xenia, Tux, Konqi, the Go gopher, Pepper & Carrot), each under its own licence.
 

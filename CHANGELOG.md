@@ -7,6 +7,25 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Added
+
+- Cron, an alarm clock with a face, bentwire's fourth own character (CC0-1.0), drawn by
+  code like Wire, Quack and Hermit: `cron` (smooth, 1x and 2x) and `cron-retro` (15
+  colours, hard edges). Same animation set; its hands spin for Processing and Searching, it
+  rings on Alert and GetAttention, ticks when idle and lets its bells droop when asleep.
+  Wire stays the default.
+- `.deb` (Debian 13, Ubuntu 24.04) and `.rpm` (Fedora 41 and newer) packages on every
+  GitHub release, built with nfpm from the release binaries; espeak-ng is only recommended.
+  `scripts/package-check.sh` installs, runs and removes them in fresh containers, and CI
+  does the same on every push.
+- A release checklist (`docs/releasing.md`) with the complete list of release assets.
+
+### Changed
+
+- `sha256sums.txt` of a release lists every asset: the tarball, the Flatpak bundle, the
+  `.deb` and the `.rpm` (in 0.7.0 it listed only the tarball).
+- Hermit: the tray icon is less tightly cropped, and Show takes about 1 s instead of 1.4 s.
+
 ## [0.7.0] - 2026-11-28
 
 ### Added
