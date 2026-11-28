@@ -90,6 +90,11 @@ pub struct Pose {
     /// How far the figure has pulled into its shell, 0 (out) to 1 (gone inside); Hermit's
     /// retreat, Wire and Quack do not use it.
     pub tuck: f64,
+    /// How far clock hands have turned, degrees clockwise (the minute hand; the hour hand
+    /// turns a twelfth of it); Cron's, the others do not use it.
+    pub hands: f64,
+    /// How far bells hang down, 0 to 1 (Cron asleep); the others do not use it.
+    pub droop: f64,
 }
 
 pub const REST: Pose = Pose {
@@ -110,6 +115,8 @@ pub const REST: Pose = Pose {
     prop: Prop::None,
     rock: 0.0,
     tuck: 0.0,
+    hands: 0.0,
+    droop: 0.0,
 };
 
 impl Pose {
@@ -149,6 +156,8 @@ impl Pose {
             prop: if h { b.prop } else { self.prop },
             rock: l(self.rock, b.rock),
             tuck: l(self.tuck, b.tuck),
+            hands: l(self.hands, b.hands),
+            droop: l(self.droop, b.droop),
         }
     }
 }
