@@ -85,7 +85,9 @@ debugging duck: `quack` and `quack-retro` (`bentwire select quack`); it wobbles 
 water when idle and squeaks on Alert and GetAttention. Hermit, a hermit crab in a spiral
 shell: `hermit` and `hermit-retro` (`bentwire select hermit`); it peeks out of its shell,
 pulls into it to hide, when surprised and to sleep, and clacks its claws on Alert and
-GetAttention. All have the Agent animation set
+GetAttention. Cron, a twin-bell alarm clock: `cron` and `cron-retro` (`bentwire select
+cron`); its hands spin while it works, it ticks when idle, rings on Alert and GetAttention
+and lets its bells droop while it sleeps. All have the Agent animation set
 (`bentwire animations` lists it) and move their mouth with speech output.
 
 ## Smooth edges
