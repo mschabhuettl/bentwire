@@ -150,8 +150,8 @@ Release binaries for x86_64 Linux are attached to each
 ### Flatpak
 
 Each [GitHub release](https://github.com/mschabhuettl/bentwire/releases) has a Flatpak
-bundle, `bentwire-VERSION-x86_64.flatpak` (app ID `org.bentwire.Agent`, with Wire, Quack and
-espeak-ng). The runtime comes from Flathub:
+bundle, `bentwire-VERSION-x86_64.flatpak` (app ID `org.bentwire.Agent`, with Wire, Quack,
+Hermit, Cron and espeak-ng). The runtime comes from Flathub:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo

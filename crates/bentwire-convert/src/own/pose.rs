@@ -81,11 +81,11 @@ pub struct Pose {
     /// Per arm (screen left, screen right): upper arm angle from straight down, outward
     /// positive, and the elbow bend added for the forearm; degrees.
     pub arms: [(f64, f64); 2],
-    /// Curl on top, degrees.
+    /// Curl on top, degrees (Cron: the hammer's swing, which shakes the bells).
     pub curl: f64,
     pub prop: Prop,
-    /// Whole figure turned about the ground point, degrees clockwise (Quack's wobble; Wire
-    /// does not use it).
+    /// Whole figure turned about the ground point, degrees clockwise (Quack's wobble, Cron's
+    /// ring and tick; Wire does not use it).
     pub rock: f64,
     /// How far the figure has pulled into its shell, 0 (out) to 1 (gone inside); Hermit's
     /// retreat, Wire and Quack do not use it.
