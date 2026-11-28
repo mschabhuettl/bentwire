@@ -15,7 +15,7 @@ jobs:
       - name: System packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev pkg-config dbus
+          sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev pkg-config dbus jq zsh libglib2.0-bin
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99.1"
@@ -29,6 +29,14 @@ jobs:
         run: cargo fmt --check
       - name: Test
         run: cargo test --workspace --locked
+      # Shell integration, Claude Code hooks, git hooks and systemd helper (issue #9).
+      - name: Client tests
+        run: |
+          cargo build --locked -p bentwired -p bentwire
+          clients/shell/test.sh
+          clients/claude-code/test.sh
+          clients/git/test.sh
+          clients/systemd/test.sh
 
   # The .deb and .rpm as the release builds them, installed and removed in fresh
   # containers, so a broken package config fails before a tag.
