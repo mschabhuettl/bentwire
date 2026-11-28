@@ -51,7 +51,8 @@ and the repository's `CLAUDE.md`:
 `scripts/package-lint.sh` runs lintian (2.122.0, the version in `debian:trixie`) with
 `--display-info --pedantic --fail-on error,warning` on the .deb and rpmlint (2.8.0, the
 version in `fedora:43`) with `--strict` on the .rpm; the versions come with the image tag and
-are printed first. Any error or warning fails it, except the accepted ones below. The
+are printed first. Any error or warning fails it, except the accepted ones below, and so
+does a copyright file that python3-debian cannot parse as machine-readable. The
 lintian overrides ship in the .deb (`packaging/debian/lintian-overrides`, installed as
 `/usr/share/lintian/overrides/bentwire`), the rpmlint filters are used only by the script
 (`packaging/nfpm/bentwire.rpmlintrc`; a filter that matches nothing fails it).
