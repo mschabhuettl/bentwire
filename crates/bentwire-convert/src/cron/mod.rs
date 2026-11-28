@@ -142,6 +142,10 @@ fn adapt(anims: &mut [Anim]) {
                     spin += SPIN;
                     p.hands = spin;
                     p.mouth = Mouth::Flat;
+                    // The way up to the lens pose: the forearm already points up, so the
+                    // lens stays inside the picture.
+                    let (a, b) = p.arms[1];
+                    p.arms[1].1 = b.max(140.0 - a);
                 }
                 Prop::Zzz(_) => p.droop = 1.0,
                 _ => {}
