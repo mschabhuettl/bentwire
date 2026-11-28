@@ -37,8 +37,8 @@ pub struct Design {
     pub(crate) mouth_shapes: fn(u8, bool) -> Vec<raster::Shape>,
     /// Mouth picture cell.
     pub(crate) mouth: [u32; 2],
-    /// The tray icon's view: origin and pixels per unit.
-    pub(crate) icon_view: fn() -> (raster::P, f64),
+    /// The tray icon's view in a rendering (true: retro): origin and pixels per unit.
+    pub(crate) icon_view: fn(bool) -> (raster::P, f64),
     /// The retro palette after transparent.
     pub(crate) roles: &'static [Role],
     pub(crate) info: fn(Style) -> Vec<Info>,
@@ -230,7 +230,7 @@ const A_UP: (f64, f64) = (105.0, 75.0);
 const A_DOWN: (f64, f64) = (40.0, -4.0);
 const A_OPEN: (f64, f64) = (62.0, 58.0);
 const A_CHEER: (f64, f64) = (115.0, 55.0);
-const A_CHIN: (f64, f64) = (100.0, 150.0);
+pub(crate) const A_CHIN: (f64, f64) = (100.0, 150.0);
 const A_HIP: (f64, f64) = (75.0, -125.0);
 const A_EAR: (f64, f64) = (105.0, 70.0);
 const A_STOP: (f64, f64) = (95.0, 75.0);
@@ -1205,7 +1205,7 @@ impl Design {
             m.sounds.push((id.into(), f));
         }
         // Tray icon: the head at 32 x 32.
-        let (origin, k) = (self.icon_view)();
+        let (origin, k) = (self.icon_view)(retro);
         let mut cv = Canvas::new(32, 32, k, origin, retro, self.roles);
         for s in (self.shapes)(&REST, retro) {
             cv.draw(&s);

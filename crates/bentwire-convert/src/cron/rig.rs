@@ -35,6 +35,9 @@ const HOUR: f64 = 5.5;
 const ARM: f64 = 2.4;
 const UPPER: f64 = 10.0;
 const FORE: f64 = 9.0;
+/// Where the "!" and "?" (and the z's of sleep) sit, from the head centre.
+const PROP_AT: (f64, f64) = (12.0, -4.0);
+const ZZZ_AT: (f64, f64) = (4.0, -8.0);
 /// Mouth picture cell (mouth sheet).
 pub const MOUTH: [u32; 2] = [16, 12];
 /// The whole figure is drawn this much larger than the measures above.
@@ -94,8 +97,15 @@ impl Body for Rig {
         self.t(self.hf(u, v))
     }
 
+    /// The anchor of the props beside the head, moved up and out so that they clear the
+    /// right bell.
     fn head(&self) -> P {
-        self.t(self.head)
+        let (du, dv) = match self.p.prop {
+            Prop::Exclaim | Prop::Question => PROP_AT,
+            Prop::Zzz(_) => ZZZ_AT,
+            _ => (0.0, 0.0),
+        };
+        self.t((self.head.0 + du, self.head.1 + dv))
     }
 
     fn left_hand(&self) -> P {
@@ -358,9 +368,10 @@ pub fn mouth_shapes(t: u8, retro: bool) -> Vec<Shape> {
 }
 
 /// The tray icon: the clock with its bells, from `origin` at `k` pixels per unit.
-pub fn icon_view() -> (P, f64) {
+pub fn icon_view(_retro: bool) -> (P, f64) {
     let r = Rig::new(&REST);
     let c = r.t((r.body.0, r.body.1 - 4.5));
-    let side = 60.0 * ZOOM;
+    // Wide enough for a margin of about 2 px beside the gloves.
+    let side = 70.0 * ZOOM;
     ((c.0 - side / 2.0, c.1 - side / 2.0), 32.0 / side)
 }

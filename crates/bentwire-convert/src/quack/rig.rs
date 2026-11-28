@@ -422,7 +422,7 @@ pub fn mouth_shapes(t: u8, retro: bool) -> Vec<Shape> {
 }
 
 /// The tray icon: the head, from `origin` at `k` pixels per unit.
-pub fn icon_view() -> (P, f64) {
+pub fn icon_view(_retro: bool) -> (P, f64) {
     let r = Rig::new(&REST);
     let head = r.t(r.head);
     let side = 2.0 * (HEAD_R + 6.0) * ZOOM;
