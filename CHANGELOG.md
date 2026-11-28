@@ -29,6 +29,8 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   calmer eyes.
 - The binaries in the `.deb` and `.rpm` are stripped, and the `.rpm` requires library
   sonames instead of package names.
+- CI runs the client tests (shell integration, Claude Code hooks, git hooks, systemd
+  helper); before, only `cargo test` ran there (issue #9).
 
 ## [0.8.0] - 2026-11-28
 
