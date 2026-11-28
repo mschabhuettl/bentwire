@@ -28,9 +28,31 @@ rm "$STAGE"/usr/share/bentwire/clients/*/test.sh
 sed 's|%h/.local/share/bentwire/systemd/|/usr/share/bentwire/clients/systemd/|' \
     clients/systemd/bentwire-failure@.service >"$STAGE/usr/lib/systemd/user/bentwire-failure@.service"
 chmod 644 "$STAGE/usr/lib/systemd/user/bentwire-failure@.service"
-install -Dm644 README.md -t "$STAGE/usr/share/doc/bentwire/"
+install -Dm644 README.md docs/credits.md -t "$STAGE/usr/share/doc/bentwire/"
 install -Dm644 LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-LGPL-2.1.txt \
     -t "$STAGE/usr/share/licenses/bentwire/"
+
+# Debian only (packager: deb in nfpm.yaml): the machine-readable copyright file and the
+# lintian overrides, staged under deb/.
+install -Dm644 packaging/debian/copyright -t "$STAGE/deb/usr/share/doc/bentwire/"
+install -Dm644 packaging/debian/lintian-overrides "$STAGE/deb/usr/share/lintian/overrides/bentwire"
+# Stripped like dh_strip does it (lintian: unstripped-binary-or-object); the tarball keeps
+# the unstripped binaries.
+strip --remove-section=.comment --remove-section=.note "$STAGE"/usr/bin/*
+# One changelog entry for this version (changelog.Debian.gz and the rpm %changelog), dated
+# from its CHANGELOG.md heading.
+DATE=$(sed -n "s/^## \[$VERSION\] - \([0-9-]*\)$/\1/p" CHANGELOG.md)
+[ -n "$DATE" ] || { echo "package-build: no '## [$VERSION] - DATE' in CHANGELOG.md" >&2; exit 1; }
+cat >"$STAGE/changelog.yml" <<CHANGELOG
+- semver: $VERSION-1
+  date: ${DATE}T00:00:00Z
+  packager: $(sed -n 's/^maintainer: //p' packaging/nfpm/nfpm.yaml)
+  deb:
+    urgency: medium
+    distributions: [unstable]
+  changes:
+    - note: Release $VERSION, see CHANGELOG.md in https://github.com/mschabhuettl/bentwire
+CHANGELOG
 
 # The checkout's umask may leave group-writable modes.
 chmod -R u=rwX,go=rX "$STAGE"

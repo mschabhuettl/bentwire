@@ -35,9 +35,67 @@ and the repository's `CLAUDE.md`:
    scripts/package-check.sh DIR/bentwire-X.Y.Z-1.x86_64.rpm docker.io/library/fedora:43
    ```
 
-   CI (`.github/workflows/ci.yml`, jobs `packages` and `packages-check`) runs the same on
-   every push.
+   Then lint them (see "Package lint" below):
+
+   ```sh
+   scripts/package-lint.sh DIR/bentwire_X.Y.Z-1_amd64.deb
+   scripts/package-lint.sh DIR/bentwire-X.Y.Z-1.x86_64.rpm
+   ```
+
+   CI (`.github/workflows/ci.yml`, jobs `packages`, `packages-check` and `packages-lint`)
+   runs the same on every push.
 8. CI on `main` is green (CI and Flatpak workflows).
+
+### Package lint
+
+`scripts/package-lint.sh` runs lintian (2.122.0, the version in `debian:trixie`) with
+`--display-info --pedantic --fail-on error,warning` on the .deb and rpmlint (2.8.0, the
+version in `fedora:43`) with `--strict` on the .rpm; the versions come with the image tag and
+are printed first. Any error or warning fails it, except the accepted ones below, and so
+does a copyright file that python3-debian cannot parse as machine-readable. The
+lintian overrides ship in the .deb (`packaging/debian/lintian-overrides`, installed as
+`/usr/share/lintian/overrides/bentwire`), the rpmlint filters are used only by the script
+(`packaging/nfpm/bentwire.rpmlintrc`; a filter that matches nothing fails it).
+
+lintian, overridden:
+
+- `no-manual-page` (W, the five binaries): no man pages yet; each binary has `--help`.
+- `hardening-no-fortify-functions` (I): `_FORTIFY_SOURCE` is a C header mechanism; the
+  calls rustc generates (memcpy and friends) do not go through it.
+- `initial-upload-closes-no-bugs` (W): the package is not uploaded to Debian, so there is no
+  ITP bug to close.
+
+lintian, shown but accepted (info):
+
+- `extra-license-file` and `package-contains-documentation-outside-usr-share-doc`: each
+  builtin character folder carries its CC0 `LICENSE` and each client folder its
+  `README.md`, so a folder stays self-contained when copied.
+- `arch-dep-package-has-big-usr-share`: the builtin characters are about 8 MB, too little
+  for a separate arch-independent package.
+- `spelling-error-in-binary` (experimental, hidden by default): "occured" is in the
+  flacenc crate.
+
+rpmlint, filtered:
+
+- `no-manual-page-for-binary` (W): as for lintian.
+- `files-duplicate` (W) and `files-duplicated-waste` (E): the character folders' identical
+  `LICENSE` files and the sounds shared by a character and its retro variant (about
+  150 kB).
+- `symlink-to-binary-with-shebang` (W): the git hooks are symlinks to one dispatcher script,
+  as in `clients/git/hooks`.
+- `zero-perms` (W, the same symlinks): nfpm writes symlinks with mode 0; Linux ignores the
+  mode of a symlink.
+
+`packaging/debian/copyright` names the licences of the statically linked crates that are
+not MIT and offer no MIT choice or add a licence (AND). After a dependency change, check it
+against the linked set (the command prints exactly those crates; C code that a `-sys` crate
+compiles in, so far only libdeflate, needs its own stanza too):
+
+```sh
+for p in bentwired bentwire bentwire-convert bentwire-notify bentwire-mqtt; do
+  cargo tree --locked -p $p -e normal --target x86_64-unknown-linux-gnu --prefix none -f '{p} {l}'
+done | grep -v '(/\|proc-macro' | sed 's/ (\*)$//' | sort -u | awk '/ AND / || !/MIT/'
+```
 
 ## Version bump
 
