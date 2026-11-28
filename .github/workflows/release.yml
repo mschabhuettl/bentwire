@@ -87,12 +87,33 @@ jobs:
           CONTAINER: docker
         run: scripts/package-check.sh dist/*.${{ matrix.ext }} "${{ matrix.image }}"
 
+  # lintian (Debian trixie's version) and rpmlint (Fedora 43's version) on the packages;
+  # accepted findings: docs/releasing.md, "Package lint".
+  packages-lint:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - { ext: deb, image: "docker.io/library/debian:trixie" }
+          - { ext: rpm, image: "docker.io/library/fedora:43" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: lintian or rpmlint in a fresh container
+        env:
+          CONTAINER: docker
+        run: scripts/package-lint.sh dist/*.${{ matrix.ext }} "${{ matrix.image }}"
+
   flatpak:
     uses: ./.github/workflows/flatpak.yml
 
   # The only job that creates the release: all assets, one sha256sums.txt over all of them.
   publish:
-    needs: [build, packages-check, flatpak]
+    needs: [build, packages-check, packages-lint, flatpak]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

@@ -82,3 +82,24 @@ jobs:
         env:
           CONTAINER: docker
         run: scripts/package-check.sh dist/*.${{ matrix.ext }} "${{ matrix.image }}"
+
+  # lintian (Debian trixie's version) and rpmlint (Fedora 43's version) on the packages;
+  # accepted findings: docs/releasing.md, "Package lint".
+  packages-lint:
+    needs: packages
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - { ext: deb, image: "docker.io/library/debian:trixie" }
+          - { ext: rpm, image: "docker.io/library/fedora:43" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: lintian or rpmlint in a fresh container
+        env:
+          CONTAINER: docker
+        run: scripts/package-lint.sh dist/*.${{ matrix.ext }} "${{ matrix.image }}"
