@@ -167,7 +167,8 @@ fn sounds() -> Vec<(&'static str, Pcm)> {
         data: data.iter().flat_map(|v| v.to_le_bytes()).collect(),
     };
     // Show: a rising chime; Hide: a falling one; ring: the hammer between the two bells, 16
-    // strikes in about half a second; tick: tick, tock.
+    // strikes in about half a second; tick: tick, tock, tick on the minute hand's steps of
+    // Idle1_3 (at 300, 800 and 1300 ms).
     let ring: Vec<(u64, u64, i64)> = (0u64..16)
         .map(|i| (i * 34, if i.is_multiple_of(2) { 1400 } else { 1570 }, 2600))
         .collect();
@@ -183,7 +184,11 @@ fn sounds() -> Vec<(&'static str, Pcm)> {
         ("ring", pcm(bells(&ring, 580, 40))),
         (
             "tick",
-            pcm(bells(&[(0, 3200, 3600), (420, 2400, 3600)], 480, 6)),
+            pcm(bells(
+                &[(300, 3200, 3600), (800, 2400, 3600), (1300, 3200, 3600)],
+                1400,
+                6,
+            )),
         ),
     ]
 }

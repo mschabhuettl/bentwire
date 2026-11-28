@@ -361,6 +361,6 @@ pub fn mouth_shapes(t: u8, retro: bool) -> Vec<Shape> {
 pub fn icon_view() -> (P, f64) {
     let r = Rig::new(&REST);
     let c = r.t((r.body.0, r.body.1 - 4.5));
-    let side = 54.0 * ZOOM;
+    let side = 60.0 * ZOOM;
     ((c.0 - side / 2.0, c.1 - side / 2.0), 32.0 / side)
 }
