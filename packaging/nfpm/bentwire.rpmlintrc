@@ -1,0 +1,14 @@
+# rpmlint filters for the bentwire .rpm, used only by scripts/package-lint.sh (CI). Every
+# filter is an accepted finding, listed with its reason in docs/releasing.md ("Package
+# lint"); rpmlint reports a filter that matches nothing as unused-rpmlintrc-filter.
+
+# No man pages yet: every binary documents itself with --help.
+addFilter(r"no-manual-page-for-binary ")
+# Each builtin character folder is self-contained: its own LICENSE, and the retro variant
+# has the same sounds as the normal one (about 150 kB in all).
+addFilter(r"files-duplicate /usr/share/bentwire/characters/builtin/")
+addFilter(r"files-duplicated-waste ")
+# The git hooks are symlinks to one dispatcher script (clients/git/hooks), as in the source.
+addFilter(r"symlink-to-binary-with-shebang /usr/share/bentwire/clients/git/hooks/")
+# nfpm writes symlinks with mode 0; Linux ignores the mode of a symlink.
+addFilter(r"zero-perms /usr/share/bentwire/clients/git/hooks/.* 0$")
