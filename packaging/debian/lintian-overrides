@@ -1,0 +1,13 @@
+# Installed as /usr/share/lintian/overrides/bentwire in the .deb (scripts/package-build.sh).
+# The reasons are also listed in docs/releasing.md ("Package lint").
+
+# No man pages yet: every binary documents itself with --help.
+bentwire: no-manual-page [usr/bin/*]
+
+# Rust code does not use the C library's fortifiable functions (memcpy and friends come
+# from Rust's own implementations), so there is nothing for _FORTIFY_SOURCE to wrap.
+bentwire: hardening-no-fortify-functions [usr/bin/*]
+
+# The package is not uploaded to Debian, so there is no ITP bug for the first changelog
+# entry to close.
+bentwire: initial-upload-closes-no-bugs [usr/share/doc/bentwire/changelog.Debian.gz:1]

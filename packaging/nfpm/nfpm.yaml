@@ -1,7 +1,9 @@
 # .deb and .rpm of the daemon and the CLIs, built by scripts/package-build.sh from a staged
 # root (the working directory, laid out like packaging/aur/bentwire/PKGBUILD package()). nfpm derives no
 # dependencies: they come from `objdump -p` of the release binaries (glibc 2.39 is the
-# newest symbol version, from the ubuntu-24.04 build).
+# newest symbol version, from the ubuntu-24.04 build). The rpm requires the sonames with
+# the newest symbol version each binary needs, as rpmbuild would (`/usr/lib/rpm/elfdeps
+# --requires` on the binaries in a Fedora container).
 name: bentwire
 arch: amd64
 platform: linux
@@ -13,9 +15,12 @@ maintainer: Matthias Schabhüttl <matthias@matthiasschabhuettl.com>
 description: |-
   Desktop characters (Microsoft Agent and Office Assistant formats) for Wayland
   A daemon that shows animated desktop characters on Wayland compositors with
-  layer-shell, with a CLI, D-Bus activation, a notification bridge and an MQTT bridge.
+  layer-shell, with a CLI, D-Bus activation, a notification bridge and an MQTT
+  bridge.
 homepage: https://github.com/mschabhuettl/bentwire
 license: (MIT OR Apache-2.0) AND LGPL-2.1-or-later
+# Written by scripts/package-build.sh into the staged root.
+changelog: changelog.yml
 
 overrides:
   deb:
@@ -28,10 +33,10 @@ overrides:
       - libespeak-ng1
   rpm:
     depends:
-      - glibc >= 2.39
-      - libgcc
-      - libxkbcommon
-      - alsa-lib
+      - libc.so.6(GLIBC_2.39)(64bit)
+      - libgcc_s.so.1(GCC_4.2.0)(64bit)
+      - libxkbcommon.so.0(V_0.5.0)(64bit)
+      - libasound.so.2(ALSA_0.9.0rc8)(64bit)
     recommends:
       - espeak-ng
 
@@ -47,9 +52,42 @@ contents:
   - src: usr/lib/systemd/user/
     dst: /usr/lib/systemd/user/
     type: tree
+  # .deb: README.md, credits.md and the machine-readable copyright file (which carries the
+  # licences, so no /usr/share/licenses), and the lintian overrides.
   - src: usr/share/doc/bentwire/
     dst: /usr/share/doc/bentwire/
     type: tree
-  - src: usr/share/licenses/bentwire/
-    dst: /usr/share/licenses/bentwire/
-    type: tree
+    packager: deb
+  - src: deb/usr/share/doc/bentwire/copyright
+    dst: /usr/share/doc/bentwire/copyright
+    packager: deb
+  - src: deb/usr/share/lintian/overrides/bentwire
+    dst: /usr/share/lintian/overrides/bentwire
+    packager: deb
+  # .rpm: the same documents as %doc and the licence texts as %license.
+  - dst: /usr/share/doc/bentwire
+    type: dir
+    packager: rpm
+  - src: usr/share/doc/bentwire/README.md
+    dst: /usr/share/doc/bentwire/README.md
+    type: doc
+    packager: rpm
+  - src: usr/share/doc/bentwire/credits.md
+    dst: /usr/share/doc/bentwire/credits.md
+    type: doc
+    packager: rpm
+  - dst: /usr/share/licenses/bentwire
+    type: dir
+    packager: rpm
+  - src: usr/share/licenses/bentwire/LICENSE-MIT
+    dst: /usr/share/licenses/bentwire/LICENSE-MIT
+    type: license
+    packager: rpm
+  - src: usr/share/licenses/bentwire/LICENSE-APACHE
+    dst: /usr/share/licenses/bentwire/LICENSE-APACHE
+    type: license
+    packager: rpm
+  - src: usr/share/licenses/bentwire/LICENSE-LGPL-2.1.txt
+    dst: /usr/share/licenses/bentwire/LICENSE-LGPL-2.1.txt
+    type: license
+    packager: rpm
