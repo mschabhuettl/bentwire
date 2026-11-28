@@ -28,12 +28,34 @@ session() {
 
 bw_start_daemon
 "$BW_BIN/bentwire" show >/dev/null
+# For "slow Processing call": the fake CLI holds back "play Processing" until the end of
+# the command has either sent its stop (the ordering bug) or is waiting for the send lock
+# (a blocked flock on the lock file in /proc/locks); the command itself runs until that
+# Processing call has started. Events, not sleeps, so a slow runner cannot change the
+# outcome; the 10 s bounds only keep a broken run from hanging.
 cat >"$BW_DIR/delay" <<EOF
-#!/bin/sh
-[ "\$*" = "play Processing" ] && sleep 2
+#!/bin/bash
+if [ "\$*" = "play Processing" ]; then
+    : >"$BW_DIR/processing.started"
+    for _ in \$(seq 100); do
+        grep -q '^stop --all' "$BW_LOG" && break
+        ino=\$(stat -c %i "\$XDG_RUNTIME_DIR"/bentwire-shell-*.lock 2>/dev/null | paste -sd'|') &&
+            grep -Eq "^[0-9]+: -> FLOCK .*:(\$ino) " /proc/locks && break
+        sleep 0.1
+    done
+fi
 exec "$BENTWIRE_CLI" "\$@"
 EOF
-chmod +x "$BW_DIR/delay"
+cat >"$BW_DIR/longcmd" <<EOF
+#!/bin/sh
+for _ in \$(seq 100); do [ -e "$BW_DIR/processing.started" ] && exit 0; sleep 0.1; done
+exit 1
+EOF
+# the integration's "timeout 3" would cut the held-back call short: a pass-through
+mkdir "$BW_DIR/notimeout"
+printf '#!/bin/sh\nshift\nexec "$@"\n' >"$BW_DIR/notimeout/timeout"
+chmod +x "$BW_DIR/delay" "$BW_DIR/longcmd" "$BW_DIR/notimeout/timeout"
+calls_at_least() { [ "$(wc -l <"$BW_LOG")" -ge "$1" ]; }
 
 for sh in bash zsh; do
     command -v $sh >/dev/null || { echo "  skip $sh (not installed)"; continue; }
@@ -79,8 +101,9 @@ for sh in bash zsh; do
     # detached; a slow Processing call must still reach the daemon before the stop.
     echo "$sh: slow Processing call, command ends meanwhile"
     : >"$BW_LOG"
-    BENTWIRE_CLI=$BW_DIR/delay session $sh 'sleep 2'
-    bw_wait 15 bw_has '^say Done'
+    rm -f "$BW_DIR/processing.started"
+    PATH=$BW_DIR/notimeout:$PATH BENTWIRE_CLI=$BW_DIR/delay session $sh "$BW_DIR/longcmd"
+    bw_wait 30 calls_at_least 4
     bw_check "client order Processing, stop, Congratulate, Done" \
         test "$(cut -f1 "$BW_LOG" | cut -d' ' -f1-2 | tr '\n' '|')" = "play Processing|stop --all|play Congratulate|say Done|"
     bw_check "daemon received them in that order" \
