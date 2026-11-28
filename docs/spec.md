@@ -1815,7 +1815,7 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   spin through Processing and Searching, Idle1_3 ticks the minute hand on, Alert and
   GetAttention ring (bells shaking, the hammer swinging) with a ring sound, and its bells
   droop while it sleeps. And Blink, a text cursor with a face
-  (`crates/bentwire-convert/src/blink/`), as `blink` and `blink-retro` (16 colours), made
+  (`crates/bentwire-convert/src/blink/`), as `blink` and `blink-retro` (12 colours), made
   the same way with its own touches: Idle1_3 blinks the block off and on, Alert flashes it,
   the writing animations type a line (a key click per character, the cursor moving on),
   the searching ones turn it into an I-beam, Processing shows a text spinner, and Alert and

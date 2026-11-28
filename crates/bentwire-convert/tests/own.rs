@@ -668,6 +668,20 @@ fn a_char_1_blink_blinks_types_and_searches_as_an_i_beam() {
         for k in keys[..4].windows(2) {
             assert!(text[k[1]] > text[k[0]], "{ch:?}: {text:?}");
         }
+        // The line stands clear of the cursor and its arms: whole columns between without a
+        // solid pixel (the translucent shadow may reach under the line's end).
+        for &k in &keys {
+            let p = &pics("Writing")[k];
+            let used: Vec<bool> = (0..p.width)
+                .map(|x| (0..p.height).any(|y| p.alpha(x, y) >= 128))
+                .collect();
+            let first = used.iter().position(|&u| u).unwrap();
+            let gap = used[first..]
+                .iter()
+                .skip_while(|&&u| u)
+                .take_while(|&&u| !u);
+            assert!(gap.count() >= 3, "{ch:?}: frame {k}");
+        }
         // Searching: the I-beam is much narrower than the block.
         let search: Vec<usize> = pics("Searching").iter().map(|p| colour(p, BODY)).collect();
         assert!(

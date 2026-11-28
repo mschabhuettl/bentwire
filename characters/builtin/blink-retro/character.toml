@@ -9,13 +9,13 @@ canvas = [128, 128]
 [[character.info]]
 lang = "en"
 name = "Blink (retro)"
-description = "Blink as in 1997: 16 colours, hard edges, drawn by code (CC0)."
+description = "Blink as in 1997: 12 colours, hard edges, drawn by code (CC0)."
 extra = "Hi, I'm Blink, a text cursor. I wait where you type and blink while you think.~~Still typing..."
 
 [[character.info]]
 lang = "de"
 name = "Blink (retro)"
-description = "Blink wie 1997: 16 Farben, harte Kanten, per Code gezeichnet (CC0)."
+description = "Blink wie 1997: 12 Farben, harte Kanten, per Code gezeichnet (CC0)."
 extra = "Hallo, ich bin Blink, eine Schreibmarke. Ich warte dort, wo du tippst, und blinke, während du nachdenkst.~~Ich tippe noch..."
 
 [balloon]
@@ -344,15 +344,15 @@ name = "Write"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 76]], exit = 11 },
-  { ms = 100, layers = ["a:57", ["m:7", 47, 76]], exit = 11 },
-  { ms = 100, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 160, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:59", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:60", ["m:7", 47, 76]], sound = "key", exit = 11 },
-  { ms = 140, layers = ["a:61", ["m:7", 47, 76]], exit = 11 },
+  { ms = 100, layers = ["a:57", ["m:7", 48, 76]], exit = 11 },
+  { ms = 100, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 160, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:59", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:60", ["m:7", 48, 76]], sound = "key", exit = 11 },
+  { ms = 140, layers = ["a:61", ["m:7", 48, 76]], exit = 11 },
   { ms = 140, layers = ["a:62", ["m:7", 56, 76]], sound = "key", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 56, 76]], exit = 11 },
-  { ms = 440, layers = ["a:64", ["m:7", 65, 76]], sound = "key", exit = 11 },
+  { ms = 440, layers = ["a:64", ["m:7", 64, 76]], sound = "key", exit = 11 },
   { ms = 100, layers = ["a:65", ["m:7", 56, 76]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 76]], exit = "end" },
 ]
@@ -362,26 +362,26 @@ name = "Writing"
 transition = "exit"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 76]], exit = 21 },
-  { ms = 100, layers = ["a:57", ["m:7", 47, 76]], exit = 21 },
-  { ms = 100, layers = ["a:58", ["m:7", 38, 76]], exit = 21 },
-  { ms = 160, layers = ["a:58", ["m:7", 38, 76]], exit = 21 },
-  { ms = 140, layers = ["a:59", ["m:7", 38, 76]], exit = 21 },
-  { ms = 140, layers = ["a:60", ["m:7", 47, 76]], sound = "key", exit = 21 },
-  { ms = 140, layers = ["a:61", ["m:7", 47, 76]], exit = 21 },
+  { ms = 100, layers = ["a:57", ["m:7", 48, 76]], exit = 21 },
+  { ms = 100, layers = ["a:58", ["m:7", 40, 76]], exit = 21 },
+  { ms = 160, layers = ["a:58", ["m:7", 40, 76]], exit = 21 },
+  { ms = 140, layers = ["a:59", ["m:7", 40, 76]], exit = 21 },
+  { ms = 140, layers = ["a:60", ["m:7", 48, 76]], sound = "key", exit = 21 },
+  { ms = 140, layers = ["a:61", ["m:7", 48, 76]], exit = 21 },
   { ms = 140, layers = ["a:62", ["m:7", 56, 76]], sound = "key", exit = 21 },
   { ms = 140, layers = ["a:63", ["m:7", 56, 76]], exit = 21 },
-  { ms = 140, layers = ["a:64", ["m:7", 65, 76]], sound = "key", exit = 21 },
-  { ms = 140, layers = ["a:66", ["m:7", 65, 76]], exit = 21 },
-  { ms = 140, layers = ["a:67", ["m:7", 74, 76]], sound = "key", exit = 21, branch = [[21, 40]] },
-  { ms = 160, layers = ["a:58", ["m:7", 38, 76]], exit = 21 },
-  { ms = 140, layers = ["a:59", ["m:7", 38, 76]], exit = 21 },
-  { ms = 140, layers = ["a:60", ["m:7", 47, 76]], sound = "key", exit = 21 },
-  { ms = 140, layers = ["a:61", ["m:7", 47, 76]], exit = 21 },
+  { ms = 140, layers = ["a:64", ["m:7", 64, 76]], sound = "key", exit = 21 },
+  { ms = 140, layers = ["a:66", ["m:7", 64, 76]], exit = 21 },
+  { ms = 140, layers = ["a:67", ["m:7", 72, 76]], sound = "key", exit = 21, branch = [[21, 40]] },
+  { ms = 160, layers = ["a:58", ["m:7", 40, 76]], exit = 21 },
+  { ms = 140, layers = ["a:59", ["m:7", 40, 76]], exit = 21 },
+  { ms = 140, layers = ["a:60", ["m:7", 48, 76]], sound = "key", exit = 21 },
+  { ms = 140, layers = ["a:61", ["m:7", 48, 76]], exit = 21 },
   { ms = 140, layers = ["a:62", ["m:7", 56, 76]], sound = "key", exit = 21 },
   { ms = 140, layers = ["a:63", ["m:7", 56, 76]], exit = 21 },
-  { ms = 140, layers = ["a:64", ["m:7", 65, 76]], sound = "key", exit = 21 },
-  { ms = 140, layers = ["a:66", ["m:7", 65, 76]], exit = 21 },
-  { ms = 440, layers = ["a:67", ["m:7", 74, 76]], sound = "key", exit = 21 },
+  { ms = 140, layers = ["a:64", ["m:7", 64, 76]], sound = "key", exit = 21 },
+  { ms = 140, layers = ["a:66", ["m:7", 64, 76]], exit = 21 },
+  { ms = 440, layers = ["a:67", ["m:7", 72, 76]], sound = "key", exit = 21 },
   { ms = 100, layers = ["a:65", ["m:7", 56, 76]] },
   { ms = 100, layers = ["a:5", ["m:7", 56, 76]], exit = "end" },
 ]
@@ -391,15 +391,15 @@ name = "Print"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 76]], exit = 11 },
-  { ms = 100, layers = ["a:57", ["m:7", 47, 76]], exit = 11 },
-  { ms = 100, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 160, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:59", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:60", ["m:7", 47, 76]], sound = "key", exit = 11 },
-  { ms = 140, layers = ["a:61", ["m:7", 47, 76]], exit = 11 },
+  { ms = 100, layers = ["a:57", ["m:7", 48, 76]], exit = 11 },
+  { ms = 100, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 160, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:59", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:60", ["m:7", 48, 76]], sound = "key", exit = 11 },
+  { ms = 140, layers = ["a:61", ["m:7", 48, 76]], exit = 11 },
   { ms = 140, layers = ["a:62", ["m:7", 56, 76]], sound = "key", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 56, 76]], exit = 11 },
-  { ms = 440, layers = ["a:64", ["m:7", 65, 76]], sound = "key", exit = 11 },
+  { ms = 440, layers = ["a:64", ["m:7", 64, 76]], sound = "key", exit = 11 },
   { ms = 100, layers = ["a:65", ["m:7", 56, 76]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 76]], exit = "end" },
 ]
@@ -409,15 +409,15 @@ name = "SendMail"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 76]], exit = 11 },
-  { ms = 100, layers = ["a:57", ["m:7", 47, 76]], exit = 11 },
-  { ms = 100, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 160, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:59", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:60", ["m:7", 47, 76]], sound = "key", exit = 11 },
-  { ms = 140, layers = ["a:61", ["m:7", 47, 76]], exit = 11 },
+  { ms = 100, layers = ["a:57", ["m:7", 48, 76]], exit = 11 },
+  { ms = 100, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 160, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:59", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:60", ["m:7", 48, 76]], sound = "key", exit = 11 },
+  { ms = 140, layers = ["a:61", ["m:7", 48, 76]], exit = 11 },
   { ms = 140, layers = ["a:62", ["m:7", 56, 76]], sound = "key", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 56, 76]], exit = 11 },
-  { ms = 440, layers = ["a:64", ["m:7", 65, 76]], sound = "key", exit = 11 },
+  { ms = 440, layers = ["a:64", ["m:7", 64, 76]], sound = "key", exit = 11 },
   { ms = 100, layers = ["a:65", ["m:7", 56, 76]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 76]], exit = "end" },
 ]
@@ -427,15 +427,15 @@ name = "Save"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 76]], exit = 11 },
-  { ms = 100, layers = ["a:57", ["m:7", 47, 76]], exit = 11 },
-  { ms = 100, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 160, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:59", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:60", ["m:7", 47, 76]], sound = "key", exit = 11 },
-  { ms = 140, layers = ["a:61", ["m:7", 47, 76]], exit = 11 },
+  { ms = 100, layers = ["a:57", ["m:7", 48, 76]], exit = 11 },
+  { ms = 100, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 160, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:59", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:60", ["m:7", 48, 76]], sound = "key", exit = 11 },
+  { ms = 140, layers = ["a:61", ["m:7", 48, 76]], exit = 11 },
   { ms = 140, layers = ["a:62", ["m:7", 56, 76]], sound = "key", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 56, 76]], exit = 11 },
-  { ms = 440, layers = ["a:64", ["m:7", 65, 76]], sound = "key", exit = 11 },
+  { ms = 440, layers = ["a:64", ["m:7", 64, 76]], sound = "key", exit = 11 },
   { ms = 100, layers = ["a:65", ["m:7", 56, 76]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 76]], exit = "end" },
 ]
@@ -445,15 +445,15 @@ name = "GetArtsy"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 76]], exit = 11 },
-  { ms = 100, layers = ["a:57", ["m:7", 47, 76]], exit = 11 },
-  { ms = 100, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 160, layers = ["a:58", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:59", ["m:7", 38, 76]], exit = 11 },
-  { ms = 140, layers = ["a:60", ["m:7", 47, 76]], sound = "key", exit = 11 },
-  { ms = 140, layers = ["a:61", ["m:7", 47, 76]], exit = 11 },
+  { ms = 100, layers = ["a:57", ["m:7", 48, 76]], exit = 11 },
+  { ms = 100, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 160, layers = ["a:58", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:59", ["m:7", 40, 76]], exit = 11 },
+  { ms = 140, layers = ["a:60", ["m:7", 48, 76]], sound = "key", exit = 11 },
+  { ms = 140, layers = ["a:61", ["m:7", 48, 76]], exit = 11 },
   { ms = 140, layers = ["a:62", ["m:7", 56, 76]], sound = "key", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 56, 76]], exit = 11 },
-  { ms = 440, layers = ["a:64", ["m:7", 65, 76]], sound = "key", exit = 11 },
+  { ms = 440, layers = ["a:64", ["m:7", 64, 76]], sound = "key", exit = 11 },
   { ms = 100, layers = ["a:65", ["m:7", 56, 76]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 76]], exit = "end" },
 ]
