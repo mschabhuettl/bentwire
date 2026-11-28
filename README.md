@@ -126,8 +126,8 @@ Each [GitHub release](https://github.com/mschabhuettl/bentwire/releases) has a .
 it and install it with the package manager, which pulls in the dependencies:
 
 ```sh
-sudo apt install ./bentwire_0.8.0-1_amd64.deb     # Debian, Ubuntu
-sudo dnf install ./bentwire-0.8.0-1.x86_64.rpm    # Fedora
+sudo apt install ./bentwire_0.9.0-1_amd64.deb     # Debian, Ubuntu
+sudo dnf install ./bentwire-0.9.0-1.x86_64.rpm    # Fedora
 ```
 
 They install the same files as the Arch package (below `/usr`): `bentwire say hello` starts
@@ -172,7 +172,7 @@ Hermit, Cron, Blink and espeak-ng). The runtime comes from Flathub:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user bentwire-0.8.0-x86_64.flatpak
+flatpak install --user bentwire-0.9.0-x86_64.flatpak
 flatpak run --command=bentwire org.bentwire.Agent say hello   # starts the daemon on demand
 flatpak run --command=bentwire org.bentwire.Agent characters install classics
 ```
