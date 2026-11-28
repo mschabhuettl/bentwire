@@ -84,6 +84,12 @@ track the current state.
   release, tested in fresh containers; `sha256sums.txt` lists every release asset.
 - Hermit: a roomier tray icon and a shorter Show.
 
+## 0.9 "Blinking and linted"
+
+- **Blink**, the fifth own character (issue #24).
+- lintian and rpmlint in CI, a Debian copyright file in the `.deb`.
+- Cron and Hermit polish; the shell-integration flake (issue #9).
+
 ## Own characters (after 0.2)
 
 - Free (CC0) characters made by code, with no image generators. Each character is
@@ -99,7 +105,10 @@ track the current state.
 - The fourth is **Cron**, an alarm clock with a face. Done: `cron` and `cron-retro` in
   `builtin`; its hands spin for Processing and Searching, it rings on Alert and
   GetAttention, and it ticks when idle (issue #24).
-- Ideas after that: Greybeard (an old sysadmin), Blink (a cursor), Floppy.
+- The fifth is **Blink**, a text cursor with a face. Done: `blink` and `blink-retro` in
+  `builtin`; it blinks when idle, types a line while it writes and turns into an I-beam
+  while it searches (issue #24).
+- Ideas after that: Greybeard (an old sysadmin), Floppy.
 - Later, a separate `mascots` pack with free mascots of free-software projects (for example
   Ferris, Xenia, Tux, Konqi, the Go gopher, Pepper & Carrot), each under its own licence.
 

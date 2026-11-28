@@ -7,6 +7,29 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Added
+
+- Blink, a text cursor with a face, bentwire's fifth own character (CC0-1.0), drawn by code
+  like the others: `blink` (smooth, 1x and 2x) and `blink-retro` (15 colours, hard edges).
+  It blinks off and on when idle, types a line with a key click per character while it
+  writes, turns into an I-beam while it searches, shows a text spinner while it processes
+  and flashes like a visual bell on Alert. Wire stays the default.
+- The `.deb` carries a machine-readable Debian copyright file and a changelog generated from
+  this file; the `.rpm` carries a changelog too.
+- lintian (on the `.deb`) and rpmlint (on the `.rpm`) run in CI and gate the release
+  (`scripts/package-lint.sh`); accepted findings are listed with their reason in
+  docs/releasing.md.
+
+### Changed
+
+- Cron: "!", "?" and the z's no longer overlap the right bell, the short arm reaches the chin
+  in Think, the way up to the magnifier keeps the same margin as the other frames, and the
+  tray icon keeps a margin beside the gloves.
+- Hermit: the retro tray icon is back to about the size of the other retro icons, with
+  calmer eyes.
+- The binaries in the `.deb` and `.rpm` are stripped, and the `.rpm` requires library
+  sonames instead of package names.
+
 ## [0.8.0] - 2026-11-28
 
 ### Added
