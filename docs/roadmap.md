@@ -97,6 +97,13 @@ track the current state.
   release.
 - Blink polish; more headroom for the slow client test.
 
+## 0.11 "Floppy and tidy"
+
+- **Floppy**, the seventh own character (issue #24).
+- A reproducible debug asset; Greybeard's mug reads as a mug; `quack-retro` without its
+  unused palette entry.
+- After 0.11, new features pause until bentwire has been tested on real hardware.
+
 ## Own characters (after 0.2)
 
 - Free (CC0) characters made by code, with no image generators. Each character is
@@ -118,7 +125,9 @@ track the current state.
 - The sixth is **Greybeard**, an old sysadmin with a long grey beard. Done: `greybeard` and
   `greybeard-retro` in `builtin`; he sips from his mug when idle, strokes his beard while
   he thinks and peers over his glasses while he searches (issue #24).
-- Ideas after that: Floppy.
+- The seventh is **Floppy**, a 3.5 inch floppy disk with a face. Done: `floppy` and
+  `floppy-retro` in `builtin`; its metal shutter slides open and its drive head seeks while
+  it saves and writes, and its label carries a line of text (issue #24).
 - Later, a separate `mascots` pack with free mascots of free-software projects (for example
   Ferris, Xenia, Tux, Konqi, the Go gopher, Pepper & Carrot), each under its own licence.
 

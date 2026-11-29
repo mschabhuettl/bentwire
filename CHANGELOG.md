@@ -7,6 +7,25 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Added
+
+- Floppy, a 3.5 inch floppy disk with a face, bentwire's seventh own character (CC0-1.0),
+  drawn by code like the others: `floppy` (smooth, 1x and 2x) and `floppy-retro` (15
+  colours, hard edges). It slides its metal shutter open and seeks with its drive head (with
+  a short seek sound) while it saves and writes, checks its disc when idle and carries a
+  line of text on its label. Wire stays the default.
+
+### Changed
+
+- The debug asset is reproducible: the build paths are remapped (the workspace to `.`,
+  `CARGO_HOME` to `/cargo`), and the archive has fixed mtimes, owners and order and is
+  compressed single-threaded, so two builds of the same commit give the same file. It keeps
+  the line tables (about 15 MB). Panic messages from dependencies now name
+  `/cargo/registry/...` instead of the build machine's path.
+- Greybeard's mug reads as a mug at 1x: an opaque yellow body with a visible handle and a
+  shine, and its rim meets his mouth on the sip (it was a light blue glass).
+- `quack-retro` drops its unused palette entry (11 colours); no pixel changes.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added
