@@ -27,7 +27,7 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 - Blink: the line it types is a legible pixel font on a dark strip with room to the arm, its
   brows have room under the top bar of the I-beam, and `blink-retro` drops its four unused
-  palette entries (12 colours).
+  palette entries (11 colours).
 - The `.deb` and `.rpm` no longer need lint exceptions for missing man pages.
 
 ## [0.9.0] - 2026-11-28
