@@ -29,6 +29,9 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   brows have room under the top bar of the I-beam, and `blink-retro` drops its four unused
   palette entries (11 colours).
 - The `.deb` and `.rpm` no longer need lint exceptions for missing man pages.
+- The client test "slow Processing" waits on events instead of the clock (the held-back
+  `play Processing` is released by the end-of-command lock wait or by a `stop` that
+  overtook it), so a slow CI runner cannot fail it, while a reordering still does.
 
 ## [0.9.0] - 2026-11-28
 
