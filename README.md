@@ -52,7 +52,7 @@ ships no Microsoft characters: they live in the separate
 <td align="center"><img src="https://raw.githubusercontent.com/mschabhuettl/bentwire-classics/main/screenshots/tour.gif" width="400" alt="Clippit, Merlin, Genie, Peedy and Rover one after another: each appears, greets and leaves"><br>Some of the classic characters</td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/screenshots/tour.gif" width="400" alt="Blink, Cron, Hermit, Quack and Wire, each smooth and retro, one after another: each appears, greets and leaves"><br>The builtin characters</td>
+<td align="center" colspan="2"><img src="docs/screenshots/tour.gif" width="400" alt="Blink, Cron, Greybeard, Hermit, Quack and Wire, each smooth and retro, one after another: each appears, greets and leaves"><br>The builtin characters</td>
 </tr>
 </table>
 
@@ -105,8 +105,8 @@ yay -S bentwire
 
 The PKGBUILDs are kept in [`packaging/aur/`](packaging/aur/).
 
-The package installs the daemon, the CLI, the builtin characters Wire, Quack, Hermit, Cron and Blink
-and the D-Bus activation file, so `bentwire say hello` starts the daemon on demand. The optional systemd user unit is
+The package installs the daemon, the CLI, the builtin characters Wire, Quack, Hermit, Cron, Blink and
+Greybeard and the D-Bus activation file, so `bentwire say hello` starts the daemon on demand. The optional systemd user unit is
 installed but not enabled. The classics pack is not packaged, because its repository grants
 no licence for Microsoft's files; install it as described [below](#the-classics-pack).
 
@@ -144,7 +144,7 @@ cd bentwire
 cargo build --release -p bentwired -p bentwire
 install -Dm755 target/release/bentwired target/release/bentwire -t ~/.local/bin/
 
-# The builtin characters, Wire, Quack, Hermit, Cron and Blink.
+# The builtin characters, Wire, Quack, Hermit, Cron, Blink and Greybeard.
 mkdir -p ~/.local/share/bentwire/characters
 cp -r characters/builtin ~/.local/share/bentwire/characters/
 
@@ -168,7 +168,7 @@ Release binaries for x86_64 Linux are attached to each
 
 Each [GitHub release](https://github.com/mschabhuettl/bentwire/releases) has a Flatpak
 bundle, `bentwire-VERSION-x86_64.flatpak` (app ID `org.bentwire.Agent`, with Wire, Quack,
-Hermit, Cron, Blink and espeak-ng). The runtime comes from Flathub:
+Hermit, Cron, Blink, Greybeard and espeak-ng). The runtime comes from Flathub:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -231,6 +231,16 @@ blink`). It has Wire's animations, blinks (the block goes hollow and comes back)
 types a short line with a key click per character while it writes, turns into an I-beam
 while it searches, shows a text spinner while it processes, flashes on Alert and beeps on
 Alert and GetAttention.
+
+### Greybeard, the old sysadmin
+
+<img src="docs/images/greybeard.png" width="496" alt="Greybeard, a bald old man with round glasses, a long grey beard and a red cardigan, says hello in the Agent word balloon: on the left smooth, on the right the retro rendering with hard pixels">
+
+Greybeard is the sixth builtin character: an old sysadmin with a long grey beard, round
+glasses and a cardigan, drawn by code the same way (`crates/bentwire-convert/src/greybeard/`,
+CC0), as `greybeard` and `greybeard-retro` (`bentwire select greybeard`). He has Wire's
+animations, sips from a mug when idle, strokes his beard while he thinks, peers over his
+glasses while he searches and lets them slip while he sleeps.
 
 ### The classics pack
 

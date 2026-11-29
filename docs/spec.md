@@ -202,7 +202,7 @@ Reason: installing the classics pack (5.5 `characters install`) should make `cli
 character without a restart, but never override a choice.
 
 **B-CHAR-6 Install hint.** **bentwire decision.** When only the builtin characters (`wire`,
-`wire-retro`, `quack`, `quack-retro`, `hermit`, `hermit-retro`, `cron`, `cron-retro`, `blink`, `blink-retro`, A-CHAR-1) are installed and one of them starts visible, the daemon logs and the character says once
+`wire-retro`, `quack`, `quack-retro`, `hermit`, `hermit-retro`, `cron`, `cron-retro`, `blink`, `blink-retro`, `greybeard`, `greybeard-retro`, A-CHAR-1) are installed and one of them starts visible, the daemon logs and the character says once
 (an internal Speak, no request signals) "Install more characters: bentwire characters
 install classics" (German: "Weitere Assistenten installieren: bentwire characters install
 classics", B-L10N-1). The state file records that it was shown (B-CFG-2). Its balloon
@@ -1819,8 +1819,12 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   the same way with its own touches: Idle1_3 blinks the block off and on, Alert flashes it,
   the writing animations type a line (a key click per character, the cursor moving on),
   the searching ones turn it into an I-beam, Processing shows a text spinner, and Alert and
-  GetAttention start with a beep. Blink, Cron, Hermit and Quack sort before `wire`, but
-  B-CHAR-4 step 4 still selects `wire`.
+  GetAttention start with a beep. And Greybeard, an old sysadmin with a long grey beard
+  (`crates/bentwire-convert/src/greybeard/`), as `greybeard` and `greybeard-retro` (16
+  colours), made the same way with its own touches: Idle1_3 sips from a mug with a sip
+  sound, the thinking animations stroke the beard, the searching ones peer over the glasses
+  (no magnifier), and the glasses slip while he sleeps. Blink, Cron, Greybeard, Hermit and
+  Quack sort before `wire`, but B-CHAR-4 step 4 still selects `wire`.
 - **B-CHAR-7** Decoded sheets are cached in `$XDG_CACHE_HOME/bentwire/sheets/` and
   mapped on load; the startup character is loaded in a thread during the daemon start.
   Reason: a faster first frame (issue #15).
