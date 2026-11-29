@@ -9,8 +9,8 @@
 #
 # usage: scripts/screenshots.sh [--classics DIR] [--gifs | --all] [BIN_DIR]
 #   without --classics: only characters/builtin; writes to docs/screenshots/, and the
-#   README pictures of Quack, Hermit, Cron, Blink and Greybeard to docs/images/quack.png,
-#   hermit.png, cron.png, blink.png and greybeard.png.
+#   README pictures of Quack, Hermit, Cron, Blink, Greybeard and Floppy to
+#   docs/images/quack.png, hermit.png, cron.png, blink.png, greybeard.png and floppy.png.
 #   --classics DIR: the classics pack in DIR; writes to DIR/screenshots/.
 #   default PNGs only, --gifs GIFs only (also scripts/gifs.sh), --all both.
 # Build first: cargo build -p bentwired -p bentwire && cargo build -p bentwired --examples
@@ -426,6 +426,8 @@ if [ "$MODE" != gifs ]; then
         "Hi, I'm Blink! Still typing..." blink blink-retro
     [ -z "$CLASSICS" ] && readme_pair "$REPO/docs/images/greybeard.png" \
         "Hi, I'm Greybeard! Have you read the log?" greybeard greybeard-retro
+    [ -z "$CLASSICS" ] && readme_pair "$REPO/docs/images/floppy.png" \
+        "Hi, I'm Floppy! Did you make a backup?" floppy floppy-retro
     start_session 1
     shoot_set "$MAIN"
     menu_shot "$MAIN" en "$OUT/menu-en.png"
