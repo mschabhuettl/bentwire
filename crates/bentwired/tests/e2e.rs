@@ -1146,7 +1146,8 @@ fn b_menu_3_options_writes_config_and_opens_it() {
     e.advance(100);
     let cfg = e.dir.join("cfg/bentwire/config.toml");
     let t = std::time::Instant::now();
-    while !log.exists() {
+    // The fake creates the file before it writes the line: wait for the whole line.
+    while !std::fs::read_to_string(&log).is_ok_and(|s| s.ends_with('\n')) {
         assert!(t.elapsed().as_secs() < 5, "xdg-open not called");
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
