@@ -51,6 +51,9 @@ pub enum Role {
     KnitDark,
     Knit,
     KnitLight,
+    DiskDark,
+    Disk,
+    DiskLight,
 }
 
 pub fn rgb(r: Role) -> [u8; 3] {
@@ -97,6 +100,9 @@ pub fn rgb(r: Role) -> [u8; 3] {
         Role::KnitDark => [0x6c, 0x2c, 0x34],
         Role::Knit => [0x9c, 0x44, 0x4c],
         Role::KnitLight => [0xd8, 0x8c, 0x84],
+        Role::DiskDark => [0x22, 0x46, 0x8c],
+        Role::Disk => [0x3a, 0x6c, 0xc4],
+        Role::DiskLight => [0x8c, 0xb6, 0xf0],
     }
 }
 
