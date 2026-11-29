@@ -105,6 +105,8 @@ pub struct Pose {
     /// How far glasses have slid down the nose, 0 to 1 (Greybeard peering over them); the
     /// others do not use it.
     pub specs: f64,
+    /// How far a shutter has slid open, 0 to 1 (Floppy saving); the others do not use it.
+    pub shutter: f64,
 }
 
 pub const REST: Pose = Pose {
@@ -130,6 +132,7 @@ pub const REST: Pose = Pose {
     blank: 0.0,
     beam: 0.0,
     specs: 0.0,
+    shutter: 0.0,
 };
 
 impl Pose {
@@ -178,6 +181,7 @@ impl Pose {
             blank: if h { b.blank } else { self.blank },
             beam: l(self.beam, b.beam),
             specs: l(self.specs, b.specs),
+            shutter: l(self.shutter, b.shutter),
         }
     }
 }

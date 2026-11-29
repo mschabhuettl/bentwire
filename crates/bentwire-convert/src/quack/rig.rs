@@ -31,7 +31,7 @@ const MOUTH_C: P = (13.0, 7.0);
 const ZOOM: f64 = 1.3;
 
 /// Quack's colours; the retro palette is this list in order, after the transparent index 0.
-pub const ROLES: [Role; 12] = [
+pub const ROLES: [Role; 11] = [
     Role::Ink,
     Role::DuckShade,
     Role::Duck,
@@ -40,7 +40,6 @@ pub const ROLES: [Role; 12] = [
     Role::BeakDark,
     Role::White,
     Role::MouthDark,
-    Role::Tongue,
     Role::Yellow,
     Role::Blue,
     Role::Grey,
@@ -366,7 +365,8 @@ fn beak(out: &mut Vec<Shape>, m: &dyn Fn(f64, f64) -> P, ws: f64, retro: bool, b
         let mut inside: Vec<P> = split.iter().map(|&(u, v)| m(u * 0.9, v)).collect();
         inside.extend(ell((0.0, jaw), jaw_rx, 2.4, 0.0, -180.0, 12));
         out.push(Shape::Polygon(inside, Role::MouthDark));
-        if b.tongue {
+        // The lower beak covers the tongue's hard pixels, so the retro palette has no tongue.
+        if b.tongue && !retro {
             out.push(Shape::Polygon(
                 ell((0.0, jaw - 1.2), 3.2 * b.wide, 1.3, 0.0, 360.0, 12),
                 Role::Tongue,

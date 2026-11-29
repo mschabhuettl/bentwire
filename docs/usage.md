@@ -91,8 +91,10 @@ and lets its bells droop while it sleeps. Blink, a text cursor: `blink` and `bli
 (`bentwire select blink`); it blinks when idle, types along while it writes, turns into an
 I-beam while it searches and beeps on Alert and GetAttention. Greybeard, an old sysadmin:
 `greybeard` and `greybeard-retro` (`bentwire select greybeard`); he sips from a mug when
-idle, strokes his beard while he thinks and peers over his glasses while he searches. All
-have the Agent animation set
+idle, strokes his beard while he thinks and peers over his glasses while he searches.
+Floppy, a 3.5 inch floppy disk: `floppy` and `floppy-retro` (`bentwire select floppy`); it
+slides its shutter open and seeks while it saves and writes, and checks its disc when idle.
+All have the Agent animation set
 (`bentwire animations` lists it) and move their mouth with speech output.
 
 ## Smooth edges

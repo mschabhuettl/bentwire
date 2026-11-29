@@ -52,7 +52,7 @@ ships no Microsoft characters: they live in the separate
 <td align="center"><img src="https://raw.githubusercontent.com/mschabhuettl/bentwire-classics/main/screenshots/tour.gif" width="400" alt="Clippit, Merlin, Genie, Peedy and Rover one after another: each appears, greets and leaves"><br>Some of the classic characters</td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/screenshots/tour.gif" width="400" alt="Blink, Cron, Greybeard, Hermit, Quack and Wire, each smooth and retro, one after another: each appears, greets and leaves"><br>The builtin characters</td>
+<td align="center" colspan="2"><img src="docs/screenshots/tour.gif" width="400" alt="Blink, Cron, Floppy, Greybeard, Hermit, Quack and Wire, each smooth and retro, one after another: each appears, greets and leaves"><br>The builtin characters</td>
 </tr>
 </table>
 
@@ -105,8 +105,8 @@ yay -S bentwire
 
 The PKGBUILDs are kept in [`packaging/aur/`](packaging/aur/).
 
-The package installs the daemon, the CLI, the builtin characters Wire, Quack, Hermit, Cron, Blink and
-Greybeard and the D-Bus activation file, so `bentwire say hello` starts the daemon on demand. The optional systemd user unit is
+The package installs the daemon, the CLI, the builtin characters Wire, Quack, Hermit, Cron, Blink,
+Greybeard and Floppy and the D-Bus activation file, so `bentwire say hello` starts the daemon on demand. The optional systemd user unit is
 installed but not enabled. The classics pack is not packaged, because its repository grants
 no licence for Microsoft's files; install it as described [below](#the-classics-pack).
 
@@ -144,7 +144,7 @@ cd bentwire
 cargo build --release -p bentwired -p bentwire
 install -Dm755 target/release/bentwired target/release/bentwire -t ~/.local/bin/
 
-# The builtin characters, Wire, Quack, Hermit, Cron, Blink and Greybeard.
+# The builtin characters, Wire, Quack, Hermit, Cron, Blink, Greybeard and Floppy.
 mkdir -p ~/.local/share/bentwire/characters
 cp -r characters/builtin ~/.local/share/bentwire/characters/
 
@@ -168,7 +168,7 @@ Release binaries for x86_64 Linux are attached to each
 
 Each [GitHub release](https://github.com/mschabhuettl/bentwire/releases) has a Flatpak
 bundle, `bentwire-VERSION-x86_64.flatpak` (app ID `org.bentwire.Agent`, with Wire, Quack,
-Hermit, Cron, Blink, Greybeard and espeak-ng). The runtime comes from Flathub:
+Hermit, Cron, Blink, Greybeard, Floppy and espeak-ng). The runtime comes from Flathub:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -241,6 +241,16 @@ glasses and a cardigan, drawn by code the same way (`crates/bentwire-convert/src
 CC0), as `greybeard` and `greybeard-retro` (`bentwire select greybeard`). He has Wire's
 animations, sips from a mug when idle, strokes his beard while he thinks, peers over his
 glasses while he searches and lets them slip while he sleeps.
+
+### Floppy, the floppy disk
+
+<img src="docs/images/floppy.png" width="496" alt="Floppy, a blue 3.5 inch floppy disk with a metal shutter, a face and a paper label reading BACKUP, little arms and feet, says hello in the Agent word balloon: on the left smooth, on the right the retro rendering with hard pixels">
+
+Floppy is the seventh builtin character: a 3.5 inch floppy disk with a face, drawn by code
+the same way (`crates/bentwire-convert/src/floppy/`, CC0), as `floppy` and `floppy-retro`
+(`bentwire select floppy`). It has Wire's animations, slides its metal shutter open while it
+saves and writes, the drive head stepping across the disc with a seek sound, opens the
+shutter for a quick check when idle, and carries a line of text on its label.
 
 ### The classics pack
 

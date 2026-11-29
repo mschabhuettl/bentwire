@@ -348,36 +348,34 @@ fn head(r: &Rig, out: &mut Vec<Shape>, retro: bool) {
     }
 }
 
-/// A mug held by its handle at `palm` (figure coordinates), tilted `tilt` degrees clockwise:
-/// white with a blue band.
+/// A mug held round its body at `palm` (figure coordinates), tilted `tilt` degrees clockwise:
+/// a yellow mug with a white shine and its handle on the far side.
 fn mug(r: &Rig, out: &mut Vec<Shape>, palm: P, tilt: f64, retro: bool) {
     let ws = r.ws;
     let ink = |w: f64| if retro { w.max(1.2) } else { w } * ws;
     let (c, s) = dir(tilt);
-    // Mug-local: u across (the handle at u < 0), v down; the palm on the handle.
+    // Mug-local: u across (the handle at u > 0), v down; the palm on the body's near side.
     let m = |u: f64, v: f64| {
-        let u = u + 6.6;
+        let u = u + 5.5;
         r.t((palm.0 + u * c - v * s, palm.1 + u * s + v * c))
     };
-    let body =
-        |x0: f64, y0: f64, x1: f64, y1: f64| vec![m(x0, y0), m(x1, y0), m(x1, y1), m(x0, y1)];
-    let handle: Vec<P> = arc((-3.8, 0.0), 2.8, 90.0, 270.0, 8)
+    let handle: Vec<P> = arc((4.6, -0.2), 2.6, -80.0, 80.0, 8)
         .into_iter()
         .map(|(u, v)| m(u, v))
         .collect();
     out.push(Shape::Stroke(
         handle.clone(),
-        ink(1.4) + 2.0 * EDGE * ws,
+        ink(1.6) + 2.0 * EDGE * ws,
         Role::Ink,
     ));
-    out.push(Shape::Stroke(handle, ink(1.4), Role::White));
-    filled(
-        out,
-        body(-4.0, -4.8, 4.0, 4.8),
+    out.push(Shape::Stroke(handle, ink(1.6), Role::Yellow));
+    let body = vec![m(-4.5, -4.8), m(4.5, -4.8), m(4.5, 4.8), m(-4.5, 4.8)];
+    filled(out, body, Role::Yellow, 2.0 * EDGE * ws);
+    out.push(Shape::Stroke(
+        vec![m(2.4, -3.0), m(2.4, 3.0)],
+        ink(1.2),
         Role::White,
-        2.0 * EDGE * ws,
-    );
-    out.push(Shape::Polygon(body(-4.0, -1.4, 4.0, 1.0), Role::Blue));
+    ));
 }
 
 /// Top-left of the mouth picture on an upright pose (canvas units, whole pixels).

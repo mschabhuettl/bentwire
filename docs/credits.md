@@ -98,6 +98,19 @@ real person or existing mascot. He is dedicated to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), with the same `LICENSE` files
 as Wire.
 
+## Floppy
+
+Floppy (`characters/builtin/floppy`, `floppy-retro`) is bentwire's seventh own character, a
+generic 3.5 inch floppy disk with a face, a sliding metal shutter and a paper label, made the
+same way as Wire, Quack, Hermit, Cron, Blink and Greybeard: the vector rig in
+`crates/bentwire-convert/src/floppy/`, the shared rasteriser and animation table in
+`crates/bentwire-convert/src/own/` and its motor hum and drive seek synthesized by code, with
+no image generator, no traced or copied artwork and no third-party data. Its label carries no
+manufacturer's name or logo, only the word BACKUP in a 3 x 5 pixel font drawn by the rig, and
+it copies no particular save icon. It is dedicated to the public domain under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), with the same `LICENSE` files
+as Wire.
+
 ## Tahoma replacement (Wine)
 
 `assets/fonts/tahoma.ttf` and `tahomabd.ttf` are Wine's metric-compatible Tahoma

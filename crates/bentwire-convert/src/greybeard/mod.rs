@@ -61,7 +61,7 @@ fn info(style: Style) -> Vec<Info> {
 
 /// The screen-left arm with the mug: held low before the chest, and up at the lips.
 const MUG_LOW: (f64, f64) = (40.0, -121.0);
-const MUG_UP: (f64, f64) = (-85.0, -115.0);
+const MUG_UP: (f64, f64) = (-63.0, -144.0);
 /// The mug's tilt at the lips.
 const SIP: f64 = 45.0;
 /// The right hand on the beard (Think): high and low on a stroke.

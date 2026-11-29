@@ -202,7 +202,7 @@ Reason: installing the classics pack (5.5 `characters install`) should make `cli
 character without a restart, but never override a choice.
 
 **B-CHAR-6 Install hint.** **bentwire decision.** When only the builtin characters (`wire`,
-`wire-retro`, `quack`, `quack-retro`, `hermit`, `hermit-retro`, `cron`, `cron-retro`, `blink`, `blink-retro`, `greybeard`, `greybeard-retro`, A-CHAR-1) are installed and one of them starts visible, the daemon logs and the character says once
+`wire-retro`, `quack`, `quack-retro`, `hermit`, `hermit-retro`, `cron`, `cron-retro`, `blink`, `blink-retro`, `greybeard`, `greybeard-retro`, `floppy`, `floppy-retro`, A-CHAR-1) are installed and one of them starts visible, the daemon logs and the character says once
 (an internal Speak, no request signals) "Install more characters: bentwire characters
 install classics" (German: "Weitere Assistenten installieren: bentwire characters install
 classics", B-L10N-1). The state file records that it was shown (B-CFG-2). Its balloon
@@ -1803,7 +1803,7 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   (B-SCALE-1), while `wire-retro` is pixel-doubled there; the retro look stays one
   `select` away. Wire replaced `bentwire-placeholder` (up to 0.3.0). `builtin` also holds
   Quack, a rubber debugging duck (`crates/bentwire-convert/src/quack/`), as `quack` and
-  `quack-retro` (13 colours), made the same way from the same animation table with its
+  `quack-retro` (12 colours), made the same way from the same animation table with its
   own touches: Idle1_3 is a wobble on the water, it rocks while asleep, and Alert and
   GetAttention start with a squeak. And Hermit, a hermit crab in a spiral shell
   (`crates/bentwire-convert/src/hermit/`), as `hermit` and `hermit-retro` (16 colours),
@@ -1823,8 +1823,13 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   (`crates/bentwire-convert/src/greybeard/`), as `greybeard` and `greybeard-retro` (16
   colours), made the same way with its own touches: Idle1_3 sips from a mug with a sip
   sound, the thinking animations stroke the beard, the searching ones peer over the glasses
-  (no magnifier), and the glasses slip while he sleeps. Blink, Cron, Greybeard, Hermit and
-  Quack sort before `wire`, but B-CHAR-4 step 4 still selects `wire`.
+  (no magnifier), and the glasses slip while he sleeps. And Floppy, a 3.5 inch floppy disk
+  with a face (`crates/bentwire-convert/src/floppy/`), as `floppy` and `floppy-retro` (16
+  colours), made the same way with its own touches: the writing animations (Save among them)
+  slide its metal shutter open and step the drive head across the disc with a seek sound per
+  line, Idle1_3 opens the shutter for a check with a seek, and its label carries a line of
+  text. Blink, Cron, Floppy, Greybeard, Hermit and Quack sort before `wire`, but B-CHAR-4
+  step 4 still selects `wire`.
 - **B-CHAR-7** Decoded sheets are cached in `$XDG_CACHE_HOME/bentwire/sheets/` and
   mapped on load; the startup character is loaded in a thread during the daemon start.
   Reason: a faster first frame (issue #15).

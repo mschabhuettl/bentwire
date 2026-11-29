@@ -1,4 +1,4 @@
-//! The builtin characters Wire, Quack, Hermit, Cron, Blink and Greybeard (A-CHAR-1): reproducible, complete in both
+//! The builtin characters Wire, Quack, Hermit, Cron, Blink, Greybeard and Floppy (A-CHAR-1): reproducible, complete in both
 //! renderings, every animation ends (or is an idle loop), mouths on the frames speech holds,
 //! and the committed copy in characters/builtin is what the generator writes.
 
@@ -7,6 +7,7 @@ use bentwire_character::write::PackageData;
 use bentwire_character::{AGENT_STATES, Character};
 use bentwire_convert::blink::BLINK;
 use bentwire_convert::cron::CRON;
+use bentwire_convert::floppy::FLOPPY;
 use bentwire_convert::greybeard::GREYBEARD;
 use bentwire_convert::hermit::HERMIT;
 use bentwire_convert::own::{Design, LICENCE, Style};
@@ -35,7 +36,7 @@ impl Ch {
     }
 }
 
-const CHARS: [Ch; 12] = [
+const CHARS: [Ch; 14] = [
     Ch {
         design: &WIRE,
         style: Style::Modern,
@@ -96,16 +97,26 @@ const CHARS: [Ch; 12] = [
         style: Style::Retro,
         n: 11,
     },
+    Ch {
+        design: &FLOPPY,
+        style: Style::Modern,
+        n: 12,
+    },
+    Ch {
+        design: &FLOPPY,
+        style: Style::Retro,
+        n: 13,
+    },
 ];
 
 /// Each character built once per test binary (a build takes seconds in debug mode).
 fn built(c: Ch) -> &'static PackageData {
-    static CELLS: [OnceLock<PackageData>; 12] = [const { OnceLock::new() }; 12];
+    static CELLS: [OnceLock<PackageData>; 14] = [const { OnceLock::new() }; 14];
     CELLS[c.n].get_or_init(|| c.design.build(c.style).unwrap())
 }
 
 fn loaded(c: Ch) -> &'static Character {
-    static CELLS: [OnceLock<Character>; 12] = [const { OnceLock::new() }; 12];
+    static CELLS: [OnceLock<Character>; 14] = [const { OnceLock::new() }; 14];
     CELLS[c.n].get_or_init(|| built(c).load().unwrap())
 }
 
@@ -449,6 +460,8 @@ fn a_char_1_committed_builtin_matches_generator() {
             "blink-retro",
             "cron",
             "cron-retro",
+            "floppy",
+            "floppy-retro",
             "greybeard",
             "greybeard-retro",
             "hermit",
@@ -486,9 +499,9 @@ fn assert_manifest_ids(m: &Manifest, name: &str) {
     assert!(m.character.info.iter().any(|i| i.lang == "de"));
 }
 
-/// Quack's own touches within the shared table: Alert and GetAttention squeak (Wire's and
-/// Greybeard's are silent, Hermit's clack, Cron's ring, Blink's bell), and Idle1_3 rocks the
-/// whole duck one way and then the other.
+/// Quack's own touches within the shared table: Alert and GetAttention squeak (Wire's,
+/// Greybeard's and Floppy's are silent, Hermit's clack, Cron's ring, Blink's bell), and
+/// Idle1_3 rocks the whole duck one way and then the other.
 #[test]
 fn a_char_1_quack_squeaks_and_wobbles() {
     for ch in CHARS {
@@ -711,13 +724,14 @@ fn a_char_1_blink_blinks_types_and_searches_as_an_i_beam() {
     }
 }
 
-/// Greybeard's own touches within the shared table: Idle1_3 sips from a mug (white with a
-/// blue band, a sip sound on the way up) and ends on rest, Think strokes the beard (the hand
+/// Greybeard's own touches within the shared table: Idle1_3 sips from a mug (yellow, a sip
+/// sound on the way up) and ends on rest, Think strokes the beard (the hand
 /// moves between held frames), the searching animations peer over the glasses without a
 /// magnifier, and he has his sounds.
 #[test]
 fn a_char_1_greybeard_sips_strokes_his_beard_and_peers_over_his_glasses() {
-    // Role::Blue: the mug's band, and the magnifier's glass of the shared table.
+    // Role::Yellow: the mug; Role::Blue: the magnifier's glass of the shared table.
+    const MUG: [u8; 3] = [0xf8, 0xcc, 0x30];
     const BLUE: [u8; 3] = [0x9c, 0xd0, 0xf4];
     for ch in CHARS.into_iter().filter(|c| c.design.id == "greybeard") {
         let c = loaded(ch);
@@ -734,11 +748,11 @@ fn a_char_1_greybeard_sips_strokes_his_beard_and_peers_over_his_glasses() {
                 .collect()
         };
         let rest = pics("RestPose").remove(0);
-        assert_eq!(colour(&rest, BLUE), 0, "{ch:?}");
+        assert_eq!(colour(&rest, MUG), 0, "{ch:?}");
         // Idle1_3: the mug comes up with a sip and goes away again.
         let sip = pics("Idle1_3");
         assert!(
-            sip.iter().filter(|p| colour(p, BLUE) > 10).count() >= 4,
+            sip.iter().filter(|p| colour(p, MUG) > 30).count() >= 4,
             "{ch:?}"
         );
         assert!(sip.last().unwrap().data == rest.data, "{ch:?}");
@@ -748,7 +762,7 @@ fn a_char_1_greybeard_sips_strokes_his_beard_and_peers_over_his_glasses() {
             .iter()
             .position(|f| f.sound.as_deref() == Some("sip"))
             .unwrap();
-        assert!(at > 0 && colour(&sip[at], BLUE) > 10, "{ch:?}: {at}");
+        assert!(at > 0 && colour(&sip[at], MUG) > 30, "{ch:?}: {at}");
         // Think: the hand strokes the beard, so the held frames differ from one to the next.
         let think = pics("Think");
         for w in think[3..7].windows(2) {
@@ -759,5 +773,54 @@ fn a_char_1_greybeard_sips_strokes_his_beard_and_peers_over_his_glasses() {
         assert!(search.iter().all(|p| colour(p, BLUE) == 0), "{ch:?}");
         assert!(search[3].data != rest.data, "{ch:?}");
         assert!(search.last().unwrap().data == rest.data, "{ch:?}");
+    }
+}
+
+/// Floppy's own touches within the shared table: the writing animations (Save among them)
+/// slide the shutter open (the brown disc shows) and seek once per line, Idle1_3 opens the
+/// shutter with a seek and closes it again, the label carries its line of text, and it has its
+/// sounds.
+#[test]
+fn a_char_1_floppy_opens_its_shutter_and_seeks_when_it_saves() {
+    // Role::Hollow: the disc behind the open shutter; Role::Hands: the label's text.
+    const DISC: [u8; 3] = [0x4c, 0x26, 0x24];
+    const TEXT: [u8; 3] = [0x2c, 0x3c, 0x5c];
+    for ch in CHARS.into_iter().filter(|c| c.design.id == "floppy") {
+        let c = loaded(ch);
+        let m = &c.manifest;
+        for id in ["show", "hide", "seek"] {
+            assert!(m.sounds.iter().any(|(s, _)| s == id), "{ch:?} {id}");
+        }
+        let pics = |name: &str| -> Vec<bentwire_character::Rgba> {
+            m.animation(name)
+                .unwrap()
+                .frames
+                .iter()
+                .map(|f| c.compose_frame(f, None, 1))
+                .collect()
+        };
+        let rest = pics("RestPose").remove(0);
+        assert_eq!(colour(&rest, DISC), 0, "{ch:?}");
+        let text = colour(&rest, TEXT);
+        assert!(text >= 40, "{ch:?}: {text}");
+        for name in ["Save", "Writing", "Idle1_3"] {
+            let a = m.animation(name).unwrap();
+            let p = pics(name);
+            let seeks: Vec<usize> = (0..a.frames.len())
+                .filter(|&i| a.frames[i].sound.as_deref() == Some("seek"))
+                .collect();
+            assert!(!seeks.is_empty(), "{ch:?} {name}");
+            for &i in &seeks {
+                assert!(colour(&p[i], DISC) > 10, "{ch:?} {name} {i}");
+            }
+            assert!(p.last().unwrap().data == rest.data, "{ch:?} {name}");
+        }
+        let writing = m.animation("Writing").unwrap();
+        let seeks = writing
+            .frames
+            .iter()
+            .filter(|f| f.sound.as_deref() == Some("seek"))
+            .count();
+        assert!(seeks >= 4, "{ch:?}: {seeks}");
     }
 }
