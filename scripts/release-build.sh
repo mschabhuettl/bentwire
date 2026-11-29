@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the five release binaries in target/TARGET/release with line tables, moves their
+# Builds the five release binaries in ${CARGO_TARGET_DIR:-target}/TARGET/release with line tables, moves their
 # debug info into OUTDIR/bentwire-VERSION-TARGET-debug.tar.xz (files named by GNU build id,
 # laid out as under /usr/lib/debug) and strips it from the binaries (release.yml, job
 # build; docs/releasing.md, "Debug files"). Reproducible: the build paths are remapped
@@ -13,7 +13,8 @@ VERSION=${1:?usage: release-build.sh VERSION TARGET OUTDIR}
 TARGET=${2:?usage: release-build.sh VERSION TARGET OUTDIR}
 OUTDIR=${3:?usage: release-build.sh VERSION TARGET OUTDIR}
 cd "$(dirname "$0")/.."
-ws=$PWD
+# Physical path: cargo passes the resolved path to rustc, a symlinked checkout would not match.
+ws=$(pwd -P)
 ch=$(realpath "${CARGO_HOME:-$HOME/.cargo}")
 # RUSTFLAGS and CFLAGS split at whitespace.
 case "$ws$ch" in *[[:space:]]*)
@@ -28,7 +29,8 @@ export CFLAGS="-ffile-prefix-map=$ws=. -ffile-prefix-map=$ch=/cargo"
 # A second run takes the binaries from deps/ again instead of the ones the first run
 # stripped.
 bins=(bentwired bentwire bentwire-convert bentwire-notify bentwire-mqtt)
-rm -f "${bins[@]/#/target/$TARGET/release/}"
+rel=${CARGO_TARGET_DIR:-target}/$TARGET/release
+rm -f "${bins[@]/#/$rel/}"
 cargo build --release --locked --target "$TARGET" \
     -p bentwired -p bentwire -p bentwire-convert -p bentwire-notify -p bentwire-mqtt \
     --bin bentwired --bin bentwire --bin bentwire-convert \
@@ -37,7 +39,7 @@ cargo build --release --locked --target "$TARGET" \
 stage=$(mktemp -d)
 trap 'rm -rf "${stage:?}"' EXIT
 for b in "${bins[@]}"; do
-    f="target/$TARGET/release/$b"
+    f="$rel/$b"
     id=$(readelf -n "$f" | sed -n 's/^ *Build ID: //p')
     [ -n "$id" ] || { echo "$b: no GNU build id" >&2; exit 1; }
     d="$stage/usr/lib/debug/.build-id/${id:0:2}"
