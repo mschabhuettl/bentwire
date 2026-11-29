@@ -1,4 +1,4 @@
-//! The builtin characters Wire, Quack, Hermit, Cron and Blink (A-CHAR-1): reproducible, complete in both
+//! The builtin characters Wire, Quack, Hermit, Cron, Blink and Greybeard (A-CHAR-1): reproducible, complete in both
 //! renderings, every animation ends (or is an idle loop), mouths on the frames speech holds,
 //! and the committed copy in characters/builtin is what the generator writes.
 
@@ -7,6 +7,7 @@ use bentwire_character::write::PackageData;
 use bentwire_character::{AGENT_STATES, Character};
 use bentwire_convert::blink::BLINK;
 use bentwire_convert::cron::CRON;
+use bentwire_convert::greybeard::GREYBEARD;
 use bentwire_convert::hermit::HERMIT;
 use bentwire_convert::own::{Design, LICENCE, Style};
 use bentwire_convert::quack::QUACK;
@@ -34,7 +35,7 @@ impl Ch {
     }
 }
 
-const CHARS: [Ch; 10] = [
+const CHARS: [Ch; 12] = [
     Ch {
         design: &WIRE,
         style: Style::Modern,
@@ -85,16 +86,26 @@ const CHARS: [Ch; 10] = [
         style: Style::Retro,
         n: 9,
     },
+    Ch {
+        design: &GREYBEARD,
+        style: Style::Modern,
+        n: 10,
+    },
+    Ch {
+        design: &GREYBEARD,
+        style: Style::Retro,
+        n: 11,
+    },
 ];
 
 /// Each character built once per test binary (a build takes seconds in debug mode).
 fn built(c: Ch) -> &'static PackageData {
-    static CELLS: [OnceLock<PackageData>; 10] = [const { OnceLock::new() }; 10];
+    static CELLS: [OnceLock<PackageData>; 12] = [const { OnceLock::new() }; 12];
     CELLS[c.n].get_or_init(|| c.design.build(c.style).unwrap())
 }
 
 fn loaded(c: Ch) -> &'static Character {
-    static CELLS: [OnceLock<Character>; 10] = [const { OnceLock::new() }; 10];
+    static CELLS: [OnceLock<Character>; 12] = [const { OnceLock::new() }; 12];
     CELLS[c.n].get_or_init(|| built(c).load().unwrap())
 }
 
@@ -438,6 +449,8 @@ fn a_char_1_committed_builtin_matches_generator() {
             "blink-retro",
             "cron",
             "cron-retro",
+            "greybeard",
+            "greybeard-retro",
             "hermit",
             "hermit-retro",
             "quack",
@@ -473,8 +486,9 @@ fn assert_manifest_ids(m: &Manifest, name: &str) {
     assert!(m.character.info.iter().any(|i| i.lang == "de"));
 }
 
-/// Quack's own touches within the shared table: Alert and GetAttention squeak (Wire's are
-/// silent, Hermit's clack, Cron's ring, Blink's bell), and Idle1_3 rocks the whole duck one way and then the other.
+/// Quack's own touches within the shared table: Alert and GetAttention squeak (Wire's and
+/// Greybeard's are silent, Hermit's clack, Cron's ring, Blink's bell), and Idle1_3 rocks the
+/// whole duck one way and then the other.
 #[test]
 fn a_char_1_quack_squeaks_and_wobbles() {
     for ch in CHARS {
@@ -694,5 +708,56 @@ fn a_char_1_blink_blinks_types_and_searches_as_an_i_beam() {
         for w in p[1..9].windows(2) {
             assert!(w[0].data != w[1].data, "{ch:?}");
         }
+    }
+}
+
+/// Greybeard's own touches within the shared table: Idle1_3 sips from a mug (white with a
+/// blue band, a sip sound on the way up) and ends on rest, Think strokes the beard (the hand
+/// moves between held frames), the searching animations peer over the glasses without a
+/// magnifier, and he has his sounds.
+#[test]
+fn a_char_1_greybeard_sips_strokes_his_beard_and_peers_over_his_glasses() {
+    // Role::Blue: the mug's band, and the magnifier's glass of the shared table.
+    const BLUE: [u8; 3] = [0x9c, 0xd0, 0xf4];
+    for ch in CHARS.into_iter().filter(|c| c.design.id == "greybeard") {
+        let c = loaded(ch);
+        let m = &c.manifest;
+        for id in ["show", "hide", "sip"] {
+            assert!(m.sounds.iter().any(|(s, _)| s == id), "{ch:?} {id}");
+        }
+        let pics = |name: &str| -> Vec<bentwire_character::Rgba> {
+            m.animation(name)
+                .unwrap()
+                .frames
+                .iter()
+                .map(|f| c.compose_frame(f, None, 1))
+                .collect()
+        };
+        let rest = pics("RestPose").remove(0);
+        assert_eq!(colour(&rest, BLUE), 0, "{ch:?}");
+        // Idle1_3: the mug comes up with a sip and goes away again.
+        let sip = pics("Idle1_3");
+        assert!(
+            sip.iter().filter(|p| colour(p, BLUE) > 10).count() >= 4,
+            "{ch:?}"
+        );
+        assert!(sip.last().unwrap().data == rest.data, "{ch:?}");
+        let idle = m.animation("Idle1_3").unwrap();
+        let at = idle
+            .frames
+            .iter()
+            .position(|f| f.sound.as_deref() == Some("sip"))
+            .unwrap();
+        assert!(at > 0 && colour(&sip[at], BLUE) > 10, "{ch:?}: {at}");
+        // Think: the hand strokes the beard, so the held frames differ from one to the next.
+        let think = pics("Think");
+        for w in think[3..7].windows(2) {
+            assert!(w[0].data != w[1].data, "{ch:?}");
+        }
+        // Searching: no magnifier, but not the rest pose either; back to rest at the end.
+        let search = pics("Searching");
+        assert!(search.iter().all(|p| colour(p, BLUE) == 0), "{ch:?}");
+        assert!(search[3].data != rest.data, "{ch:?}");
+        assert!(search.last().unwrap().data == rest.data, "{ch:?}");
     }
 }
