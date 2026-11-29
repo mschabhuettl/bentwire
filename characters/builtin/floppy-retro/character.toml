@@ -40,7 +40,7 @@ file = "icon.png"
 id = "a"
 file = "sheets/a.png"
 cell = [128, 128]
-count = 160
+count = 159
 
 [[sheets]]
 id = "m"
@@ -354,7 +354,7 @@ frames = [
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], sound = "seek", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], exit = 11 },
   { ms = 440, layers = ["a:64", ["m:7", 57, 82]], sound = "seek", exit = 11 },
-  { ms = 100, layers = ["a:65", ["m:7", 57, 82]], exit = 11 },
+  { ms = 100, layers = ["a:60", ["m:7", 57, 82]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -373,7 +373,7 @@ frames = [
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], exit = 21 },
   { ms = 140, layers = ["a:64", ["m:7", 57, 82]], sound = "seek", exit = 21 },
   { ms = 140, layers = ["a:64", ["m:7", 57, 82]], exit = 21 },
-  { ms = 140, layers = ["a:66", ["m:7", 57, 82]], sound = "seek", exit = 21, branch = [[21, 40]] },
+  { ms = 140, layers = ["a:65", ["m:7", 57, 82]], sound = "seek", exit = 21, branch = [[21, 40]] },
   { ms = 160, layers = ["a:61", ["m:7", 57, 82]], exit = 21 },
   { ms = 140, layers = ["a:61", ["m:7", 57, 82]], exit = 21 },
   { ms = 140, layers = ["a:62", ["m:7", 57, 82]], sound = "seek", exit = 21 },
@@ -382,8 +382,8 @@ frames = [
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], exit = 21 },
   { ms = 140, layers = ["a:64", ["m:7", 57, 82]], sound = "seek", exit = 21 },
   { ms = 140, layers = ["a:64", ["m:7", 57, 82]], exit = 21 },
-  { ms = 440, layers = ["a:66", ["m:7", 57, 82]], sound = "seek", exit = 21 },
-  { ms = 100, layers = ["a:65", ["m:7", 57, 82]] },
+  { ms = 440, layers = ["a:65", ["m:7", 57, 82]], sound = "seek", exit = 21 },
+  { ms = 100, layers = ["a:60", ["m:7", 57, 82]] },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -401,7 +401,7 @@ frames = [
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], sound = "seek", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], exit = 11 },
   { ms = 440, layers = ["a:64", ["m:7", 57, 82]], sound = "seek", exit = 11 },
-  { ms = 100, layers = ["a:65", ["m:7", 57, 82]], exit = 11 },
+  { ms = 100, layers = ["a:60", ["m:7", 57, 82]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -419,7 +419,7 @@ frames = [
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], sound = "seek", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], exit = 11 },
   { ms = 440, layers = ["a:64", ["m:7", 57, 82]], sound = "seek", exit = 11 },
-  { ms = 100, layers = ["a:65", ["m:7", 57, 82]], exit = 11 },
+  { ms = 100, layers = ["a:60", ["m:7", 57, 82]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -437,7 +437,7 @@ frames = [
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], sound = "seek", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], exit = 11 },
   { ms = 440, layers = ["a:64", ["m:7", 57, 82]], sound = "seek", exit = 11 },
-  { ms = 100, layers = ["a:65", ["m:7", 57, 82]], exit = 11 },
+  { ms = 100, layers = ["a:60", ["m:7", 57, 82]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -455,7 +455,7 @@ frames = [
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], sound = "seek", exit = 11 },
   { ms = 140, layers = ["a:63", ["m:7", 57, 82]], exit = 11 },
   { ms = 440, layers = ["a:64", ["m:7", 57, 82]], sound = "seek", exit = 11 },
-  { ms = 100, layers = ["a:65", ["m:7", 57, 82]], exit = 11 },
+  { ms = 100, layers = ["a:60", ["m:7", 57, 82]], exit = 11 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -464,14 +464,14 @@ name = "Search"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 9 },
+  { ms = 100, layers = ["a:66", ["m:7", 56, 82]], exit = 9 },
   { ms = 100, layers = ["a:67", ["m:7", 56, 82]], exit = 9 },
-  { ms = 100, layers = ["a:68", ["m:7", 56, 82]], exit = 9 },
-  { ms = 120, layers = ["a:69", ["m:7", 55, 82]], exit = 9 },
-  { ms = 420, layers = ["a:70", ["m:7", 54, 82]], exit = 9 },
-  { ms = 120, layers = ["a:71", ["m:7", 55, 82]], exit = 9 },
-  { ms = 120, layers = ["a:72", ["m:7", 57, 82]], exit = 9 },
-  { ms = 420, layers = ["a:73", ["m:7", 58, 82]], exit = 9 },
-  { ms = 100, layers = ["a:74", ["m:7", 57, 82]], exit = 9 },
+  { ms = 120, layers = ["a:68", ["m:7", 55, 82]], exit = 9 },
+  { ms = 420, layers = ["a:69", ["m:7", 54, 82]], exit = 9 },
+  { ms = 120, layers = ["a:70", ["m:7", 55, 82]], exit = 9 },
+  { ms = 120, layers = ["a:71", ["m:7", 57, 82]], exit = 9 },
+  { ms = 420, layers = ["a:72", ["m:7", 58, 82]], exit = 9 },
+  { ms = 100, layers = ["a:73", ["m:7", 57, 82]], exit = 9 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -480,14 +480,14 @@ name = "CheckingSomething"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 9 },
+  { ms = 100, layers = ["a:66", ["m:7", 56, 82]], exit = 9 },
   { ms = 100, layers = ["a:67", ["m:7", 56, 82]], exit = 9 },
-  { ms = 100, layers = ["a:68", ["m:7", 56, 82]], exit = 9 },
-  { ms = 120, layers = ["a:69", ["m:7", 55, 82]], exit = 9 },
-  { ms = 420, layers = ["a:70", ["m:7", 54, 82]], exit = 9 },
-  { ms = 120, layers = ["a:71", ["m:7", 55, 82]], exit = 9 },
-  { ms = 120, layers = ["a:72", ["m:7", 57, 82]], exit = 9 },
-  { ms = 420, layers = ["a:73", ["m:7", 58, 82]], exit = 9 },
-  { ms = 100, layers = ["a:74", ["m:7", 57, 82]], exit = 9 },
+  { ms = 120, layers = ["a:68", ["m:7", 55, 82]], exit = 9 },
+  { ms = 420, layers = ["a:69", ["m:7", 54, 82]], exit = 9 },
+  { ms = 120, layers = ["a:70", ["m:7", 55, 82]], exit = 9 },
+  { ms = 120, layers = ["a:71", ["m:7", 57, 82]], exit = 9 },
+  { ms = 420, layers = ["a:72", ["m:7", 58, 82]], exit = 9 },
+  { ms = 100, layers = ["a:73", ["m:7", 57, 82]], exit = 9 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -496,30 +496,30 @@ name = "Searching"
 transition = "exit"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 24 },
+  { ms = 100, layers = ["a:66", ["m:7", 56, 82]], exit = 24 },
   { ms = 100, layers = ["a:67", ["m:7", 56, 82]], exit = 24 },
-  { ms = 100, layers = ["a:68", ["m:7", 56, 82]], exit = 24 },
-  { ms = 370, layers = ["a:70", ["m:7", 54, 82]], exit = 24 },
-  { ms = 120, layers = ["a:71", ["m:7", 55, 82]], exit = 24 },
-  { ms = 120, layers = ["a:72", ["m:7", 57, 82]], exit = 24 },
-  { ms = 370, layers = ["a:73", ["m:7", 58, 82]], exit = 24 },
-  { ms = 120, layers = ["a:72", ["m:7", 57, 82]], exit = 24 },
-  { ms = 120, layers = ["a:71", ["m:7", 55, 82]], exit = 24 },
-  { ms = 120, layers = ["a:70", ["m:7", 54, 82]], exit = 24, branch = [[17, 40]] },
-  { ms = 370, layers = ["a:70", ["m:7", 54, 82]], exit = 24 },
-  { ms = 120, layers = ["a:71", ["m:7", 55, 82]], exit = 24 },
-  { ms = 120, layers = ["a:72", ["m:7", 57, 82]], exit = 24 },
-  { ms = 370, layers = ["a:73", ["m:7", 58, 82]], exit = 24 },
-  { ms = 120, layers = ["a:72", ["m:7", 57, 82]], exit = 24 },
-  { ms = 120, layers = ["a:71", ["m:7", 55, 82]], exit = 24 },
-  { ms = 120, layers = ["a:70", ["m:7", 54, 82]], exit = 24 },
-  { ms = 370, layers = ["a:70", ["m:7", 54, 82]], exit = 24 },
-  { ms = 120, layers = ["a:71", ["m:7", 55, 82]], exit = 24 },
-  { ms = 120, layers = ["a:72", ["m:7", 57, 82]], exit = 24 },
-  { ms = 370, layers = ["a:73", ["m:7", 58, 82]], exit = 24 },
-  { ms = 120, layers = ["a:72", ["m:7", 57, 82]], exit = 24 },
-  { ms = 120, layers = ["a:71", ["m:7", 55, 82]], exit = 24 },
-  { ms = 120, layers = ["a:70", ["m:7", 54, 82]], exit = 24 },
-  { ms = 100, layers = ["a:75", ["m:7", 55, 82]] },
+  { ms = 370, layers = ["a:69", ["m:7", 54, 82]], exit = 24 },
+  { ms = 120, layers = ["a:70", ["m:7", 55, 82]], exit = 24 },
+  { ms = 120, layers = ["a:71", ["m:7", 57, 82]], exit = 24 },
+  { ms = 370, layers = ["a:72", ["m:7", 58, 82]], exit = 24 },
+  { ms = 120, layers = ["a:71", ["m:7", 57, 82]], exit = 24 },
+  { ms = 120, layers = ["a:70", ["m:7", 55, 82]], exit = 24 },
+  { ms = 120, layers = ["a:69", ["m:7", 54, 82]], exit = 24, branch = [[17, 40]] },
+  { ms = 370, layers = ["a:69", ["m:7", 54, 82]], exit = 24 },
+  { ms = 120, layers = ["a:70", ["m:7", 55, 82]], exit = 24 },
+  { ms = 120, layers = ["a:71", ["m:7", 57, 82]], exit = 24 },
+  { ms = 370, layers = ["a:72", ["m:7", 58, 82]], exit = 24 },
+  { ms = 120, layers = ["a:71", ["m:7", 57, 82]], exit = 24 },
+  { ms = 120, layers = ["a:70", ["m:7", 55, 82]], exit = 24 },
+  { ms = 120, layers = ["a:69", ["m:7", 54, 82]], exit = 24 },
+  { ms = 370, layers = ["a:69", ["m:7", 54, 82]], exit = 24 },
+  { ms = 120, layers = ["a:70", ["m:7", 55, 82]], exit = 24 },
+  { ms = 120, layers = ["a:71", ["m:7", 57, 82]], exit = 24 },
+  { ms = 370, layers = ["a:72", ["m:7", 58, 82]], exit = 24 },
+  { ms = 120, layers = ["a:71", ["m:7", 57, 82]], exit = 24 },
+  { ms = 120, layers = ["a:70", ["m:7", 55, 82]], exit = 24 },
+  { ms = 120, layers = ["a:69", ["m:7", 54, 82]], exit = 24 },
+  { ms = 100, layers = ["a:74", ["m:7", 55, 82]] },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -528,14 +528,14 @@ name = "Process"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 9 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 9 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 9 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 9 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 9 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -544,14 +544,14 @@ name = "GetTechy"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 9 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 9 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 9 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 9 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 9 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -560,14 +560,14 @@ name = "EmptyTrash"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 9 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 9 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 9 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 9 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 9 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 9 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -576,30 +576,30 @@ name = "Processing"
 transition = "exit"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 25 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 25 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 25 },
+  { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 25 },
+  { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 25 },
+  { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 25, branch = [[17, 40]] },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 25, branch = [[17, 40]] },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 25 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 25 },
+  { ms = 110, layers = ["a:75", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 25 },
   { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:76", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:77", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:78", ["m:7", 56, 82]], exit = 25 },
-  { ms = 110, layers = ["a:79", ["m:7", 56, 82]], exit = 25 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -609,22 +609,22 @@ transition = "return"
 return = "GetAttentionReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 80, layers = ["a:80", ["m:7", 56, 83]], exit = "end" },
+  { ms = 80, layers = ["a:79", ["m:7", 56, 83]], exit = "end" },
+  { ms = 90, layers = ["a:80"], exit = "end" },
   { ms = 90, layers = ["a:81"], exit = "end" },
   { ms = 90, layers = ["a:82"], exit = "end" },
   { ms = 90, layers = ["a:83"], exit = "end" },
+  { ms = 90, layers = ["a:82"], exit = "end" },
   { ms = 90, layers = ["a:84"], exit = "end" },
-  { ms = 90, layers = ["a:83"], exit = "end" },
-  { ms = 90, layers = ["a:85"], exit = "end" },
-  { ms = 390, layers = ["a:83"], exit = "end" },
+  { ms = 390, layers = ["a:82"], exit = "end" },
 ]
 
 [[animations]]
 name = "GetAttentionReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:83"], exit = 2 },
-  { ms = 90, layers = ["a:86", ["m:7", 56, 82]], exit = 2 },
+  { ms = 60, layers = ["a:82"], exit = 2 },
+  { ms = 90, layers = ["a:85", ["m:7", 56, 82]], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -633,15 +633,15 @@ name = "Congratulate"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 10 },
-  { ms = 90, layers = ["a:87", ["m:7", 56, 83]], exit = 10 },
-  { ms = 100, layers = ["a:88"], exit = 10 },
-  { ms = 120, layers = ["a:89"], exit = 10 },
-  { ms = 100, layers = ["a:90"], exit = 10 },
-  { ms = 90, layers = ["a:91"], exit = 10 },
+  { ms = 90, layers = ["a:86", ["m:7", 56, 83]], exit = 10 },
+  { ms = 100, layers = ["a:87"], exit = 10 },
+  { ms = 120, layers = ["a:88"], exit = 10 },
+  { ms = 100, layers = ["a:89"], exit = 10 },
+  { ms = 90, layers = ["a:90"], exit = 10 },
+  { ms = 200, layers = ["a:91"], exit = 10 },
   { ms = 200, layers = ["a:92"], exit = 10 },
-  { ms = 200, layers = ["a:93"], exit = 10 },
-  { ms = 200, layers = ["a:92"], exit = 10 },
-  { ms = 100, layers = ["a:94", ["m:7", 56, 82]], exit = 10 },
+  { ms = 200, layers = ["a:91"], exit = 10 },
+  { ms = 100, layers = ["a:93", ["m:7", 56, 82]], exit = 10 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -650,9 +650,9 @@ name = "Alert"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 4 },
-  { ms = 90, layers = ["a:95"], exit = 4 },
-  { ms = 690, layers = ["a:96"], exit = 4 },
-  { ms = 100, layers = ["a:97", ["m:7", 56, 82]], exit = 4 },
+  { ms = 90, layers = ["a:94"], exit = 4 },
+  { ms = 690, layers = ["a:95"], exit = 4 },
+  { ms = 100, layers = ["a:96", ["m:7", 56, 82]], exit = 4 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -661,10 +661,10 @@ name = "Acknowledge"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 5 },
+  { ms = 110, layers = ["a:97"], exit = 5 },
   { ms = 110, layers = ["a:98"], exit = 5 },
-  { ms = 110, layers = ["a:99"], exit = 5 },
-  { ms = 110, layers = ["a:98"], exit = 5 },
-  { ms = 200, layers = ["a:99"], exit = 5 },
+  { ms = 110, layers = ["a:97"], exit = 5 },
+  { ms = 200, layers = ["a:98"], exit = 5 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -673,14 +673,14 @@ name = "Decline"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 9 },
+  { ms = 90, layers = ["a:99"], exit = 9 },
   { ms = 90, layers = ["a:100"], exit = 9 },
-  { ms = 90, layers = ["a:101"], exit = 9 },
+  { ms = 110, layers = ["a:101"], exit = 9 },
   { ms = 110, layers = ["a:102"], exit = 9 },
-  { ms = 110, layers = ["a:103"], exit = 9 },
+  { ms = 110, layers = ["a:101"], exit = 9 },
   { ms = 110, layers = ["a:102"], exit = 9 },
-  { ms = 110, layers = ["a:103"], exit = 9 },
-  { ms = 300, layers = ["a:101"], exit = 9 },
-  { ms = 100, layers = ["a:104", ["m:7", 56, 82]], exit = 9 },
+  { ms = 300, layers = ["a:100"], exit = 9 },
+  { ms = 100, layers = ["a:103", ["m:7", 56, 82]], exit = 9 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -689,13 +689,13 @@ name = "Confused"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 8 },
+  { ms = 100, layers = ["a:104"], exit = 8 },
   { ms = 100, layers = ["a:105"], exit = 8 },
-  { ms = 100, layers = ["a:106"], exit = 8 },
-  { ms = 120, layers = ["a:107"], exit = 8 },
   { ms = 120, layers = ["a:106"], exit = 8 },
-  { ms = 120, layers = ["a:107"], exit = 8 },
-  { ms = 700, layers = ["a:106"], exit = 8 },
-  { ms = 100, layers = ["a:108", ["m:7", 56, 82]], exit = 8 },
+  { ms = 120, layers = ["a:105"], exit = 8 },
+  { ms = 120, layers = ["a:106"], exit = 8 },
+  { ms = 700, layers = ["a:105"], exit = 8 },
+  { ms = 100, layers = ["a:107", ["m:7", 56, 82]], exit = 8 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -704,10 +704,10 @@ name = "Surprised"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 5 },
-  { ms = 80, layers = ["a:109"], exit = 5 },
-  { ms = 90, layers = ["a:110"], exit = 5 },
-  { ms = 790, layers = ["a:111"], exit = 5 },
-  { ms = 100, layers = ["a:112", ["m:7", 56, 82]], exit = 5 },
+  { ms = 80, layers = ["a:108"], exit = 5 },
+  { ms = 90, layers = ["a:109"], exit = 5 },
+  { ms = 790, layers = ["a:110"], exit = 5 },
+  { ms = 100, layers = ["a:111", ["m:7", 56, 82]], exit = 5 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -716,10 +716,10 @@ name = "Sad"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 5 },
-  { ms = 140, layers = ["a:113", ["m:7", 56, 84]], exit = 5 },
-  { ms = 140, layers = ["a:114"], exit = 5 },
-  { ms = 1340, layers = ["a:115"], exit = 5 },
-  { ms = 120, layers = ["a:116", ["m:7", 56, 84]], exit = 5 },
+  { ms = 140, layers = ["a:112", ["m:7", 56, 84]], exit = 5 },
+  { ms = 140, layers = ["a:113"], exit = 5 },
+  { ms = 1340, layers = ["a:114"], exit = 5 },
+  { ms = 120, layers = ["a:115", ["m:7", 56, 84]], exit = 5 },
   { ms = 120, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -728,11 +728,11 @@ name = "Pleased"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 6 },
+  { ms = 90, layers = ["a:116"], exit = 6 },
   { ms = 90, layers = ["a:117"], exit = 6 },
-  { ms = 90, layers = ["a:118"], exit = 6 },
-  { ms = 110, layers = ["a:119"], exit = 6 },
-  { ms = 910, layers = ["a:120"], exit = 6 },
-  { ms = 100, layers = ["a:121", ["m:7", 56, 82]], exit = 6 },
+  { ms = 110, layers = ["a:118"], exit = 6 },
+  { ms = 910, layers = ["a:119"], exit = 6 },
+  { ms = 100, layers = ["a:120", ["m:7", 56, 82]], exit = 6 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -742,16 +742,16 @@ transition = "return"
 return = "GestureRightReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 56, 82], anchor = [64, 88] }, { type = 1, layer = ["m:1", 56, 82], anchor = [64, 88] }, { type = 2, layer = ["m:2", 56, 82], anchor = [64, 88] }, { type = 3, layer = ["m:3", 56, 82], anchor = [64, 88] }, { type = 4, layer = ["m:4", 56, 82], anchor = [64, 88] }, { type = 5, layer = ["m:5", 56, 82], anchor = [64, 88] }, { type = 6, layer = ["m:6", 56, 82], anchor = [64, 88] }] },
-  { ms = 90, layers = ["a:122", ["m:7", 55, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 55, 82], anchor = [63, 88] }, { type = 1, layer = ["m:1", 55, 82], anchor = [63, 88] }, { type = 2, layer = ["m:2", 55, 82], anchor = [63, 88] }, { type = 3, layer = ["m:3", 55, 82], anchor = [63, 88] }, { type = 4, layer = ["m:4", 55, 82], anchor = [63, 88] }, { type = 5, layer = ["m:5", 55, 82], anchor = [63, 88] }, { type = 6, layer = ["m:6", 55, 82], anchor = [63, 88] }] },
-  { ms = 990, layers = ["a:123", ["m:7", 54, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 54, 82], anchor = [62, 88] }, { type = 1, layer = ["m:1", 54, 82], anchor = [62, 88] }, { type = 2, layer = ["m:2", 54, 82], anchor = [62, 88] }, { type = 3, layer = ["m:3", 54, 82], anchor = [62, 88] }, { type = 4, layer = ["m:4", 54, 82], anchor = [62, 88] }, { type = 5, layer = ["m:5", 54, 82], anchor = [62, 88] }, { type = 6, layer = ["m:6", 54, 82], anchor = [62, 88] }] },
+  { ms = 90, layers = ["a:121", ["m:7", 55, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 55, 82], anchor = [63, 88] }, { type = 1, layer = ["m:1", 55, 82], anchor = [63, 88] }, { type = 2, layer = ["m:2", 55, 82], anchor = [63, 88] }, { type = 3, layer = ["m:3", 55, 82], anchor = [63, 88] }, { type = 4, layer = ["m:4", 55, 82], anchor = [63, 88] }, { type = 5, layer = ["m:5", 55, 82], anchor = [63, 88] }, { type = 6, layer = ["m:6", 55, 82], anchor = [63, 88] }] },
+  { ms = 990, layers = ["a:122", ["m:7", 54, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 54, 82], anchor = [62, 88] }, { type = 1, layer = ["m:1", 54, 82], anchor = [62, 88] }, { type = 2, layer = ["m:2", 54, 82], anchor = [62, 88] }, { type = 3, layer = ["m:3", 54, 82], anchor = [62, 88] }, { type = 4, layer = ["m:4", 54, 82], anchor = [62, 88] }, { type = 5, layer = ["m:5", 54, 82], anchor = [62, 88] }, { type = 6, layer = ["m:6", 54, 82], anchor = [62, 88] }] },
 ]
 
 [[animations]]
 name = "GestureRightReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:123", ["m:7", 54, 82]], exit = 2 },
-  { ms = 90, layers = ["a:122", ["m:7", 55, 82]], exit = 2 },
+  { ms = 60, layers = ["a:122", ["m:7", 54, 82]], exit = 2 },
+  { ms = 90, layers = ["a:121", ["m:7", 55, 82]], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -761,16 +761,16 @@ transition = "return"
 return = "GestureLeftReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 56, 82], anchor = [64, 88] }, { type = 1, layer = ["m:1", 56, 82], anchor = [64, 88] }, { type = 2, layer = ["m:2", 56, 82], anchor = [64, 88] }, { type = 3, layer = ["m:3", 56, 82], anchor = [64, 88] }, { type = 4, layer = ["m:4", 56, 82], anchor = [64, 88] }, { type = 5, layer = ["m:5", 56, 82], anchor = [64, 88] }, { type = 6, layer = ["m:6", 56, 82], anchor = [64, 88] }] },
-  { ms = 90, layers = ["a:124", ["m:7", 57, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 57, 82], anchor = [65, 88] }, { type = 1, layer = ["m:1", 57, 82], anchor = [65, 88] }, { type = 2, layer = ["m:2", 57, 82], anchor = [65, 88] }, { type = 3, layer = ["m:3", 57, 82], anchor = [65, 88] }, { type = 4, layer = ["m:4", 57, 82], anchor = [65, 88] }, { type = 5, layer = ["m:5", 57, 82], anchor = [65, 88] }, { type = 6, layer = ["m:6", 57, 82], anchor = [65, 88] }] },
-  { ms = 990, layers = ["a:125", ["m:7", 58, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 58, 82], anchor = [66, 88] }, { type = 1, layer = ["m:1", 58, 82], anchor = [66, 88] }, { type = 2, layer = ["m:2", 58, 82], anchor = [66, 88] }, { type = 3, layer = ["m:3", 58, 82], anchor = [66, 88] }, { type = 4, layer = ["m:4", 58, 82], anchor = [66, 88] }, { type = 5, layer = ["m:5", 58, 82], anchor = [66, 88] }, { type = 6, layer = ["m:6", 58, 82], anchor = [66, 88] }] },
+  { ms = 90, layers = ["a:123", ["m:7", 57, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 57, 82], anchor = [65, 88] }, { type = 1, layer = ["m:1", 57, 82], anchor = [65, 88] }, { type = 2, layer = ["m:2", 57, 82], anchor = [65, 88] }, { type = 3, layer = ["m:3", 57, 82], anchor = [65, 88] }, { type = 4, layer = ["m:4", 57, 82], anchor = [65, 88] }, { type = 5, layer = ["m:5", 57, 82], anchor = [65, 88] }, { type = 6, layer = ["m:6", 57, 82], anchor = [65, 88] }] },
+  { ms = 990, layers = ["a:124", ["m:7", 58, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 58, 82], anchor = [66, 88] }, { type = 1, layer = ["m:1", 58, 82], anchor = [66, 88] }, { type = 2, layer = ["m:2", 58, 82], anchor = [66, 88] }, { type = 3, layer = ["m:3", 58, 82], anchor = [66, 88] }, { type = 4, layer = ["m:4", 58, 82], anchor = [66, 88] }, { type = 5, layer = ["m:5", 58, 82], anchor = [66, 88] }, { type = 6, layer = ["m:6", 58, 82], anchor = [66, 88] }] },
 ]
 
 [[animations]]
 name = "GestureLeftReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:125", ["m:7", 58, 82]], exit = 2 },
-  { ms = 90, layers = ["a:124", ["m:7", 57, 82]], exit = 2 },
+  { ms = 60, layers = ["a:124", ["m:7", 58, 82]], exit = 2 },
+  { ms = 90, layers = ["a:123", ["m:7", 57, 82]], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -780,16 +780,16 @@ transition = "return"
 return = "GestureUpReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 56, 82], anchor = [64, 88] }, { type = 1, layer = ["m:1", 56, 82], anchor = [64, 88] }, { type = 2, layer = ["m:2", 56, 82], anchor = [64, 88] }, { type = 3, layer = ["m:3", 56, 82], anchor = [64, 88] }, { type = 4, layer = ["m:4", 56, 82], anchor = [64, 88] }, { type = 5, layer = ["m:5", 56, 82], anchor = [64, 88] }, { type = 6, layer = ["m:6", 56, 82], anchor = [64, 88] }] },
-  { ms = 90, layers = ["a:126", ["m:7", 56, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 56, 82], anchor = [64, 88] }, { type = 1, layer = ["m:1", 56, 82], anchor = [64, 88] }, { type = 2, layer = ["m:2", 56, 82], anchor = [64, 88] }, { type = 3, layer = ["m:3", 56, 82], anchor = [64, 88] }, { type = 4, layer = ["m:4", 56, 82], anchor = [64, 88] }, { type = 5, layer = ["m:5", 56, 82], anchor = [64, 88] }, { type = 6, layer = ["m:6", 56, 82], anchor = [64, 88] }] },
-  { ms = 990, layers = ["a:127", ["m:7", 57, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 57, 82], anchor = [65, 88] }, { type = 1, layer = ["m:1", 57, 82], anchor = [65, 88] }, { type = 2, layer = ["m:2", 57, 82], anchor = [65, 88] }, { type = 3, layer = ["m:3", 57, 82], anchor = [65, 88] }, { type = 4, layer = ["m:4", 57, 82], anchor = [65, 88] }, { type = 5, layer = ["m:5", 57, 82], anchor = [65, 88] }, { type = 6, layer = ["m:6", 57, 82], anchor = [65, 88] }] },
+  { ms = 90, layers = ["a:125", ["m:7", 56, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 56, 82], anchor = [64, 88] }, { type = 1, layer = ["m:1", 56, 82], anchor = [64, 88] }, { type = 2, layer = ["m:2", 56, 82], anchor = [64, 88] }, { type = 3, layer = ["m:3", 56, 82], anchor = [64, 88] }, { type = 4, layer = ["m:4", 56, 82], anchor = [64, 88] }, { type = 5, layer = ["m:5", 56, 82], anchor = [64, 88] }, { type = 6, layer = ["m:6", 56, 82], anchor = [64, 88] }] },
+  { ms = 990, layers = ["a:126", ["m:7", 57, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 57, 82], anchor = [65, 88] }, { type = 1, layer = ["m:1", 57, 82], anchor = [65, 88] }, { type = 2, layer = ["m:2", 57, 82], anchor = [65, 88] }, { type = 3, layer = ["m:3", 57, 82], anchor = [65, 88] }, { type = 4, layer = ["m:4", 57, 82], anchor = [65, 88] }, { type = 5, layer = ["m:5", 57, 82], anchor = [65, 88] }, { type = 6, layer = ["m:6", 57, 82], anchor = [65, 88] }] },
 ]
 
 [[animations]]
 name = "GestureUpReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:127", ["m:7", 57, 82]], exit = 2 },
-  { ms = 90, layers = ["a:126", ["m:7", 56, 82]], exit = 2 },
+  { ms = 60, layers = ["a:126", ["m:7", 57, 82]], exit = 2 },
+  { ms = 90, layers = ["a:125", ["m:7", 56, 82]], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -799,16 +799,16 @@ transition = "return"
 return = "GestureDownReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 56, 82], anchor = [64, 88] }, { type = 1, layer = ["m:1", 56, 82], anchor = [64, 88] }, { type = 2, layer = ["m:2", 56, 82], anchor = [64, 88] }, { type = 3, layer = ["m:3", 56, 82], anchor = [64, 88] }, { type = 4, layer = ["m:4", 56, 82], anchor = [64, 88] }, { type = 5, layer = ["m:5", 56, 82], anchor = [64, 88] }, { type = 6, layer = ["m:6", 56, 82], anchor = [64, 88] }] },
-  { ms = 90, layers = ["a:128", ["m:7", 57, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 57, 82], anchor = [65, 88] }, { type = 1, layer = ["m:1", 57, 82], anchor = [65, 88] }, { type = 2, layer = ["m:2", 57, 82], anchor = [65, 88] }, { type = 3, layer = ["m:3", 57, 82], anchor = [65, 88] }, { type = 4, layer = ["m:4", 57, 82], anchor = [65, 88] }, { type = 5, layer = ["m:5", 57, 82], anchor = [65, 88] }, { type = 6, layer = ["m:6", 57, 82], anchor = [65, 88] }] },
-  { ms = 990, layers = ["a:129", ["m:7", 57, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 57, 82], anchor = [65, 88] }, { type = 1, layer = ["m:1", 57, 82], anchor = [65, 88] }, { type = 2, layer = ["m:2", 57, 82], anchor = [65, 88] }, { type = 3, layer = ["m:3", 57, 82], anchor = [65, 88] }, { type = 4, layer = ["m:4", 57, 82], anchor = [65, 88] }, { type = 5, layer = ["m:5", 57, 82], anchor = [65, 88] }, { type = 6, layer = ["m:6", 57, 82], anchor = [65, 88] }] },
+  { ms = 90, layers = ["a:127", ["m:7", 57, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 57, 82], anchor = [65, 88] }, { type = 1, layer = ["m:1", 57, 82], anchor = [65, 88] }, { type = 2, layer = ["m:2", 57, 82], anchor = [65, 88] }, { type = 3, layer = ["m:3", 57, 82], anchor = [65, 88] }, { type = 4, layer = ["m:4", 57, 82], anchor = [65, 88] }, { type = 5, layer = ["m:5", 57, 82], anchor = [65, 88] }, { type = 6, layer = ["m:6", 57, 82], anchor = [65, 88] }] },
+  { ms = 990, layers = ["a:128", ["m:7", 57, 82]], exit = "end", mouths = [{ type = 0, layer = ["m:0", 57, 82], anchor = [65, 88] }, { type = 1, layer = ["m:1", 57, 82], anchor = [65, 88] }, { type = 2, layer = ["m:2", 57, 82], anchor = [65, 88] }, { type = 3, layer = ["m:3", 57, 82], anchor = [65, 88] }, { type = 4, layer = ["m:4", 57, 82], anchor = [65, 88] }, { type = 5, layer = ["m:5", 57, 82], anchor = [65, 88] }, { type = 6, layer = ["m:6", 57, 82], anchor = [65, 88] }] },
 ]
 
 [[animations]]
 name = "GestureDownReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:129", ["m:7", 57, 82]], exit = 2 },
-  { ms = 90, layers = ["a:128", ["m:7", 57, 82]], exit = 2 },
+  { ms = 60, layers = ["a:128", ["m:7", 57, 82]], exit = 2 },
+  { ms = 90, layers = ["a:127", ["m:7", 57, 82]], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -856,7 +856,7 @@ transition = "return"
 return = "LookUpReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 80, layers = ["a:130", ["m:7", 56, 81]], exit = "end" },
+  { ms = 80, layers = ["a:129", ["m:7", 56, 81]], exit = "end" },
   { ms = 780, layers = ["a:18", ["m:7", 56, 79]], exit = "end" },
 ]
 
@@ -865,7 +865,7 @@ name = "LookUpReturn"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:18", ["m:7", 56, 79]], exit = 2 },
-  { ms = 80, layers = ["a:130", ["m:7", 56, 81]], exit = 2 },
+  { ms = 80, layers = ["a:129", ["m:7", 56, 81]], exit = 2 },
   { ms = 80, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -875,16 +875,16 @@ transition = "return"
 return = "LookDownReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 80, layers = ["a:131", ["m:7", 56, 83]], exit = "end" },
-  { ms = 780, layers = ["a:132", ["m:7", 56, 85]], exit = "end" },
+  { ms = 80, layers = ["a:130", ["m:7", 56, 83]], exit = "end" },
+  { ms = 780, layers = ["a:131", ["m:7", 56, 85]], exit = "end" },
 ]
 
 [[animations]]
 name = "LookDownReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:132", ["m:7", 56, 85]], exit = 2 },
-  { ms = 80, layers = ["a:131", ["m:7", 56, 83]], exit = 2 },
+  { ms = 60, layers = ["a:131", ["m:7", 56, 85]], exit = 2 },
+  { ms = 80, layers = ["a:130", ["m:7", 56, 83]], exit = 2 },
   { ms = 80, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -894,16 +894,16 @@ transition = "return"
 return = "LookUpRightReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 80, layers = ["a:133", ["m:7", 55, 81]], exit = "end" },
-  { ms = 780, layers = ["a:134", ["m:7", 55, 80]], exit = "end" },
+  { ms = 80, layers = ["a:132", ["m:7", 55, 81]], exit = "end" },
+  { ms = 780, layers = ["a:133", ["m:7", 55, 80]], exit = "end" },
 ]
 
 [[animations]]
 name = "LookUpRightReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:134", ["m:7", 55, 80]], exit = 2 },
-  { ms = 80, layers = ["a:133", ["m:7", 55, 81]], exit = 2 },
+  { ms = 60, layers = ["a:133", ["m:7", 55, 80]], exit = 2 },
+  { ms = 80, layers = ["a:132", ["m:7", 55, 81]], exit = 2 },
   { ms = 80, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -913,16 +913,16 @@ transition = "return"
 return = "LookUpLeftReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 80, layers = ["a:135", ["m:7", 57, 81]], exit = "end" },
-  { ms = 780, layers = ["a:136", ["m:7", 57, 80]], exit = "end" },
+  { ms = 80, layers = ["a:134", ["m:7", 57, 81]], exit = "end" },
+  { ms = 780, layers = ["a:135", ["m:7", 57, 80]], exit = "end" },
 ]
 
 [[animations]]
 name = "LookUpLeftReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:136", ["m:7", 57, 80]], exit = 2 },
-  { ms = 80, layers = ["a:135", ["m:7", 57, 81]], exit = 2 },
+  { ms = 60, layers = ["a:135", ["m:7", 57, 80]], exit = 2 },
+  { ms = 80, layers = ["a:134", ["m:7", 57, 81]], exit = 2 },
   { ms = 80, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -932,16 +932,16 @@ transition = "return"
 return = "LookDownRightReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 80, layers = ["a:137", ["m:7", 55, 83]], exit = "end" },
-  { ms = 780, layers = ["a:138", ["m:7", 55, 84]], exit = "end" },
+  { ms = 80, layers = ["a:136", ["m:7", 55, 83]], exit = "end" },
+  { ms = 780, layers = ["a:137", ["m:7", 55, 84]], exit = "end" },
 ]
 
 [[animations]]
 name = "LookDownRightReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:138", ["m:7", 55, 84]], exit = 2 },
-  { ms = 80, layers = ["a:137", ["m:7", 55, 83]], exit = 2 },
+  { ms = 60, layers = ["a:137", ["m:7", 55, 84]], exit = 2 },
+  { ms = 80, layers = ["a:136", ["m:7", 55, 83]], exit = 2 },
   { ms = 80, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -951,16 +951,16 @@ transition = "return"
 return = "LookDownLeftReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 80, layers = ["a:139", ["m:7", 57, 83]], exit = "end" },
-  { ms = 780, layers = ["a:140", ["m:7", 57, 84]], exit = "end" },
+  { ms = 80, layers = ["a:138", ["m:7", 57, 83]], exit = "end" },
+  { ms = 780, layers = ["a:139", ["m:7", 57, 84]], exit = "end" },
 ]
 
 [[animations]]
 name = "LookDownLeftReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:140", ["m:7", 57, 84]], exit = 2 },
-  { ms = 80, layers = ["a:139", ["m:7", 57, 83]], exit = 2 },
+  { ms = 60, layers = ["a:139", ["m:7", 57, 84]], exit = 2 },
+  { ms = 80, layers = ["a:138", ["m:7", 57, 83]], exit = 2 },
   { ms = 80, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -970,17 +970,17 @@ transition = "return"
 return = "MoveRightReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
+  { ms = 90, layers = ["a:140"], exit = "end" },
   { ms = 90, layers = ["a:141"], exit = "end" },
   { ms = 90, layers = ["a:142"], exit = "end" },
-  { ms = 90, layers = ["a:143"], exit = "end" },
 ]
 
 [[animations]]
 name = "MoveRightReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:143"], exit = 2 },
-  { ms = 80, layers = ["a:144"], exit = 2 },
+  { ms = 60, layers = ["a:142"], exit = 2 },
+  { ms = 80, layers = ["a:143"], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -990,17 +990,17 @@ transition = "return"
 return = "MoveLeftReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
+  { ms = 90, layers = ["a:144"], exit = "end" },
   { ms = 90, layers = ["a:145"], exit = "end" },
   { ms = 90, layers = ["a:146"], exit = "end" },
-  { ms = 90, layers = ["a:147"], exit = "end" },
 ]
 
 [[animations]]
 name = "MoveLeftReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:147"], exit = 2 },
-  { ms = 80, layers = ["a:148"], exit = 2 },
+  { ms = 60, layers = ["a:146"], exit = 2 },
+  { ms = 80, layers = ["a:147"], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -1010,17 +1010,17 @@ transition = "return"
 return = "MoveUpReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 90, layers = ["a:149", ["m:7", 56, 80]], exit = "end" },
-  { ms = 90, layers = ["a:150", ["m:7", 56, 72]], exit = "end" },
-  { ms = 90, layers = ["a:151", ["m:7", 56, 76]], exit = "end" },
+  { ms = 90, layers = ["a:148", ["m:7", 56, 80]], exit = "end" },
+  { ms = 90, layers = ["a:149", ["m:7", 56, 72]], exit = "end" },
+  { ms = 90, layers = ["a:150", ["m:7", 56, 76]], exit = "end" },
 ]
 
 [[animations]]
 name = "MoveUpReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:151", ["m:7", 56, 76]], exit = 2 },
-  { ms = 80, layers = ["a:152", ["m:7", 56, 79]], exit = 2 },
+  { ms = 60, layers = ["a:150", ["m:7", 56, 76]], exit = 2 },
+  { ms = 80, layers = ["a:151", ["m:7", 56, 79]], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -1030,17 +1030,17 @@ transition = "return"
 return = "MoveDownReturn"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
-  { ms = 90, layers = ["a:153", ["m:7", 56, 86]], exit = "end" },
-  { ms = 90, layers = ["a:154", ["m:7", 56, 79]], exit = "end" },
-  { ms = 90, layers = ["a:155", ["m:7", 56, 82]], exit = "end" },
+  { ms = 90, layers = ["a:152", ["m:7", 56, 86]], exit = "end" },
+  { ms = 90, layers = ["a:153", ["m:7", 56, 79]], exit = "end" },
+  { ms = 90, layers = ["a:154", ["m:7", 56, 82]], exit = "end" },
 ]
 
 [[animations]]
 name = "MoveDownReturn"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:155", ["m:7", 56, 82]], exit = 2 },
-  { ms = 80, layers = ["a:156", ["m:7", 56, 86]], exit = 2 },
+  { ms = 60, layers = ["a:154", ["m:7", 56, 82]], exit = 2 },
+  { ms = 80, layers = ["a:155", ["m:7", 56, 86]], exit = 2 },
   { ms = 90, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -1049,12 +1049,12 @@ name = "Hearing_1"
 transition = "none"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = 7 },
+  { ms = 100, layers = ["a:156", ["m:7", 56, 82]], exit = 7 },
   { ms = 100, layers = ["a:157", ["m:7", 56, 82]], exit = 7 },
-  { ms = 100, layers = ["a:158", ["m:7", 56, 82]], exit = 7 },
-  { ms = 300, layers = ["a:159", ["m:7", 56, 82]], exit = 7 },
-  { ms = 200, layers = ["a:158", ["m:7", 56, 82]], exit = 7 },
-  { ms = 300, layers = ["a:159", ["m:7", 56, 82]], exit = 7 },
-  { ms = 100, layers = ["a:157", ["m:7", 56, 82]], exit = 7 },
+  { ms = 300, layers = ["a:158", ["m:7", 56, 82]], exit = 7 },
+  { ms = 200, layers = ["a:157", ["m:7", 56, 82]], exit = 7 },
+  { ms = 300, layers = ["a:158", ["m:7", 56, 82]], exit = 7 },
+  { ms = 100, layers = ["a:156", ["m:7", 56, 82]], exit = 7 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 
@@ -1064,16 +1064,16 @@ transition = "return"
 return = "StopListening"
 frames = [
   { ms = 60, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
+  { ms = 100, layers = ["a:156", ["m:7", 56, 82]], exit = "end" },
   { ms = 100, layers = ["a:157", ["m:7", 56, 82]], exit = "end" },
-  { ms = 100, layers = ["a:158", ["m:7", 56, 82]], exit = "end" },
 ]
 
 [[animations]]
 name = "StopListening"
 transition = "none"
 frames = [
-  { ms = 60, layers = ["a:158", ["m:7", 56, 82]], exit = 2 },
-  { ms = 100, layers = ["a:157", ["m:7", 56, 82]], exit = 2 },
+  { ms = 60, layers = ["a:157", ["m:7", 56, 82]], exit = 2 },
+  { ms = 100, layers = ["a:156", ["m:7", 56, 82]], exit = 2 },
   { ms = 100, layers = ["a:5", ["m:7", 56, 82]], exit = "end" },
 ]
 

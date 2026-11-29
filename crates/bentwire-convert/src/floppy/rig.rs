@@ -263,7 +263,7 @@ fn shutter(r: &Rig, out: &mut Vec<Shape>, retro: bool) {
         if let Prop::Paper(n) = p.prop {
             // The drive head, a step further on with each line written.
             let x = s0 + 0.4 + 0.8 * n as f64;
-            if x + 1.2 <= o1 {
+            if x >= o0 && x + 1.2 <= o1 {
                 out.push(Shape::Polygon(
                     r.hp(&rect(x, sy0, x + 1.2, sy1)),
                     Role::SlateLight,
