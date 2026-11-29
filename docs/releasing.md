@@ -141,30 +141,55 @@ gh release download vX.Y.Z -D rel && (cd rel && sha256sum -c sha256sums.txt)
 
 ## Debug files
 
-The release binaries are built with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` (only
-in `release.yml`); the job `build` then moves the debug info of each binary into
-`usr/lib/debug/.build-id/<xx>/<rest>.debug` of the `-debug.tar.xz` asset (`objcopy
---only-keep-debug`, named by the binary's GNU build id) and strips it from the binaries.
-The tarball's binaries keep their symbol table, the .deb and .rpm binaries are stripped;
-all keep the build id note, which `readelf -n /usr/bin/bentwired` shows. The tarball, .deb
-and .rpm of one release share the binaries and so the debug files; the Flatpak and the
-AUR source packages build their own and are not covered.
+The job `build` runs `scripts/release-build.sh`: it builds the release binaries with
+`CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` (only there), moves the debug info of each
+binary into `usr/lib/debug/.build-id/<xx>/<rest>.debug` of the `-debug.tar.xz` asset
+(`objcopy --only-keep-debug`, named by the binary's GNU build id) and strips it from the
+binaries. The tarball's binaries keep their symbol table, the .deb and .rpm binaries are
+stripped; all keep the build id note, which `readelf -n /usr/bin/bentwired` shows. The
+tarball, .deb and .rpm of one release share the binaries and so the debug files; the
+Flatpak and the AUR source packages build their own and are not covered.
 
-The archive is about 15 MB (xz -9) and unpacks to about 170 MB. To resolve a backtrace of
-a released binary (function names and file:line):
+The binaries and the archive are reproducible for one commit, toolchain and runner image:
+the script remaps the build paths (`--remap-path-prefix` for Rust, `-ffile-prefix-map`
+for the C code of libdeflate-sys), the archive has the commit time as mtime, owner 0,
+fixed modes, sorted names and single-threaded `xz -9`. Two builds of one commit in
+different directories with different `CARGO_HOME`s give the same build ids and the same
+archive bytes. Check it with two clones:
+
+```sh
+for d in a b; do git clone -q . ../rb-$d && (cd ../rb-$d &&
+  scripts/release-build.sh X.Y.Z x86_64-unknown-linux-gnu dist); done
+sha256sum ../rb-?/dist/*-debug.tar.xz
+```
+
+Source paths in the debug info: the workspace is `.` (`crates/bentwired/src/main.rs`,
+compilation directory `.`), crates from crates.io are under `/cargo`
+(`/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zbus-5.19.0/src/...`, that is
+`$CARGO_HOME` with the same layout) and the standard library is under
+`/rustc/<commit hash>/library/...` (rustc's own remapping; sources from the `rust-src`
+component of the same toolchain). No build machine path remains.
+
+The archive is about 14.5 MB (xz -9) and unpacks to about 165 MB. To resolve a backtrace
+of a released binary (function names and file:line):
 
 ```sh
 mkdir dbg && tar -C dbg -xJf bentwire-X.Y.Z-x86_64-unknown-linux-gnu-debug.tar.xz
 D="set debug-file-directory $PWD/dbg/usr/lib/debug"
+# source lines: a checkout of the tag for the workspace, a CARGO_HOME that has built the
+# tag (cargo fetch --locked) for the crates
+S=(-iex "directory $HOME/src/bentwire" -iex "set substitute-path /cargo $HOME/.cargo")
 # a core dump (coredumpctl dump bentwired >core), then "bt" in gdb:
-gdb -iex "$D" /usr/bin/bentwired core
+gdb -iex "$D" "${S[@]}" /usr/bin/bentwired core
 # a panic: run it under gdb and stop where it panics, then "bt":
-gdb -iex "$D" -ex 'break __rustc::rust_panic' -ex run --args /usr/bin/bentwired
+gdb -iex "$D" "${S[@]}" -ex 'break __rustc::rust_panic' -ex run --args /usr/bin/bentwired
 # one address relative to the binary's load address (PIE); the file is the build id,
 # readelf -n /usr/bin/bentwired, split after two characters:
 eu-addr2line -f -i -C -e dbg/usr/lib/debug/.build-id/xx/rest.debug 0x1a2b3c
 ```
 
+Without `S` gdb still prints function names and file:line, only `list` shows no source. For the standard library add `set
+substitute-path /rustc/<hash> $(rustc --print sysroot)/lib/rustlib/src/rust`.
 Unpacked into `/` instead, the files sit where gdb looks by default (`/usr/lib/debug`).
 
 ## After the release

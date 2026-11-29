@@ -33,33 +33,11 @@ jobs:
         with:
           toolchain: "1.99.1"
           targets: x86_64-unknown-linux-gnu
-      # Line tables for the separate debug files (step "Debug files").
-      - name: Build
-        env:
-          CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
-        run: |
-          cargo build --release --locked --target "$TARGET" \
-            -p bentwired -p bentwire -p bentwire-convert -p bentwire-notify -p bentwire-mqtt \
-            --bin bentwired --bin bentwire --bin bentwire-convert \
-            --bin bentwire-notify --bin bentwire-mqtt
-      # The debug info moves into one archive of files named by GNU build id, laid out as
-      # under /usr/lib/debug (docs/releasing.md, "Debug files"); the binaries in the
-      # tarball, .deb and .rpm keep the build id note.
-      - name: Debug files
-        run: |
-          mkdir -p dist/debug
-          for b in bentwired bentwire bentwire-convert bentwire-notify bentwire-mqtt; do
-            f="target/$TARGET/release/$b"
-            id=$(readelf -n "$f" | sed -n 's/^ *Build ID: //p')
-            [ -n "$id" ] || { echo "$b: no GNU build id" >&2; exit 1; }
-            d="dist/debug/usr/lib/debug/.build-id/${id:0:2}"
-            mkdir -p "$d"
-            objcopy --only-keep-debug "$f" "$d/${id:2}.debug"
-            objcopy --strip-debug "$f"
-          done
-          # Uncompressed sections and xz -9: 15 MB instead of 34 MB with zlib sections.
-          XZ_OPT=-9 tar -C dist/debug --sort=name --owner=0 --group=0 -cJf \
-            "dist/bentwire-$VERSION-$TARGET-debug.tar.xz" usr
+      # Line tables, the debug info moved into one archive of files named by GNU build id,
+      # laid out as under /usr/lib/debug, reproducible (docs/releasing.md, "Debug files");
+      # the binaries in the tarball, .deb and .rpm are these and keep the build id note.
+      - name: Build and debug files
+        run: scripts/release-build.sh "$VERSION" "$TARGET" dist
       - name: Tarball
         run: |
           name="bentwire-$VERSION-$TARGET"
