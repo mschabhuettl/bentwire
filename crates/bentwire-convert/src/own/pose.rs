@@ -55,6 +55,8 @@ pub enum Prop {
     Paper(u8),
     /// Sound arcs at the left hand (listening).
     Waves,
+    /// A mug in the screen-left hand, tilted by degrees clockwise (Greybeard's sip).
+    Mug(f64),
 }
 
 /// One pose of the rig.
@@ -100,6 +102,9 @@ pub struct Pose {
     /// How far the body has turned into an I-beam, 0 to 1 (Blink searching); the others do
     /// not use it.
     pub beam: f64,
+    /// How far glasses have slid down the nose, 0 to 1 (Greybeard peering over them); the
+    /// others do not use it.
+    pub specs: f64,
 }
 
 pub const REST: Pose = Pose {
@@ -124,6 +129,7 @@ pub const REST: Pose = Pose {
     droop: 0.0,
     blank: 0.0,
     beam: 0.0,
+    specs: 0.0,
 };
 
 impl Pose {
@@ -137,6 +143,7 @@ impl Pose {
             && self.tuck == 0.0
             && self.blank == 0.0
             && self.beam == 0.0
+            && self.specs == 0.0
     }
 
     /// Linear blend towards `b` at `t` (0..1); discrete parts switch at the half.
@@ -170,6 +177,7 @@ impl Pose {
             droop: l(self.droop, b.droop),
             blank: if h { b.blank } else { self.blank },
             beam: l(self.beam, b.beam),
+            specs: l(self.specs, b.specs),
         }
     }
 }
