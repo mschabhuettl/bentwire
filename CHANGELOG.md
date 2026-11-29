@@ -7,6 +7,8 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-29
+
 ### Added
 
 - Floppy, a 3.5 inch floppy disk with a face, bentwire's seventh own character (CC0-1.0),
@@ -459,7 +461,8 @@ First release.
 - Configuration file `~/.config/bentwire/config.toml`, reloaded on `SIGHUP`.
 - Documentation: behaviour spec, format research, sources, credits, decisions, roadmap.
 
-[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/mschabhuettl/bentwire/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/mschabhuettl/bentwire/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/mschabhuettl/bentwire/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/mschabhuettl/bentwire/compare/v0.7.0...v0.8.0
