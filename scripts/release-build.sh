@@ -15,12 +15,19 @@ OUTDIR=${3:?usage: release-build.sh VERSION TARGET OUTDIR}
 cd "$(dirname "$0")/.."
 ws=$PWD
 ch=$(realpath "${CARGO_HOME:-$HOME/.cargo}")
+# RUSTFLAGS and CFLAGS split at whitespace.
+case "$ws$ch" in *[[:space:]]*)
+    echo "release-build: no whitespace allowed in '$ws' or '$ch'" >&2; exit 1 ;;
+esac
 
 # Only for this build; RUSTFLAGS does not reach build scripts or proc macros (--target).
 export CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
 export RUSTFLAGS="--remap-path-prefix=$ws=. --remap-path-prefix=$ch=/cargo"
 # C code built through the cc crate (libdeflate-sys).
 export CFLAGS="-ffile-prefix-map=$ws=. -ffile-prefix-map=$ch=/cargo"
+# A second run relinks instead of reusing the binaries the first run stripped.
+bins=(bentwired bentwire bentwire-convert bentwire-notify bentwire-mqtt)
+rm -f "${bins[@]/#/target/$TARGET/release/}"
 cargo build --release --locked --target "$TARGET" \
     -p bentwired -p bentwire -p bentwire-convert -p bentwire-notify -p bentwire-mqtt \
     --bin bentwired --bin bentwire --bin bentwire-convert \
@@ -28,7 +35,7 @@ cargo build --release --locked --target "$TARGET" \
 
 stage=$(mktemp -d)
 trap 'rm -rf "${stage:?}"' EXIT
-for b in bentwired bentwire bentwire-convert bentwire-notify bentwire-mqtt; do
+for b in "${bins[@]}"; do
     f="target/$TARGET/release/$b"
     id=$(readelf -n "$f" | sed -n 's/^ *Build ID: //p')
     [ -n "$id" ] || { echo "$b: no GNU build id" >&2; exit 1; }
