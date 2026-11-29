@@ -106,6 +106,9 @@ fn adapt(anims: &mut [Anim]) {
                 )
             });
             p.look = (0.3 * p.shutter, -p.shutter);
+            // Upright, so the label's text keeps its whole pixels.
+            p.tilt = 0.0;
+            p.lean = 0.0;
             match p.prop {
                 Prop::Paper(n) => {
                     if written.is_some_and(|w| n > w) {
