@@ -251,6 +251,8 @@ mod tests {
             ("cron-retro", "Cron (retro)", "Cron"),
             ("blink", "Blink", "Blink"),
             ("blink-retro", "Blink (retro)", "Blink"),
+            ("greybeard", "Greybeard", "Greybeard"),
+            ("greybeard-retro", "Greybeard (retro)", "Greybeard"),
         ] {
             let m = model_from(id, &Character::load(root.join(id)).unwrap());
             for (lang, first) in [
