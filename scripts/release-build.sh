@@ -25,7 +25,8 @@ export CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
 export RUSTFLAGS="--remap-path-prefix=$ws=. --remap-path-prefix=$ch=/cargo"
 # C code built through the cc crate (libdeflate-sys).
 export CFLAGS="-ffile-prefix-map=$ws=. -ffile-prefix-map=$ch=/cargo"
-# A second run relinks instead of reusing the binaries the first run stripped.
+# A second run takes the binaries from deps/ again instead of the ones the first run
+# stripped.
 bins=(bentwired bentwire bentwire-convert bentwire-notify bentwire-mqtt)
 rm -f "${bins[@]/#/target/$TARGET/release/}"
 cargo build --release --locked --target "$TARGET" \
@@ -43,7 +44,9 @@ for b in "${bins[@]}"; do
     mkdir -p "$d"
     objcopy --only-keep-debug "$f" "$d/${id:2}.debug"
     chmod 644 "$d/${id:2}.debug"
-    objcopy --strip-debug "$f"
+    # A new file: $f is a hard link to cargo's copy in deps/, which keeps its debug info.
+    objcopy --strip-debug "$f" "$f.stripped"
+    mv "$f.stripped" "$f"
 done
 # Uncompressed sections and xz -9: 15 MB instead of 34 MB with zlib sections. One xz
 # thread: multi-threaded xz splits into blocks and gives other bytes.
