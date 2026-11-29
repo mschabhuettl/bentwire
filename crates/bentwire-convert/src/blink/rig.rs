@@ -26,15 +26,20 @@ const FOOT: f64 = 2.6;
 const HEAD_Y: f64 = 15.0;
 /// Mouth centre below the head centre (head-local).
 const MOUTH_Y: f64 = 12.5;
+/// As an I-beam the face sits this much lower, its brows clear of the top bar, and the
+/// mouth this much nearer the eyes.
+const BEAM_DROP: f64 = 8.0;
+const BEAM_MOUTH: f64 = 4.0;
 /// Arm widths and lengths; the shoulders below the top of the block.
 const ARM: f64 = 2.2;
 const UPPER: f64 = 9.0;
 const FORE: f64 = 8.0;
 const SHOULDER_Y: f64 = 27.0;
-/// Typed characters: advance and stroke scale (canvas pixels), the line's baseline above
-/// the ground. The cursor moves one advance on with each character.
-pub const ADVANCE: f64 = 9.0;
-const GLYPH: f64 = 1.5;
+/// Typed characters: advance (canvas pixels), the left edge of the prompt and the line's
+/// baseline above the ground (whole pixels). The cursor moves one advance on with each
+/// character, so the gap between the line and its arm stays the same.
+pub const ADVANCE: f64 = 8.0;
+const TEXT_X: f64 = 11.0;
 const BASELINE: f64 = 13.0;
 /// What it types: a prompt, then these characters one by one.
 const TYPED: &str = "make";
@@ -44,7 +49,7 @@ pub const MOUTH: [u32; 2] = [16, 12];
 const ZOOM: f64 = 1.45;
 
 /// Blink's colours; the retro palette is this list in order, after the transparent index 0.
-pub const ROLES: [Role; 15] = [
+pub const ROLES: [Role; 11] = [
     Role::Ink,
     Role::PhosphorDark,
     Role::Phosphor,
@@ -54,12 +59,8 @@ pub const ROLES: [Role; 15] = [
     Role::Tongue,
     Role::Yellow,
     Role::Blue,
-    Role::Grey,
     Role::Slate,
     Role::SlateLight,
-    Role::Face,
-    Role::BrassDark,
-    Role::Brass,
 ];
 
 /// Placement of a pose: figure transform, the block's corners and the head frame.
@@ -116,7 +117,10 @@ impl Rig {
             ws: (p.sx + p.sy) / 2.0 * ZOOM,
             top,
             bottom,
-            head: (CX + 0.5 * p.lean, top + HEAD_Y + 0.6 * p.nod),
+            head: (
+                CX + 0.5 * p.lean,
+                top + HEAD_Y + 0.6 * p.nod + BEAM_DROP * p.beam,
+            ),
             rot: dir(p.tilt),
             rock: dir(p.rock),
         }
@@ -181,44 +185,20 @@ fn rrect(x0: f64, y0: f64, x1: f64, y1: f64, r: f64) -> Vec<P> {
     v
 }
 
-/// The strokes of a typed character in a box 4 wide, from the baseline (y 0) up to 8.
-fn glyph(c: char) -> Vec<Vec<P>> {
-    let l = |v: &[(f64, f64)]| v.iter().map(|&(x, y)| (x, -y)).collect::<Vec<P>>();
+/// A typed character as a pixel font: rows from the top of an ascender (row 0) down to the
+/// baseline (row 8), `X` a lit canvas pixel.
+fn glyph(c: char) -> &'static [&'static str] {
     match c {
-        '>' => vec![l(&[(0.5, 6.0), (3.5, 3.5), (0.5, 1.0)])],
-        'm' => vec![
-            l(&[(0.0, 0.0), (0.0, 5.0)]),
-            l(&[(0.0, 4.0), (1.0, 5.0), (2.0, 4.0), (2.0, 0.0)]),
-            l(&[(2.0, 4.0), (3.0, 5.0), (4.0, 4.0), (4.0, 0.0)]),
+        '>' => &["", "", "XX", ".XX", "..XX", "...XX", "..XX", ".XX", "XX"],
+        'm' => &[
+            "", "", "", "XXX.XX", "X..X..X", "X..X..X", "X..X..X", "X..X..X", "X..X..X",
         ],
-        'a' => vec![
-            l(&[(0.5, 5.0), (3.0, 5.0), (4.0, 4.0), (4.0, 0.0)]),
-            l(&[
-                (4.0, 3.0),
-                (1.0, 3.0),
-                (0.0, 2.0),
-                (0.0, 1.0),
-                (1.0, 0.0),
-                (4.0, 0.0),
-            ]),
+        'a' => &[
+            "", "", "", ".XXX", "....X", ".XXXX", "X...X", "X..XX", ".XX.X",
         ],
-        'k' => vec![
-            l(&[(0.0, 8.0), (0.0, 0.0)]),
-            l(&[(4.0, 5.0), (0.0, 2.0)]),
-            l(&[(1.4, 3.0), (4.0, 0.0)]),
-        ],
-        'e' => vec![l(&[
-            (0.0, 2.5),
-            (4.0, 2.5),
-            (4.0, 4.0),
-            (3.0, 5.0),
-            (1.0, 5.0),
-            (0.0, 4.0),
-            (0.0, 1.0),
-            (1.0, 0.0),
-            (3.6, 0.0),
-        ])],
-        _ => vec![],
+        'k' => &["X", "X", "X", "X..X", "X.X", "XX", "X.X", "X..X", "X...X"],
+        'e' => &["", "", "", ".XXX", "X...X", "XXXXX", "X", "X...X", ".XXX"],
+        _ => &[],
     }
 }
 
@@ -236,7 +216,7 @@ pub fn shapes(p: &Pose, retro: bool) -> Vec<Shape> {
         0.22,
     ));
     if let Prop::Paper(n) = p.prop {
-        typed(&mut out, n, retro);
+        typed(&mut out, n);
     }
     // Legs and feet.
     for s in [-1.0, 1.0] {
@@ -316,25 +296,46 @@ pub fn shapes(p: &Pose, retro: bool) -> Vec<Shape> {
     out
 }
 
-/// The prompt and the first `n` characters of [`TYPED`] on the line left of the cursor,
-/// at fixed places on the canvas (the cursor moves on, the text stays).
-fn typed(out: &mut Vec<Shape>, n: u8, retro: bool) {
-    // Left edge of the cursor at the start of the line (see the Writing poses in mod.rs).
-    let x0 = CX - HALF * ZOOM - 2.0 * ADVANCE;
-    let y0 = GROUND - BASELINE;
-    let w = if retro { 1.6 } else { 1.5 };
-    let line = std::iter::once('>').chain(TYPED.chars().take(n as usize));
-    for (i, c) in line.enumerate() {
-        let x = x0 + (i as f64 - 1.0) * ADVANCE - 4.0;
-        for s in glyph(c) {
-            let pts: Vec<P> = s
-                .into_iter()
-                .map(|(u, v)| (x + u * GLYPH, y0 + v * GLYPH))
-                .collect();
-            out.push(Shape::Stroke(pts.clone(), w + 2.0 * EDGE, Role::Ink));
-            out.push(Shape::Stroke(pts, w, Role::PhosphorLight));
+/// The prompt and the first `n` characters of [`TYPED`] on a dark line left of the cursor,
+/// at fixed whole pixels of the canvas (the cursor moves on, the text stays): light pixel
+/// glyphs, legible at 1x, a clear gap before the cursor's arm.
+fn typed(out: &mut Vec<Shape>, n: u8) {
+    let line: Vec<char> = std::iter::once('>')
+        .chain(TYPED.chars().take(n as usize))
+        .collect();
+    let right = TEXT_X + ADVANCE * (line.len() as f64 - 1.0) + 7.0;
+    let top = GROUND - BASELINE - 9.0;
+    out.push(Shape::Polygon(
+        rect(
+            TEXT_X - 2.0,
+            top - 2.0,
+            right + 2.0,
+            GROUND - BASELINE + 2.0,
+        ),
+        Role::Ink,
+    ));
+    for (i, c) in line.into_iter().enumerate() {
+        let x = TEXT_X + ADVANCE * i as f64;
+        for (row, bits) in glyph(c).iter().enumerate() {
+            let y = top + row as f64;
+            // Each run of lit pixels in a row as one rectangle.
+            let mut col = 0;
+            for run in bits.split('.') {
+                if !run.is_empty() {
+                    let x0 = x + col as f64;
+                    out.push(Shape::Polygon(
+                        rect(x0, y, x0 + run.len() as f64, y + 1.0),
+                        Role::PhosphorLight,
+                    ));
+                }
+                col += run.len() + 1;
+            }
         }
     }
+}
+
+fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<P> {
+    vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 }
 
 fn face(r: &Rig, out: &mut Vec<Shape>, retro: bool) {
@@ -342,7 +343,10 @@ fn face(r: &Rig, out: &mut Vec<Shape>, retro: bool) {
     parts::eyes(r, out, retro, Role::Phosphor);
     match p.mouth {
         Mouth::Smile if p.upright() => {}
-        m => parts::mouth(out, &|u, v| r.h(u, MOUTH_Y + v), m, r.ws, retro),
+        m => {
+            let y = MOUTH_Y - BEAM_MOUTH * p.beam;
+            parts::mouth(out, &|u, v| r.h(u, y + v), m, r.ws, retro)
+        }
     }
 }
 

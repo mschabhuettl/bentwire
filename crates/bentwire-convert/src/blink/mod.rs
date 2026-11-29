@@ -1,6 +1,6 @@
 //! Blink, bentwire's fifth own CC0 character (architecture A-CHAR-1): a text cursor with a
 //! face, described once as a vector rig ([`rig`]) and rendered by the shared code of
-//! [`crate::own`] as `blink` (modern) and `blink-retro` (16-colour indexed sheets: 15
+//! [`crate::own`] as `blink` (modern) and `blink-retro` (12-colour indexed sheets: 11
 //! colours and transparent). Its own touches on Wire's animation table: it blinks (the block
 //! goes hollow and comes back) when idle, flashes on Alert like a visual bell, types a short
 //! line while it writes (one key click a character), turns into an I-beam while it searches
@@ -48,12 +48,12 @@ fn info(style: Style) -> Vec<Info> {
         Style::Retro => own::info(
             [
                 "Blink (retro)",
-                "Blink as in 1997: 16 colours, hard edges, drawn by code (CC0).",
+                "Blink as in 1997: 12 colours, hard edges, drawn by code (CC0).",
                 intro[0],
             ],
             [
                 "Blink (retro)",
-                "Blink wie 1997: 16 Farben, harte Kanten, per Code gezeichnet (CC0).",
+                "Blink wie 1997: 12 Farben, harte Kanten, per Code gezeichnet (CC0).",
                 intro[1],
             ],
         ),

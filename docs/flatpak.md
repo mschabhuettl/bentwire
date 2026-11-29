@@ -5,7 +5,7 @@ bentwire as a Flatpak: app ID `org.bentwire.Agent`, runtime `org.freedesktop.Pla
 bundle `bentwire-VERSION-x86_64.flatpak`; it is not on Flathub (see the end of this file).
 
 The Flatpak contains the daemon `bentwired`, the CLI `bentwire`, the builtin characters
-(Wire, Quack, Hermit, Cron and Blink, in `/app/share/bentwire/characters/builtin`, found through
+(Wire, Quack, Hermit, Cron, Blink and Greybeard, in `/app/share/bentwire/characters/builtin`, found through
 `XDG_DATA_DIRS`) and espeak-ng 1.52 with its data for speech output.
 
 **Compositors.** KDE Plasma (KWin 6.6) works from the sandbox. sway does not: Flatpak

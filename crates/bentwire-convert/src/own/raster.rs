@@ -45,6 +45,12 @@ pub enum Role {
     PhosphorLight,
     Slate,
     SlateLight,
+    Skin,
+    SkinDark,
+    Beard,
+    KnitDark,
+    Knit,
+    KnitLight,
 }
 
 pub fn rgb(r: Role) -> [u8; 3] {
@@ -85,6 +91,12 @@ pub fn rgb(r: Role) -> [u8; 3] {
         Role::PhosphorLight => [0xb8, 0xf6, 0xc8],
         Role::Slate => [0x3c, 0x46, 0x56],
         Role::SlateLight => [0x7c, 0x8a, 0x9e],
+        Role::Skin => [0xf6, 0xc8, 0xa4],
+        Role::SkinDark => [0xdc, 0x96, 0x78],
+        Role::Beard => [0xe2, 0xe2, 0xe6],
+        Role::KnitDark => [0x6c, 0x2c, 0x34],
+        Role::Knit => [0x9c, 0x44, 0x4c],
+        Role::KnitLight => [0xd8, 0x8c, 0x84],
     }
 }
 

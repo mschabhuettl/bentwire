@@ -86,6 +86,18 @@ image generator, no traced or copied artwork and no third-party data. It is dedi
 public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), with the
 same `LICENSE` files as Wire.
 
+## Greybeard
+
+Greybeard (`characters/builtin/greybeard`, `greybeard-retro`) is bentwire's sixth own
+character, a generic old sysadmin with a long grey beard, round glasses, a cardigan and a
+mug, made the same way as Wire, Quack, Hermit, Cron and Blink: the vector rig in
+`crates/bentwire-convert/src/greybeard/`, the shared rasteriser and animation table in
+`crates/bentwire-convert/src/own/` and its hums and sip synthesized by code, with no image
+generator, no traced or copied artwork and no third-party data. He is not modelled on any
+real person or existing mascot. He is dedicated to the public domain under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), with the same `LICENSE` files
+as Wire.
+
 ## Tahoma replacement (Wine)
 
 `assets/fonts/tahoma.ttf` and `tahomabd.ttf` are Wine's metric-compatible Tahoma
