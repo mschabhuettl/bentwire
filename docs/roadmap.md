@@ -90,6 +90,13 @@ track the current state.
 - lintian and rpmlint in CI, a Debian copyright file in the `.deb`.
 - Cron and Hermit polish; the shell-integration flake (issue #9).
 
+## 0.10 "Documented and bearded"
+
+- **Greybeard**, the sixth own character (issue #24).
+- Man pages for every binary, checked against `--help`; separate debug files on every
+  release.
+- Blink polish; more headroom for the slow client test.
+
 ## Own characters (after 0.2)
 
 - Free (CC0) characters made by code, with no image generators. Each character is
@@ -108,7 +115,10 @@ track the current state.
 - The fifth is **Blink**, a text cursor with a face. Done: `blink` and `blink-retro` in
   `builtin`; it blinks when idle, types a line while it writes and turns into an I-beam
   while it searches (issue #24).
-- Ideas after that: Greybeard (an old sysadmin), Floppy.
+- The sixth is **Greybeard**, an old sysadmin with a long grey beard. Done: `greybeard` and
+  `greybeard-retro` in `builtin`; he sips from his mug when idle, strokes his beard while
+  he thinks and peers over his glasses while he searches (issue #24).
+- Ideas after that: Floppy.
 - Later, a separate `mascots` pack with free mascots of free-software projects (for example
   Ferris, Xenia, Tux, Konqi, the Go gopher, Pepper & Carrot), each under its own licence.
 

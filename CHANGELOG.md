@@ -7,6 +7,29 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Added
+
+- Greybeard, an old sysadmin with a long grey beard, bentwire's sixth own character
+  (CC0-1.0), drawn by code like the others: `greybeard` (smooth, 1x and 2x) and
+  `greybeard-retro` (15 colours, hard edges). He sips from his mug when idle, strokes his
+  beard while he thinks and peers over his glasses while he searches. Wire stays the
+  default.
+- Man pages for `bentwire`, `bentwired`, `bentwire-convert`, `bentwire-notify` and
+  `bentwire-mqtt` (`docs/man/`), shipped in the tarball, the AUR packages, the `.deb` and
+  the `.rpm`. `scripts/man-check.sh` compares each page with the binary's `--help` in both
+  directions, and CI runs it.
+- A release asset with the separate debug information of the release binaries
+  (`bentwire-VERSION-x86_64-unknown-linux-gnu-debug.tar.xz`, files named by GNU build id),
+  so a backtrace from a packaged binary can be resolved with gdb or eu-addr2line; how is in
+  docs/releasing.md.
+
+### Changed
+
+- Blink: the line it types is a legible pixel font on a dark strip with room to the arm, its
+  brows have room under the top bar of the I-beam, and `blink-retro` drops its four unused
+  palette entries (12 colours).
+- The `.deb` and `.rpm` no longer need lint exceptions for missing man pages.
+
 ## [0.9.0] - 2026-11-28
 
 ### Added
