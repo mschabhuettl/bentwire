@@ -9,13 +9,13 @@ canvas = [128, 128]
 [[character.info]]
 lang = "en"
 name = "Quack (retro)"
-description = "Quack as in 1997: 13 colours, hard edges, drawn by code (CC0)."
+description = "Quack as in 1997: 12 colours, hard edges, drawn by code (CC0)."
 extra = "Hi, I'm Quack, a rubber debugging duck. Tell me about your bug, line by line!~~Squeak! Explain it to me and it is half fixed."
 
 [[character.info]]
 lang = "de"
 name = "Quack (retro)"
-description = "Quack wie 1997: 13 Farben, harte Kanten, per Code gezeichnet (CC0)."
+description = "Quack wie 1997: 12 Farben, harte Kanten, per Code gezeichnet (CC0)."
 extra = "Hallo, ich bin Quack, eine Quietscheente zum Debuggen. Erzähl mir von deinem Fehler, Zeile für Zeile!~~Quietsch! Erklär ihn mir, dann ist er schon halb behoben."
 
 [balloon]

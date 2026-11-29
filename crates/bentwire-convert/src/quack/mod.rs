@@ -1,6 +1,6 @@
 //! Quack, bentwire's second own CC0 character (architecture A-CHAR-1): a rubber debugging
 //! duck, described once as a vector rig ([`rig`]) and rendered by the shared code of
-//! [`crate::own`] as `quack` (modern) and `quack-retro` (13-colour indexed sheets: 12
+//! [`crate::own`] as `quack` (modern) and `quack-retro` (12-colour indexed sheets: 11
 //! colours and transparent). Its own touches on Wire's animation table: it wobbles on the
 //! water when idle and asleep, and squeaks on Alert and GetAttention.
 
@@ -46,12 +46,12 @@ fn info(style: Style) -> Vec<Info> {
         Style::Retro => own::info(
             [
                 "Quack (retro)",
-                "Quack as in 1997: 13 colours, hard edges, drawn by code (CC0).",
+                "Quack as in 1997: 12 colours, hard edges, drawn by code (CC0).",
                 intro[0],
             ],
             [
                 "Quack (retro)",
-                "Quack wie 1997: 13 Farben, harte Kanten, per Code gezeichnet (CC0).",
+                "Quack wie 1997: 12 Farben, harte Kanten, per Code gezeichnet (CC0).",
                 intro[1],
             ],
         ),

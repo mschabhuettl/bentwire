@@ -1803,7 +1803,7 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   (B-SCALE-1), while `wire-retro` is pixel-doubled there; the retro look stays one
   `select` away. Wire replaced `bentwire-placeholder` (up to 0.3.0). `builtin` also holds
   Quack, a rubber debugging duck (`crates/bentwire-convert/src/quack/`), as `quack` and
-  `quack-retro` (13 colours), made the same way from the same animation table with its
+  `quack-retro` (12 colours), made the same way from the same animation table with its
   own touches: Idle1_3 is a wobble on the water, it rocks while asleep, and Alert and
   GetAttention start with a squeak. And Hermit, a hermit crab in a spiral shell
   (`crates/bentwire-convert/src/hermit/`), as `hermit` and `hermit-retro` (16 colours),
