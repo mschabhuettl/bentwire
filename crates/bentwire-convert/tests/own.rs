@@ -711,13 +711,14 @@ fn a_char_1_blink_blinks_types_and_searches_as_an_i_beam() {
     }
 }
 
-/// Greybeard's own touches within the shared table: Idle1_3 sips from a mug (white with a
-/// blue band, a sip sound on the way up) and ends on rest, Think strokes the beard (the hand
+/// Greybeard's own touches within the shared table: Idle1_3 sips from a mug (yellow, a sip
+/// sound on the way up) and ends on rest, Think strokes the beard (the hand
 /// moves between held frames), the searching animations peer over the glasses without a
 /// magnifier, and he has his sounds.
 #[test]
 fn a_char_1_greybeard_sips_strokes_his_beard_and_peers_over_his_glasses() {
-    // Role::Blue: the mug's band, and the magnifier's glass of the shared table.
+    // Role::Yellow: the mug; Role::Blue: the magnifier's glass of the shared table.
+    const MUG: [u8; 3] = [0xf8, 0xcc, 0x30];
     const BLUE: [u8; 3] = [0x9c, 0xd0, 0xf4];
     for ch in CHARS.into_iter().filter(|c| c.design.id == "greybeard") {
         let c = loaded(ch);
@@ -734,11 +735,11 @@ fn a_char_1_greybeard_sips_strokes_his_beard_and_peers_over_his_glasses() {
                 .collect()
         };
         let rest = pics("RestPose").remove(0);
-        assert_eq!(colour(&rest, BLUE), 0, "{ch:?}");
+        assert_eq!(colour(&rest, MUG), 0, "{ch:?}");
         // Idle1_3: the mug comes up with a sip and goes away again.
         let sip = pics("Idle1_3");
         assert!(
-            sip.iter().filter(|p| colour(p, BLUE) > 10).count() >= 4,
+            sip.iter().filter(|p| colour(p, MUG) > 30).count() >= 4,
             "{ch:?}"
         );
         assert!(sip.last().unwrap().data == rest.data, "{ch:?}");
@@ -748,7 +749,7 @@ fn a_char_1_greybeard_sips_strokes_his_beard_and_peers_over_his_glasses() {
             .iter()
             .position(|f| f.sound.as_deref() == Some("sip"))
             .unwrap();
-        assert!(at > 0 && colour(&sip[at], BLUE) > 10, "{ch:?}: {at}");
+        assert!(at > 0 && colour(&sip[at], MUG) > 30, "{ch:?}: {at}");
         // Think: the hand strokes the beard, so the held frames differ from one to the next.
         let think = pics("Think");
         for w in think[3..7].windows(2) {
