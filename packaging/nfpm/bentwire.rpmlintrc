@@ -2,8 +2,6 @@
 # filter is an accepted finding, listed with its reason in docs/releasing.md ("Package
 # lint"); rpmlint reports a filter that matches nothing as unused-rpmlintrc-filter.
 
-# No man pages yet: every binary documents itself with --help.
-addFilter(r"no-manual-page-for-binary ")
 # Each builtin character folder is self-contained: its own LICENSE, and the retro variant
 # has the same sounds as the normal one (about 150 kB in all).
 addFilter(r"files-duplicate /usr/share/bentwire/characters/builtin/")

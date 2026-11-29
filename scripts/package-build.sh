@@ -29,6 +29,10 @@ sed 's|%h/.local/share/bentwire/systemd/|/usr/share/bentwire/clients/systemd/|' 
     clients/systemd/bentwire-failure@.service >"$STAGE/usr/lib/systemd/user/bentwire-failure@.service"
 chmod 644 "$STAGE/usr/lib/systemd/user/bentwire-failure@.service"
 install -Dm644 README.md docs/credits.md -t "$STAGE/usr/share/doc/bentwire/"
+install -d "$STAGE/usr/share/man/man1"
+for f in docs/man/*.1; do
+    gzip -9n <"$f" >"$STAGE/usr/share/man/man1/${f##*/}.gz"
+done
 install -Dm644 LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-LGPL-2.1.txt \
     -t "$STAGE/usr/share/licenses/bentwire/"
 

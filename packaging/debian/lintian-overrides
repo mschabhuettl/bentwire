@@ -1,9 +1,6 @@
 # Installed as /usr/share/lintian/overrides/bentwire in the .deb (scripts/package-build.sh).
 # The reasons are also listed in docs/releasing.md ("Package lint").
 
-# No man pages yet: every binary documents itself with --help.
-bentwire: no-manual-page [usr/bin/*]
-
 # _FORTIFY_SOURCE is a C header mechanism: the calls rustc generates (memcpy, memmove,
 # ...) do not go through those headers, so the *_chk variants never appear.
 bentwire: hardening-no-fortify-functions [usr/bin/*]

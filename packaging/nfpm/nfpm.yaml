@@ -52,6 +52,31 @@ contents:
   - src: usr/lib/systemd/user/
     dst: /usr/lib/systemd/user/
     type: tree
+  # The man pages; in the .rpm as %doc (rpmlint: not-listed-as-documentation).
+  - src: usr/share/man/man1/
+    dst: /usr/share/man/man1/
+    type: tree
+    packager: deb
+  - src: usr/share/man/man1/bentwire.1.gz
+    dst: /usr/share/man/man1/bentwire.1.gz
+    type: doc
+    packager: rpm
+  - src: usr/share/man/man1/bentwired.1.gz
+    dst: /usr/share/man/man1/bentwired.1.gz
+    type: doc
+    packager: rpm
+  - src: usr/share/man/man1/bentwire-convert.1.gz
+    dst: /usr/share/man/man1/bentwire-convert.1.gz
+    type: doc
+    packager: rpm
+  - src: usr/share/man/man1/bentwire-notify.1.gz
+    dst: /usr/share/man/man1/bentwire-notify.1.gz
+    type: doc
+    packager: rpm
+  - src: usr/share/man/man1/bentwire-mqtt.1.gz
+    dst: /usr/share/man/man1/bentwire-mqtt.1.gz
+    type: doc
+    packager: rpm
   # .deb: README.md, credits.md and the machine-readable copyright file (which carries the
   # licences, so no /usr/share/licenses), and the lintian overrides.
   - src: usr/share/doc/bentwire/

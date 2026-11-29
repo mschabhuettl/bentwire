@@ -1,0 +1,65 @@
+.TH BENTWIRE\-MQTT 1 "" bentwire "User Commands"
+.SH NAME
+bentwire\-mqtt \- MQTT bridge for bentwire with Home Assistant discovery
+.SH SYNOPSIS
+.B bentwire\-mqtt
+.RB [ \-\-host
+.IR HOST ]
+.RB [ \-\-port
+.IR PORT ]
+.RB [ \-\-base
+.IR TOPIC ]
+.SH DESCRIPTION
+.B bentwire\-mqtt
+connects
+.BR bentwired (1)
+to an MQTT broker (plain TCP, optionally with a user name and password). Messages on
+.IB base /say\fR,
+.IB base /play\fR,
+.IB base /show\fR,
+.IB base /hide
+and
+.IB base /ask
+make the character speak, play an animation, show, hide or ask a question; the answer
+comes back on
+.IB base /answer\fR.
+The bridge publishes
+.IB base /state
+and
+.IB base /status
+(retained) and, with discovery on, Home Assistant discovery configs.
+.SH OPTIONS
+The options override the configuration file.
+.TP
+.BI \-\-host " HOST"
+Broker host (default localhost).
+.TP
+.BI \-\-port " PORT"
+Broker port (default 1883).
+.TP
+.BI \-\-base " TOPIC"
+Base topic (default bentwire).
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/bentwire/mqtt.toml
+Configuration, every key optional:
+.BR host ,
+.BR port ,
+.BR username ,
+.BR password ,
+.BR base_topic ,
+.BR client_id ,
+.BR discovery ,
+.BR discovery_prefix .
+Default directory:
+.IR ~/.config .
+The file may hold a password; keep it mode 600.
+.TP
+.I /usr/lib/systemd/user/bentwire\-mqtt.service
+User unit, not enabled by default.
+.SH SEE ALSO
+.BR bentwired (1),
+.BR bentwire (1),
+.BR bentwire\-notify (1)
+.PP
+The topics and payloads are described in crates/bentwire\-mqtt/README.md in the source.

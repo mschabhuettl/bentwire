@@ -10,7 +10,8 @@ Run on the commit that gets the tag, with the commands from [CONTRIBUTING.md](..
 and the repository's `CLAUDE.md`:
 
 1. `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
-   `cargo test --workspace`.
+   `cargo test --workspace`, `scripts/man-check.sh target/debug` (the man pages in
+   `docs/man/` against each binary's `--help`).
 2. Real-data tests: `scripts/oracle-check.sh`, `scripts/oracle-check.sh library` and
    `scripts/oracle-check.sh oracle` (need the original files, the reference parsers and the
    classics pack; "NOT RUN" is a failure here).
@@ -57,9 +58,11 @@ lintian overrides ship in the .deb (`packaging/debian/lintian-overrides`, instal
 `/usr/share/lintian/overrides/bentwire`), the rpmlint filters are used only by the script
 (`packaging/nfpm/bentwire.rpmlintrc`; a filter that matches nothing fails it).
 
+The man pages come from `docs/man/` (gzipped with `-9n` by `scripts/package-build.sh`), so
+lintian's `no-manual-page` and rpmlint's `no-manual-page-for-binary` do not occur.
+
 lintian, overridden:
 
-- `no-manual-page` (W, the five binaries): no man pages yet; each binary has `--help`.
 - `hardening-no-fortify-functions` (I): `_FORTIFY_SOURCE` is a C header mechanism; the
   calls rustc generates (memcpy and friends) do not go through it.
 - `initial-upload-closes-no-bugs` (W): the package is not uploaded to Debian, so there is no
@@ -77,7 +80,6 @@ lintian, shown but accepted (info):
 
 rpmlint, filtered:
 
-- `no-manual-page-for-binary` (W): as for lintian.
 - `files-duplicate` (W) and `files-duplicated-waste` (E): the character folders' identical
   `LICENSE` files and the sounds shared by a character and its retro variant (about
   150 kB).
@@ -122,7 +124,8 @@ other set):
 
 | Asset | Built by |
 |---|---|
-| `bentwire-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` | job `build` (binaries, builtin characters, packaging, clients, docs, licences) |
+| `bentwire-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` | job `build` (binaries, builtin characters, packaging, clients, docs, man pages, licences) |
+| `bentwire-X.Y.Z-x86_64-unknown-linux-gnu-debug.tar.xz` | job `build`, the debug files of the five binaries (see "Debug files") |
 | `bentwire-X.Y.Z-x86_64.flatpak` | `.github/workflows/flatpak.yml` (renamed in `publish`) |
 | `bentwire_X.Y.Z-1_amd64.deb` | job `build`, `scripts/package-build.sh` from the same binaries |
 | `bentwire-X.Y.Z-1.x86_64.rpm` | job `build`, `scripts/package-build.sh` from the same binaries |
@@ -135,6 +138,34 @@ After the release, check it against the downloaded assets:
 ```sh
 gh release download vX.Y.Z -D rel && (cd rel && sha256sum -c sha256sums.txt)
 ```
+
+## Debug files
+
+The release binaries are built with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` (only
+in `release.yml`); the job `build` then moves the debug info of each binary into
+`usr/lib/debug/.build-id/<xx>/<rest>.debug` of the `-debug.tar.xz` asset (`objcopy
+--only-keep-debug`, named by the binary's GNU build id) and strips it from the binaries.
+The tarball's binaries keep their symbol table, the .deb and .rpm binaries are stripped;
+all keep the build id note, which `readelf -n /usr/bin/bentwired` shows. The tarball, .deb
+and .rpm of one release share the binaries and so the debug files; the Flatpak and the
+AUR source packages build their own and are not covered.
+
+The archive is about 15 MB (xz -9) and unpacks to about 170 MB. To resolve a backtrace of
+a released binary (function names and file:line):
+
+```sh
+mkdir dbg && tar -C dbg -xJf bentwire-X.Y.Z-x86_64-unknown-linux-gnu-debug.tar.xz
+D="set debug-file-directory $PWD/dbg/usr/lib/debug"
+# a core dump (coredumpctl dump bentwired >core), then "bt" in gdb:
+gdb -iex "$D" /usr/bin/bentwired core
+# a panic: run it under gdb and stop where it panics, then "bt":
+gdb -iex "$D" -ex 'break __rustc::rust_panic' -ex run --args /usr/bin/bentwired
+# one address relative to the binary's load address (PIE); the file is the build id,
+# readelf -n /usr/bin/bentwired, split after two characters:
+eu-addr2line -f -i -C -e dbg/usr/lib/debug/.build-id/xx/rest.debug 0x1a2b3c
+```
+
+Unpacked into `/` instead, the files sit where gdb looks by default (`/usr/lib/debug`).
 
 ## After the release
 

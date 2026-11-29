@@ -1,0 +1,81 @@
+.TH BENTWIRE\-CONVERT 1 "" bentwire "User Commands"
+.SH NAME
+bentwire\-convert \- convert Microsoft Agent and Office Assistant characters for bentwire
+.SH SYNOPSIS
+.B bentwire\-convert
+.RB [ \-\-office\-palette
+.IR FILE ]
+.RB [ \-\-lang
+.IR TAG ]
+.RB [ \-\-codepage
+.IR LABEL ]
+.I SOURCE DEST
+.br
+.B bentwire\-convert
+.RB [ \-\-office\-palette
+.IR FILE ]
+.B \-\-batch
+.I LIST OUTDIR
+.RB [ \-\-per\-id
+.IR FILE ]
+.br
+.B bentwire\-convert \-\-theme
+.I BALLOON_DLL DIR
+.SH DESCRIPTION
+In the first form,
+.B bentwire\-convert
+converts one character file
+.I SOURCE
+(Microsoft Agent 2.0 .acs, .acf with its .aca files, Agent 1.5, or an Office 97 or
+Microsoft Bob .act actor) into a bentwire character
+.IR DEST :
+a folder or, when
+.I DEST
+ends in .bwc, a single file. No daemon is needed.
+.PP
+With
+.BR \-\-batch ,
+it converts every source listed in
+.I LIST
+(one path per line; empty lines and lines starting with # are skipped) into
+.I OUTDIR
+and prints one tab\-separated line per source:
+.BR included ,
+.B excluded
+or
+.BR duplicate .
+.PP
+With
+.BR \-\-theme ,
+it extracts the Office balloon theme from
+.I BALLOON_DLL
+into
+.IR DIR .
+.SH OPTIONS
+.TP
+.BI \-\-office\-palette " FILE"
+Where the palette of .act bitmap actors is read from: an Office .acs file or MSO97.DLL.
+.TP
+.BI \-\-lang " TAG"
+Language tag of .act actors (default en).
+.TP
+.BI \-\-codepage " LABEL"
+Code page (a WHATWG label such as shift_jis) of the texts in .act actors
+(default windows\-1252).
+.TP
+.BI \-\-batch " LIST OUTDIR"
+Convert many sources, see above.
+.TP
+.BI \-\-per\-id " FILE"
+Batch mode: per\-character options, one per line,
+.RI \(dq id " " lang " " codepage \(dq
+or
+.RI \(dq id " palette\-from " sibling\-id \(dq.
+.TP
+.BI \-\-theme " BALLOON_DLL DIR"
+Extract a balloon theme, see above.
+.SH EXIT STATUS
+0 on success, 1 when a conversion fails, 2 on a usage error.
+.SH SEE ALSO
+.BR bentwire (1),
+.BR bentwired (1)

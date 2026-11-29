@@ -1,0 +1,99 @@
+.TH BENTWIRED 1 "" bentwire "User Commands"
+.SH NAME
+bentwired \- daemon that shows an animated desktop character on Wayland
+.SH SYNOPSIS
+.B bentwired
+.RI [ options ]
+.SH DESCRIPTION
+.B bentwired
+shows a desktop character (bentwire's own characters, or Microsoft Agent and Office
+Assistant characters converted with
+.BR bentwire\-convert (1))
+on Wayland compositors with layer\-shell. It owns the session bus name
+.B org.bentwire.Agent
+and is usually started through D\-Bus activation by
+.BR bentwire (1)
+or a bridge. A second instance exits with "already running".
+.PP
+SIGTERM, SIGINT and
+.B bentwire quit
+save the state and exit. SIGHUP reloads the configuration, rediscovers the characters
+and applies add\-on changes.
+.SH OPTIONS
+.TP
+.BI \-\-characters " DIR"
+Prepend a character search root. Repeatable.
+.TP
+.B \-\-no\-tray
+Do not register a tray icon.
+.TP
+.B \-\-no\-audio
+Do not open an audio device.
+.TP
+.B \-\-test\-interface
+Export
+.B org.bentwire.Test1
+on the Wayland backend (tests).
+.TP
+.BI \-\-seed " N"
+Seed for the random source.
+.TP
+.B \-\-headless
+Use the headless backend with a fake clock (tests). The following options apply to it.
+.TP
+.BI \-\-outputs " WxH+X+Y[@S],..."
+Virtual outputs, comma\-separated, with an optional scale (default 1920x1080+0+0).
+.TP
+.BI \-\-draws " FILE"
+Scripted random draws: whitespace\-separated integers.
+.TP
+.BI \-\-trace " FILE"
+Write JSON lines of backend requests, sounds and signals.
+.TP
+.BI \-\-dump\-frames " DIR"
+Write a PNG of the composed scene per output whenever it changes.
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/bentwire/config.toml
+Configuration; all keys are optional.
+.TP
+.I $XDG_STATE_HOME/bentwire/state.toml
+Character, position, size and settings remembered between runs.
+.TP
+.I $XDG_DATA_HOME/bentwire/characters/
+.TQ
+.I $XDG_DATA_DIRS/bentwire/characters/
+Character search roots, in this order (for example
+.IR /usr/share/bentwire/characters/builtin ).
+.TP
+.I $XDG_DATA_HOME/bentwire/addons/
+.TQ
+.I $XDG_CONFIG_HOME/bentwire/addons.toml
+Installed add\-ons and the list of enabled ones (see
+.BR bentwire (1)).
+.TP
+.I $XDG_CACHE_HOME/bentwire/
+Cache of discovered characters and their decoded sheets.
+.SH ENVIRONMENT
+.TP
+.B RUST_LOG
+Log filter, for example
+.B debug
+for more output (default
+.BR info ).
+.TP
+.BR XDG_CONFIG_HOME ", " XDG_STATE_HOME ", " XDG_DATA_HOME ", " XDG_CACHE_HOME ", " XDG_DATA_DIRS
+As in the XDG Base Directory Specification; the defaults are
+.IR ~/.config ,
+.IR ~/.local/state ,
+.IR ~/.local/share ,
+.I ~/.cache
+and
+.IR /usr/local/share:/usr/share .
+.SH SEE ALSO
+.BR bentwire (1),
+.BR bentwire\-convert (1),
+.BR bentwire\-notify (1),
+.BR bentwire\-mqtt (1)
+.PP
+https://github.com/mschabhuettl/bentwire

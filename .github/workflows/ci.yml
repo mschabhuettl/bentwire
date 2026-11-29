@@ -23,6 +23,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build
         run: cargo build --workspace --locked
+      # docs/man/*.1 against each binary's --help.
+      - name: Man pages
+        run: scripts/man-check.sh target/debug
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Format

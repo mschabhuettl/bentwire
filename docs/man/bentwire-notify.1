@@ -1,0 +1,44 @@
+.TH BENTWIRE\-NOTIFY 1 "" bentwire "User Commands"
+.SH NAME
+bentwire\-notify \- let the bentwire character say desktop notifications
+.SH SYNOPSIS
+.B bentwire\-notify
+.RB [ \-\-only
+.IR APP " ...]"
+.RB [ \-\-ignore
+.IR APP " ...]"
+.SH DESCRIPTION
+.B bentwire\-notify
+watches the session bus for notifications sent to
+.B org.freedesktop.Notifications
+(as a bus monitor, so the notification daemon still shows them) and has
+.BR bentwired (1)
+say each one as "summary: body". Markup is removed, and the text is cut at 300
+characters. bentwired is started through D\-Bus activation when needed.
+SIGTERM and SIGINT exit with status 0.
+.SH OPTIONS
+App names are compared case\-insensitively with the notification's app name. A flag
+replaces the list of the same key from the configuration file.
+.TP
+.BI \-\-only " APP"
+Say only notifications of these apps. Repeatable.
+.TP
+.BI \-\-ignore " APP"
+Never say notifications of these apps. Repeatable; wins over
+.BR \-\-only .
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/bentwire/notify.toml
+The lists
+.B only
+and
+.B ignore
+(arrays of app names), read at start. Default directory:
+.IR ~/.config .
+.TP
+.I /usr/lib/systemd/user/bentwire\-notify.service
+User unit, not enabled by default.
+.SH SEE ALSO
+.BR bentwired (1),
+.BR bentwire (1),
+.BR bentwire\-mqtt (1)
