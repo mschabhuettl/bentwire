@@ -1,5 +1,5 @@
 //! Parts every own character draws the same way: eyes and brows, a drawn mouth (Wire,
-//! Hermit, Cron, Blink, Greybeard), and the props of the animation table (question mark, sparkles, gear, magnifier, paper and pencil, ...).
+//! Hermit, Cron, Blink, Greybeard, Floppy), and the props of the animation table (question mark, sparkles, gear, magnifier, paper and pencil, ...).
 
 use super::pose::{Brows, Eyes, Mouth, Pose, Prop, arc, dir};
 use super::raster::{P, Role, Shape};

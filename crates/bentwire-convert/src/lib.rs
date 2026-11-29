@@ -7,6 +7,7 @@ pub mod blink;
 pub mod build;
 pub mod classics;
 pub mod cron;
+pub mod floppy;
 pub mod greybeard;
 pub mod hermit;
 mod lcid_table;
