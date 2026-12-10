@@ -39,7 +39,7 @@ usage: bentwire <command> [args]
   hide [--fast] [--wait]
   stop [<id>] [--all]
   characters
-  characters install classics
+  characters install classics|mascots
   addons [list]
   addons install <folder|archive|https-url> [--sha256 HEX]
   addons enable|disable|remove <name>
@@ -464,14 +464,14 @@ fn run(args: &[String]) -> Result<(), Fail> {
         }
         "addons" => addons::run(rest),
         "characters" if rest.first().is_some_and(|a| a == "install") => {
-            Opts::parse(&rest[1..], &[], &[])?.npos(1, "a pack name (classics)")?;
-            if rest[1] != "classics" {
+            Opts::parse(&rest[1..], &[], &[])?.npos(1, "a pack name (classics or mascots)")?;
+            if !PACKS.contains(&rest[1].as_str()) {
                 return Err(Fail::Usage(format!(
-                    "unknown pack {:?} (only classics can be installed)",
+                    "unknown pack {:?} (classics or mascots)",
                     rest[1]
                 )));
             }
-            install_classics()
+            install_pack(&rest[1])
         }
         "characters" => {
             Opts::parse(rest, &[], &[])?.npos(0, "no arguments")?;
@@ -672,9 +672,15 @@ fn characters_dir() -> PathBuf {
     xdg_dir("XDG_DATA_HOME", ".local/share").join("bentwire/characters")
 }
 
-/// Release assets of bentwire-classics; `BENTWIRE_CLASSICS_URL` replaces it (tests).
-const CLASSICS_URL: &str =
-    "https://github.com/mschabhuettl/bentwire-classics/releases/latest/download";
+/// Packs that `characters install` knows. The release assets of pack `p` are those of the
+/// latest release of `bentwire-<p>`; `BENTWIRE_<P>_URL` replaces the address (tests).
+const PACKS: [&str; 2] = ["classics", "mascots"];
+
+fn pack_url(pack: &str) -> String {
+    std::env::var(format!("BENTWIRE_{}_URL", pack.to_ascii_uppercase())).unwrap_or_else(|_| {
+        format!("https://github.com/mschabhuettl/bentwire-{pack}/releases/latest/download")
+    })
+}
 
 fn fail(m: impl Into<String>) -> Fail {
     Fail::Exit(1, Some(m.into()))
@@ -711,13 +717,13 @@ fn sha256_hex(p: &Path) -> Result<String, Fail> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// `characters install classics`: the latest bentwire-classics release, checked against
-/// its `sha256sums.txt`, unpacked next to the destination and renamed into place. A git
+/// `characters install PACK`: the latest bentwire-PACK release, checked against its
+/// `sha256sums.txt`, unpacked next to the destination and renamed into place. A git
 /// checkout or a symlink at the destination is left alone. A running daemon is told to
 /// rescan (it lists its characters).
-fn install_classics() -> Result<(), Fail> {
+fn install_pack(pack: &str) -> Result<(), Fail> {
     let dir = characters_dir();
-    let dest = dir.join("classics");
+    let dest = dir.join(pack);
     if dest.join(".git").exists() || dest.is_symlink() {
         eprintln!(
             "bentwire: {} is a git checkout or a link; left alone (update it there)",
@@ -726,16 +732,13 @@ fn install_classics() -> Result<(), Fail> {
         return Ok(());
     }
     std::fs::create_dir_all(&dir).map_err(|e| fail(format!("{}: {e}", dir.display())))?;
-    let tmp = dir.join(format!(".classics-install-{}", std::process::id()));
+    let tmp = dir.join(format!(".{pack}-install-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir(&tmp).map_err(|e| fail(format!("{}: {e}", tmp.display())))?;
-    let r = install_into(&tmp, &dest);
+    let r = install_into(pack, &tmp, &dest);
     let _ = std::fs::remove_dir_all(&tmp);
     let version = r?;
-    outln!(
-        "installed bentwire-classics {version} in {}",
-        dest.display()
-    );
+    outln!("installed bentwire-{pack} {version} in {}", dest.display());
     // A running daemon rescans when it lists its characters; none is started for this.
     let running = |c: &Client| {
         c.conn
@@ -762,11 +765,12 @@ fn install_classics() -> Result<(), Fail> {
     Ok(())
 }
 
-/// Download, check and unpack into `tmp`, then swap `tmp/unpack/classics` into `dest`.
+/// Download, check and unpack into `tmp`, then swap `tmp/unpack/<pack>` into `dest`.
 /// Returns the release version.
-fn install_into(tmp: &Path, dest: &Path) -> Result<String, Fail> {
-    let base = std::env::var("BENTWIRE_CLASSICS_URL").unwrap_or_else(|_| CLASSICS_URL.into());
+fn install_into(pack: &str, tmp: &Path, dest: &Path) -> Result<String, Fail> {
+    let base = pack_url(pack);
     let base = base.trim_end_matches('/');
+    let prefix = format!("bentwire-{pack}-");
     let sums = tmp.join("sha256sums.txt");
     download(&format!("{base}/sha256sums.txt"), &sums)?;
     let text = std::fs::read_to_string(&sums).map_err(|e| fail(format!("sha256sums.txt: {e}")))?;
@@ -774,11 +778,9 @@ fn install_into(tmp: &Path, dest: &Path) -> Result<String, Fail> {
         .lines()
         .filter_map(|l| l.split_once(char::is_whitespace))
         .map(|(h, n)| (h.to_ascii_lowercase(), n.trim().trim_start_matches('*')))
-        .find(|(_, n)| {
-            n.starts_with("bentwire-classics-") && n.ends_with(".tar.gz") && !n.contains('/')
-        })
-        .ok_or_else(|| fail("sha256sums.txt names no bentwire-classics-*.tar.gz"))?;
-    let version = name["bentwire-classics-".len()..name.len() - ".tar.gz".len()].to_string();
+        .find(|(_, n)| n.starts_with(&prefix) && n.ends_with(".tar.gz") && !n.contains('/'))
+        .ok_or_else(|| fail(format!("sha256sums.txt names no {prefix}*.tar.gz")))?;
+    let version = name[prefix.len()..name.len() - ".tar.gz".len()].to_string();
     let archive = tmp.join(name);
     eprintln!("bentwire: downloading {name}");
     download(&format!("{base}/{name}"), &archive)?;
@@ -795,10 +797,11 @@ fn install_into(tmp: &Path, dest: &Path) -> Result<String, Fail> {
     let names = String::from_utf8_lossy(&list.stdout);
     if !list.status.success()
         || names.lines().any(|n| {
-            !(n == "classics/" || n.starts_with("classics/")) || n.split('/').any(|c| c == "..")
+            !(n == format!("{pack}/") || n.starts_with(&format!("{pack}/")))
+                || n.split('/').any(|c| c == "..")
         })
     {
-        return Err(fail(format!("{name}: not a classics pack archive")));
+        return Err(fail(format!("{name}: not a {pack} pack archive")));
     }
     let unpack = tmp.join("unpack");
     std::fs::create_dir(&unpack).map_err(|e| fail(format!("{}: {e}", unpack.display())))?;
@@ -813,9 +816,9 @@ fn install_into(tmp: &Path, dest: &Path) -> Result<String, Fail> {
             // by mtime and size.
             .arg("-m"),
     )?;
-    let new = unpack.join("classics");
+    let new = unpack.join(pack);
     if !new.join("pack.toml").is_file() {
-        return Err(fail(format!("{name}: no classics/pack.toml")));
+        return Err(fail(format!("{name}: no {pack}/pack.toml")));
     }
     let old = tmp.join("old");
     let had_old = dest.symlink_metadata().is_ok();

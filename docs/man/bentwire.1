@@ -85,10 +85,10 @@ Stop one request, the current one, or all.
 List the installed characters: id and name, tab\-separated, the current one marked
 with *.
 .TP
-\fBcharacters install classics\fR
-Download the bentwire\-classics pack (with
+\fBcharacters install classics\fR|\fBmascots\fR
+Download the bentwire\-classics or the bentwire\-mascots pack (with
 .BR curl (1),
-checked by SHA\-256) into \fI$XDG_DATA_HOME/bentwire/characters/classics\fR.
+checked by SHA\-256) into \fI$XDG_DATA_HOME/bentwire/characters/\fR\fIpack\fR.
 .TP
 \fBaddons\fR [\fBlist\fR]
 List the installed add\-ons: name, kind, version and enabled or disabled.
@@ -154,8 +154,9 @@ Where \fBcharacters install\fR and \fBaddons\fR keep their files
 (\fI$XDG_DATA_HOME/bentwire/\fR, \fI$XDG_CONFIG_HOME/bentwire/addons.toml\fR;
 defaults \fI~/.local/share\fR and \fI~/.config\fR).
 .TP
-.B BENTWIRE_CLASSICS_URL
-Replaces the download base URL of \fBcharacters install classics\fR.
+.B BENTWIRE_CLASSICS_URL\fR, \fBBENTWIRE_MASCOTS_URL
+Replace the download base URL of \fBcharacters install classics\fR and
+\fBmascots\fR.
 .SH SEE ALSO
 .BR bentwired (1),
 .BR bentwire\-convert (1),

@@ -1278,32 +1278,35 @@ fn b_char_1_new_characters_without_restart_and_select_hints() {
 /// builtin `wire` under the id `clippit` and `marker` = `version`. Returns the
 /// `file://` base URL for BENTWIRE_CLASSICS_URL.
 fn fake_release(dir: &std::path::Path, version: &str) -> String {
-    let stage = dir.join(format!("stage-{version}"));
-    let pack = stage.join("classics");
-    copy_dir(
-        &repo().join("characters/builtin/wire"),
-        &pack.join("clippit"),
-    );
+    fake_pack_release(dir, "classics", "clippit", version)
+}
+
+/// A fake release of pack `name`: `<name>/` with a pack.toml, the builtin `wire` under the
+/// id `id` and `marker` = `version`.
+fn fake_pack_release(dir: &std::path::Path, name: &str, id: &str, version: &str) -> String {
+    let stage = dir.join(format!("stage-{name}-{version}"));
+    let pack = stage.join(name);
+    copy_dir(&repo().join("characters/builtin/wire"), &pack.join(id));
     std::fs::write(
         pack.join("pack.toml"),
-        "name = \"classics\"\nlicence = \"CC0\"\n",
+        format!("name = \"{name}\"\nlicence = \"CC0\"\n"),
     )
     .unwrap();
     std::fs::write(pack.join("marker"), version).unwrap();
-    let rel = dir.join(format!("release-{version}"));
+    let rel = dir.join(format!("release-{name}-{version}"));
     std::fs::create_dir_all(&rel).unwrap();
-    let name = format!("bentwire-classics-{version}.tar.gz");
+    let archive = format!("bentwire-{name}-{version}.tar.gz");
     let st = std::process::Command::new("tar")
         .arg("-czf")
-        .arg(rel.join(&name))
+        .arg(rel.join(&archive))
         .arg("-C")
         .arg(&stage)
-        .arg("classics")
+        .arg(name)
         .status()
         .unwrap();
     assert!(st.success());
     let sum = std::process::Command::new("sha256sum")
-        .arg(&name)
+        .arg(&archive)
         .current_dir(&rel)
         .output()
         .unwrap();
@@ -1388,6 +1391,32 @@ fn spec_5_5_characters_install_classics() {
         std::fs::read_to_string(dest.join("marker")).unwrap(),
         "9.9.2"
     );
+}
+
+/// B-CLI-1: `characters install mascots` installs the mascots pack the same way, from its
+/// own release (BENTWIRE_MASCOTS_URL in tests); an unknown pack name is a usage error.
+#[test]
+fn b_cli_1_install_mascots() {
+    let e = Env::new("mascots");
+    let url = fake_pack_release(&e.dir, "mascots", "ferris", "2026.12.0");
+    let dest = e.dir.join("data/bentwire/characters/mascots");
+    let (code, so, se) = out(&e.cli_env(
+        &["characters", "install", "mascots"],
+        &[("BENTWIRE_MASCOTS_URL", url)],
+    ));
+    assert_eq!(code, 0, "{se}");
+    assert_eq!(
+        so,
+        format!(
+            "installed bentwire-mascots 2026.12.0 in {}\n",
+            dest.display()
+        )
+    );
+    assert!(dest.join("ferris").is_dir());
+    assert!(dest.join("pack.toml").is_file());
+    let (code, _, se) = out(&e.cli(&["characters", "install", "other"]));
+    assert_eq!(code, 1, "{se}");
+    assert!(se.contains("classics or mascots"), "{se}");
 }
 
 /// B-CLI-1: on a terminal (a pty from script(1)) the install prints no curl progress bars,
