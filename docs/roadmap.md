@@ -145,8 +145,12 @@ track the current state.
 - The seventh is **Floppy**, a 3.5 inch floppy disk with a face. Done: `floppy` and
   `floppy-retro` in `builtin`; its metal shutter slides open and its drive head seeks while
   it saves and writes, and its label carries a line of text (issue #24).
-- Later, a separate `mascots` pack with free mascots of free-software projects (for example
-  Ferris, Xenia, Tux, Konqi, the Go gopher, Pepper & Carrot), each under its own licence.
+- A separate `mascots` pack with free mascots of free-software projects, each drawn anew by
+  code and under its own licence. Done in 0.13: Ferris, Tux and the Go gopher in
+  [bentwire-mascots](https://github.com/mschabhuettl/bentwire-mascots), installed with
+  `bentwire characters install mascots` (issue #25). Konqi, Kiki and Wilber are possible
+  later (share-alike); Geeko and the GNU head would need permission; Xenia, Pepper & Carrot
+  and Duke are left out (the pack's README gives the reasons).
 
 ## Deliberately not
 

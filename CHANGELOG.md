@@ -7,6 +7,19 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-10
+
+### Added
+
+- `bentwire characters install mascots` installs the new
+  [mascots pack](https://github.com/mschabhuettl/bentwire-mascots): Ferris, Tux and the Go
+  gopher, drawn anew by code as bentwire characters (modern and retro), each under its own
+  free licence (#25). `install` takes `classics` or `mascots`.
+- bentwire-convert: the character rig of the builtin characters is public (Design, Anim,
+  Seq and helpers, `Role::Rgb` for any colour, a Design's `Provenance` with its licence,
+  LICENSE text, generator and header), so a pack outside this repository can draw its
+  characters with it. The builtin characters are unchanged byte for byte.
+
 ### Fixed
 
 - Sheet cache: a daemon that quit while a decoded sheet was still being written left its
@@ -512,7 +525,8 @@ First release.
 - Configuration file `~/.config/bentwire/config.toml`, reloaded on `SIGHUP`.
 - Documentation: behaviour spec, format research, sources, credits, decisions, roadmap.
 
-[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/mschabhuettl/bentwire/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/mschabhuettl/bentwire/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/mschabhuettl/bentwire/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/mschabhuettl/bentwire/compare/v0.9.0...v0.10.0

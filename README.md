@@ -126,8 +126,8 @@ Each [GitHub release](https://github.com/mschabhuettl/bentwire/releases) has a .
 it and install it with the package manager, which pulls in the dependencies:
 
 ```sh
-sudo apt install ./bentwire_0.12.0-1_amd64.deb     # Debian, Ubuntu
-sudo dnf install ./bentwire-0.12.0-1.x86_64.rpm    # Fedora
+sudo apt install ./bentwire_0.13.0-1_amd64.deb     # Debian, Ubuntu
+sudo dnf install ./bentwire-0.13.0-1.x86_64.rpm    # Fedora
 ```
 
 They install the same files as the Arch package (below `/usr`): `bentwire say hello` starts
@@ -172,7 +172,7 @@ Hermit, Cron, Blink, Greybeard, Floppy and espeak-ng). The runtime comes from Fl
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user bentwire-0.12.0-x86_64.flatpak
+flatpak install --user bentwire-0.13.0-x86_64.flatpak
 flatpak run --command=bentwire org.bentwire.Agent say hello   # starts the daemon on demand
 flatpak run --command=bentwire org.bentwire.Agent characters install classics
 ```
@@ -276,6 +276,21 @@ installed, the daemon shows `wire`
 [docs/gallery/](docs/gallery/)) and, once on its first start, tells you the install command.
 Until you choose a character yourself (`bentwire select` or Choose Assistant), the default
 follows what is installed: `clippit` when the classics are there, else Wire.
+
+### The mascots pack
+
+Ferris, Tux and the Go gopher, each drawn anew by code as a bentwire character (modern and
+retro), come as a third pack, each character under its own free licence (CC0, CC0 with the
+Tux acknowledgement, CC BY 4.0):
+
+```sh
+bentwire characters install mascots
+```
+
+It works like the classics install and goes to `~/.local/share/bentwire/characters/mascots`.
+The projects do not endorse bentwire; see the
+[pack's README](https://github.com/mschabhuettl/bentwire-mascots#readme) for the gallery,
+the licences with their sources and the mascots left out.
 
 <details>
 <summary>Where the daemon looks for characters</summary>
