@@ -11,6 +11,7 @@ fn b_doc_1_probe_without_compositor() {
     let out = Command::new(env!("CARGO_BIN_EXE_bentwired"))
         .args(["--probe", "--characters", fixtures])
         .env_remove("WAYLAND_DISPLAY")
+        .env_remove("PULSE_SERVER")
         .env("XDG_RUNTIME_DIR", &t)
         .env("XDG_CONFIG_HOME", t.join("cfg"))
         .env("XDG_STATE_HOME", t.join("state"))

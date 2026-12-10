@@ -47,6 +47,10 @@ pub trait Backend {
     fn snapshot(&self) -> serde_json::Value {
         serde_json::Value::Null
     }
+    /// When the backend wants `poll` called again without an event (B-WL-2 retry).
+    fn deadline(&self) -> Option<Instant> {
+        None
+    }
 }
 
 pub struct App {
@@ -723,7 +727,11 @@ impl App {
             .bridges
             .next_restart()
             .map(|t| t.saturating_duration_since(Instant::now()));
-        core.into_iter().chain(bridge).min()
+        let backend = self
+            .backend
+            .deadline()
+            .map(|t| t.saturating_duration_since(Instant::now()));
+        core.into_iter().chain(bridge).chain(backend).min()
     }
 
     /// Run due timers on the real clock.

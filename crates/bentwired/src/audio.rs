@@ -260,10 +260,7 @@ pub fn probe() -> serde_json::Value {
         .map(|b| {
             let r = match b {
                 Backend::Pulse(server) => {
-                    lib(c"libpulse-simple.so.0").and_then(|_| match server.strip_prefix("unix:") {
-                        Some(p) => socket(Path::new(p)),
-                        None => Ok(()),
-                    })
+                    lib(c"libpulse-simple.so.0").and_then(|_| pulse_reachable(server, socket))
                 }
                 Backend::PipeWire(p) => lib(c"libpipewire-0.3.so.0").and_then(|_| socket(p)),
                 Backend::Alsa => {
@@ -317,6 +314,55 @@ impl Backend {
             Backend::Alsa => "alsa",
         }
     }
+}
+
+/// Whether one address of a `$PULSE_SERVER` list answers: `unix:PATH` or an absolute path
+/// by connecting to the socket, `tcp:`, `tcp4:`, `tcp6:` or a bare host (port 4713 by
+/// default) by a TCP connect of at most 1 s; a `{machine-id}` prefix is ignored.
+fn pulse_reachable(list: &str, socket: impl Fn(&Path) -> Result<(), String>) -> Result<(), String> {
+    let mut errors = Vec::new();
+    for addr in list.split_whitespace() {
+        let addr = match addr.strip_prefix('{') {
+            Some(rest) => rest.split_once('}').map_or(rest, |(_, a)| a),
+            None => addr,
+        };
+        let r = if let Some(p) = addr.strip_prefix("unix:") {
+            socket(Path::new(p))
+        } else if addr.starts_with('/') {
+            socket(Path::new(addr))
+        } else {
+            let host = ["tcp:", "tcp4:", "tcp6:"]
+                .iter()
+                .find_map(|p| addr.strip_prefix(p))
+                .unwrap_or(addr);
+            let with_port = match host.matches(':').count() {
+                _ if host.starts_with('[') && host.contains("]:") => host.to_string(),
+                _ if host.starts_with('[') => format!("{host}:4713"),
+                0 => format!("{host}:4713"),
+                1 => host.to_string(),
+                _ => format!("[{host}]:4713"),
+            };
+            use std::net::ToSocketAddrs;
+            with_port
+                .to_socket_addrs()
+                .map_err(|e| format!("{with_port}: {e}"))
+                .and_then(|mut a| {
+                    let a = a.next().ok_or_else(|| format!("{with_port}: no address"))?;
+                    std::net::TcpStream::connect_timeout(&a, std::time::Duration::from_secs(1))
+                        .map(|_| ())
+                        .map_err(|e| format!("{with_port}: {e}"))
+                })
+        };
+        match r {
+            Ok(()) => return Ok(()),
+            Err(e) => errors.push(e),
+        }
+    }
+    Err(if errors.is_empty() {
+        "empty PULSE_SERVER".into()
+    } else {
+        errors.join("; ")
+    })
 }
 
 /// The backends to try for a sound, given `$PULSE_SERVER` and `$XDG_RUNTIME_DIR`. The
@@ -778,6 +824,33 @@ mod tests {
             "{:?}",
             t.elapsed()
         );
+    }
+
+    #[test]
+    fn b_doc_1_pulse_server_forms_are_checked() {
+        let dir = std::env::temp_dir().join(format!("bw-pulse-probe-{}", std::process::id()));
+        let _ = std::fs::create_dir(&dir);
+        let sock = dir.join("native");
+        let _l = std::os::unix::net::UnixListener::bind(&sock).unwrap();
+        let tcp = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = tcp.local_addr().unwrap().port();
+        let unix = |p: &Path| {
+            std::os::unix::net::UnixStream::connect(p)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        };
+        let s = sock.display();
+        assert!(pulse_reachable(&format!("unix:{s}"), unix).is_ok());
+        assert!(pulse_reachable(&format!("{s}"), unix).is_ok());
+        assert!(pulse_reachable("/nonexistent", unix).is_err());
+        assert!(pulse_reachable("unix:/nonexistent", unix).is_err());
+        assert!(pulse_reachable(&format!("tcp:127.0.0.1:{port}"), unix).is_ok());
+        assert!(pulse_reachable(&format!("{{abc}}127.0.0.1:{port}"), unix).is_ok());
+        // A list: the first address that answers counts.
+        assert!(pulse_reachable(&format!("/nonexistent unix:{s}"), unix).is_ok());
+        assert!(pulse_reachable("", unix).is_err());
+        let _ = std::fs::remove_file(&sock);
+        let _ = std::fs::remove_dir(&dir);
     }
 
     #[test]

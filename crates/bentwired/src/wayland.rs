@@ -416,6 +416,17 @@ impl Backend for Wayland {
     }
 
     fn poll(&mut self) -> Vec<Event> {
+        // B-WL-2: the retry after a refused surface is due (cleared first, so a hidden
+        // character does not keep the deadline in the past).
+        if self.state.ch.is_none()
+            && self
+                .state
+                .refused
+                .is_some_and(|t| t.elapsed() >= REFUSED_RETRY)
+        {
+            self.state.refused = None;
+            self.state.apply();
+        }
         let _ = self.queue.dispatch_pending(&mut self.state);
         if let Some(guard) = self.queue.prepare_read() {
             let _ = guard.read();
@@ -434,6 +445,13 @@ impl Backend for Wayland {
 
     fn flush(&mut self) {
         let _ = self.conn.flush();
+    }
+
+    fn deadline(&self) -> Option<std::time::Instant> {
+        self.state
+            .refused
+            .filter(|_| self.state.ch.is_none())
+            .map(|t| t + REFUSED_RETRY)
     }
 
     fn snapshot(&self) -> serde_json::Value {
