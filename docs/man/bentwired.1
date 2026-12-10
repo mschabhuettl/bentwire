@@ -30,6 +30,11 @@ Do not register a tray icon.
 .B \-\-no\-audio
 Do not open an audio device.
 .TP
+.B \-\-probe
+Print what bentwired finds on this machine (Wayland globals and outputs, audio and
+speech backends, config and character paths) as one JSON object and exit, without
+showing a character or taking the bus name. Used by \fBbentwire doctor\fR.
+.TP
 .B \-\-test\-interface
 Export
 .B org.bentwire.Test1

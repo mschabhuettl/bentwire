@@ -240,6 +240,63 @@ fn run(rx: Receiver<Cmd>, mut open: Opener) {
     }
 }
 
+/// B-DOC-1: the backends the daemon would try, in order, each with whether its client
+/// library loads and its server socket accepts a connection (ALSA: whether a playback
+/// device node exists). Nothing is played and no stream is opened.
+pub fn probe() -> serde_json::Value {
+    let list = backends(
+        std::env::var("PULSE_SERVER").ok().as_deref(),
+        std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .as_deref(),
+    );
+    let socket = |p: &Path| {
+        std::os::unix::net::UnixStream::connect(p)
+            .map(|_| ())
+            .map_err(|e| format!("{}: {e}", p.display()))
+    };
+    let lib = |name: &CStr| Dl::open(name).map(|_| ());
+    list.iter()
+        .map(|b| {
+            let r = match b {
+                Backend::Pulse(server) => {
+                    lib(c"libpulse-simple.so.0").and_then(|_| match server.strip_prefix("unix:") {
+                        Some(p) => socket(Path::new(p)),
+                        None => Ok(()),
+                    })
+                }
+                Backend::PipeWire(p) => lib(c"libpipewire-0.3.so.0").and_then(|_| socket(p)),
+                Backend::Alsa => {
+                    let playback = std::fs::read_dir("/dev/snd")
+                        .map(|d| {
+                            d.flatten().any(|e| {
+                                let n = e.file_name();
+                                let n = n.to_string_lossy();
+                                n.starts_with("pcmC") && n.ends_with('p')
+                            })
+                        })
+                        .unwrap_or(false);
+                    if playback {
+                        Ok(())
+                    } else {
+                        Err("no playback device in /dev/snd".into())
+                    }
+                }
+            };
+            serde_json::json!({
+                "backend": b.name(),
+                "target": match b {
+                    Backend::Pulse(s) => s.clone(),
+                    Backend::PipeWire(p) => p.display().to_string(),
+                    Backend::Alsa => "default".into(),
+                },
+                "ok": r.is_ok(),
+                "error": r.err(),
+            })
+        })
+        .collect()
+}
+
 /// A way to the speakers, tried in the order of `backends`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Backend {

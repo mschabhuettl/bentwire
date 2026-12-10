@@ -341,6 +341,64 @@ impl Wayland {
     pub fn outputs(&self) -> Vec<OutputInfo> {
         self.state.outputs()
     }
+
+    /// B-DOC-1: what the compositor offers, for `bentwired --probe`. The globals come from a
+    /// plain registry listing, so they are reported also when `connect` fails; outputs only
+    /// when it succeeds. Output make, model and description are left out (they can carry a
+    /// serial number).
+    pub fn probe() -> serde_json::Value {
+        use serde_json::json;
+        let conn = match Connection::connect_to_env() {
+            Ok(c) => c,
+            Err(e) => return json!({"error": format!("Wayland: {e}")}),
+        };
+        let peer = peer_pid(conn.as_fd().as_raw_fd());
+        let globals = match registry_queue_init::<WlState>(&conn) {
+            Ok((g, _)) => g.contents().with_list(|l| {
+                let mut v: Vec<(String, u32)> =
+                    l.iter().map(|g| (g.interface.clone(), g.version)).collect();
+                v.sort();
+                v.dedup_by(|a, b| {
+                    a.0 == b.0 && {
+                        b.1 = b.1.max(a.1);
+                        true
+                    }
+                });
+                v
+            }),
+            Err(e) => return json!({"error": format!("Wayland registry: {e}")}),
+        };
+        let mut out = json!({
+            "compositor_pid": peer,
+            "globals": globals.iter().map(|(i, v)| json!({"interface": i, "version": v})).collect::<Vec<_>>(),
+        });
+        match Wayland::connect() {
+            Ok(w) => out["outputs"] = w.state.output_details(),
+            Err(e) => out["connect_error"] = json!(e),
+        }
+        out
+    }
+}
+
+/// The process id at the other end of a Unix socket (SO_PEERCRED).
+fn peer_pid(fd: RawFd) -> Option<i32> {
+    let mut cred = libc::ucred {
+        pid: 0,
+        uid: 0,
+        gid: 0,
+    };
+    let mut len = size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: getsockopt writes at most `len` bytes into `cred`.
+    let r = unsafe {
+        libc::getsockopt(
+            fd,
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            (&raw mut cred).cast(),
+            &mut len,
+        )
+    };
+    (r == 0 && cred.pid > 0).then_some(cred.pid)
 }
 
 impl Backend for Wayland {
@@ -497,6 +555,32 @@ impl WlState {
             .collect();
         preferred_first(&mut v, &names, &self.order, self.chosen);
         v
+    }
+
+    /// B-DOC-1: the outputs as `outputs()` orders and scales them (the first is where a
+    /// new character appears), with name, mode, integer scale and transform.
+    fn output_details(&self) -> serde_json::Value {
+        let infos: Vec<_> = self
+            .output_state
+            .outputs()
+            .filter_map(|o| self.output_state.info(&o))
+            .collect();
+        self.outputs()
+            .iter()
+            .filter_map(|o| {
+                let i = infos.iter().find(|i| i.id == o.id)?;
+                let mode = i.modes.iter().find(|m| m.current).map(|m| m.dimensions);
+                Some(serde_json::json!({
+                    "name": i.name,
+                    "x": o.rect.x, "y": o.rect.y, "w": o.rect.w, "h": o.rect.h,
+                    "mode": mode.map(|(w, h)| [w, h]),
+                    "refresh_mhz": i.modes.iter().find(|m| m.current).map(|m| m.refresh_rate),
+                    "integer_scale": i.scale_factor,
+                    "scale": o.scale,
+                    "transform": format!("{:?}", i.transform),
+                }))
+            })
+            .collect()
     }
 
     /// B-CFG-3 step 2: map a transparent 1x1 layer surface without an output and note the

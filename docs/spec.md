@@ -2419,6 +2419,7 @@ activation. If that also fails, it prints `bentwired is not running` and exits 1
 | `speech [on \| off]` | `Speech` (read; write with `on` or `off`) | without an argument: `on` or `off`; with one: nothing |
 | `smooth [on \| off]` | `Smooth` (read; write with `on` or `off`) | as `speech` |
 | `status` | properties | `character`, `visible`, `left`, `top`, `idle` as `key=value` lines |
+| `doctor [--json]` | local: `bentwired --probe`, then the bus without activation (B-DOC-1) | one check per line: `ok`, `warning` or `problem`, the check id, a summary, and for the last two a line `-> what to do`; with `--json` one JSON object |
 | `quit` | `Quit` | nothing |
 | `convert <source> <dest>` | local, no daemon | per character-format 10 |
 
@@ -2446,6 +2447,40 @@ Exit status:
   makes it rescan (B-CHAR-1) and apply B-CHAR-4.
 - Reason: the classics are Microsoft data and cannot be packaged; `curl` and `tar` are in
   every base system, so no HTTP or TLS library is needed.
+
+**B-DOC-1 `bentwire doctor`.** **bentwire decision.**
+- Says whether this machine can run bentwire well, for users and bug reports. The daemon's
+  view comes from `bentwired --probe`, which prints one JSON object and exits: its
+  version; the session variables; the compositor's process name (SO_PEERCRED on the
+  Wayland socket) and, for compositors whose version flag only prints, its version; the
+  Wayland globals with versions; whether `Wayland::connect` succeeds, and then the outputs
+  in the daemon's order (name, position, logical size, mode, integer and effective scale,
+  transform); the audio backends in the order the daemon tries them, each with whether
+  its client library loads and its socket accepts a connection (ALSA: a playback device
+  node); whether espeak-ng loads and initialises; config and state paths and the config's
+  parse error; the search roots with their character counts; whether a balloon theme is
+  found. The probe draws nothing visible except the 1x1 transparent surface of B-CFG-3
+  step 2, plays nothing, takes no bus name and writes no cache.
+- The CLI runs `bentwired` next to its own binary, else from `PATH`, else
+  `flatpak run --command=bentwired org.bentwire.Agent --probe`. It then asks the session
+  bus, without D-Bus activation: whether `org.bentwire.Agent` has an owner (and its
+  Agent1 and Character1 properties), whether it is activatable, whether a
+  StatusNotifierWatcher runs with a registered host, and whether the daemon's item is
+  registered (matched by process id, since ksni registers from its own connection).
+- Levels: `problem` when bentwired cannot run or shows nothing (no Wayland connection,
+  no layer-shell 4, a required global missing, no characters, an unreadable config, no
+  session bus, no bentwired); `warning` when it runs with less (no sound backend, no
+  espeak-ng, no viewporter, xdg-output or relative pointer, a fractional output without
+  viewporter, a version mismatch, no tray host, a daemon that is neither running nor
+  activatable, a configured character that is not installed); else `ok`. Globals
+  bentwired would like but does not use yet (fractional-scale, cursor-shape) are always
+  `ok` lines. Exit status 1 when there is a problem, else 0.
+- Privacy: the output names no home path, user or host: `$HOME` becomes `~`, and `$USER`
+  and the host name, as whole words, become `<user>` and `<host>`. Output make, model and
+  description are not read (they can carry a serial number).
+- Reason: the hardware test (docs/hardware-test.md) and bug reports need one short,
+  shareable answer to "what does bentwire see here"; the probe reuses the daemon's own
+  code so the answer cannot drift from what the daemon does.
 
 **B-CLI-2 `select` hints.** For `NoSuchCharacter` the CLI prints, after the error, up to
 three installed ids within edit distance 2 or that extend the id with `-`

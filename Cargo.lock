@@ -281,6 +281,7 @@ dependencies = [
  "bentwire-convert",
  "flate2",
  "serde",
+ "serde_json",
  "sha2",
  "tar",
  "zbus",

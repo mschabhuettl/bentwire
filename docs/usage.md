@@ -11,6 +11,7 @@ talk to the daemon from your own program, see the D-Bus reference,
 | `--characters DIR` | Prepend a character search root (repeatable) |
 | `--no-tray` | Do not register a tray icon |
 | `--no-audio` | Do not open an audio device |
+| `--probe` | Print what the daemon finds on this machine as JSON and exit (used by `bentwire doctor`) |
 | `--test-interface` | Export `org.bentwire.Test1` (`Pointer`, `Key`, `Snapshot`) on the Wayland backend |
 | `--headless` | Headless backend with a fake clock (tests) |
 | `--outputs WxH+X+Y[@S],...` | Virtual outputs in headless mode (default `1920x1080+0+0`) |
@@ -48,6 +49,7 @@ prints the usage.
 | `speech [on \| off]` | Speech output on or off (persisted); without an argument, print it | `on` or `off`, or nothing |
 | `smooth [on \| off]` | Smooth edges on or off (persisted); without an argument, print it | `on` or `off`, or nothing |
 | `status` | Properties | `character`, `visible`, `left`, `top`, `idle` as `key=value` lines |
+| `doctor [--json]` | Local (`bentwired --probe`) and the bus, no activation | One check per line: `ok`, `warning` or `problem`, with what to do; see [Checking a machine](#checking-a-machine) |
 | `quit` | Stop the daemon | nothing |
 | `convert <source> <dest> [--palette FILE] [--lang TAG] [--codepage LABEL]` | Convert a character file locally, no daemon | nothing |
 
@@ -74,6 +76,42 @@ prints the usage.
 Exit status: 0 success; 1 usage, D-Bus or method error (error name and message on
 stderr); 2 the request failed (for `ask`: nothing is printed, the reason goes to stderr);
 3 interrupted, or `ask` result `none`.
+
+## Checking a machine
+
+`bentwire doctor` says whether this machine can run bentwire well, and is the first thing
+to attach to a bug report:
+
+```console
+$ bentwire doctor
+bentwire doctor 0.12.0
+ok       version           bentwire 0.12.0, bentwired 0.12.0
+ok       session           wayland session, desktop KDE, compositor kwin_wayland (kwin 6.6.7)
+ok       layer-shell       zwlr_layer_shell_v1 version 5
+ok       viewporter        fractional scale: wp_viewporter version 1
+...
+ok       output            DP-1: 2560x1440 at 0,0, scale 1.25, logical 2048x1152, new characters appear here
+warning  speech            libespeak-ng.so.1: cannot open shared object file: No such file or directory
+                           -> Install espeak-ng (package espeak-ng) for speech output; everything else works without it.
+ok       characters        14 characters (14 builtin) in /usr/share/bentwire (14)
+ok       daemon            daemon not running; D-Bus starts it on the first command
+ok       tray              tray host answers
+result: warning (0 problem(s), 1 warning(s))
+```
+
+It covers the versions of CLI and daemon, session type and compositor, the Wayland
+globals bentwired needs (layer-shell 4, compositor, shm, seat, xdg-shell), uses
+(viewporter, xdg-output, relative pointer) or would like (fractional-scale, cursor-shape),
+every output with mode, position and scale, the audio backends in the order the daemon
+tries them, espeak-ng, the config and state files, the character search roots, the tray
+host and the running daemon. A `problem` means bentwired cannot run or shows nothing,
+a `warning` that it runs with less; both come with one sentence on what to do. The exit
+status is 1 when there is a problem. `--json` prints the same as one JSON object, with
+the daemon's raw probe under `probe`.
+
+The output contains no private data: the home directory is printed as `~`, and the user
+and host names are replaced by `<user>` and `<host>`. The daemon is not started; the
+probe runs `bentwired --probe`, which shows nothing and plays nothing.
 
 ## The builtin characters
 

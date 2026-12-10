@@ -19,6 +19,7 @@ macro_rules! outln {
 }
 
 mod addons;
+mod doctor;
 
 const BUS_NAME: &str = "org.bentwire.Agent";
 const AGENT_PATH: &str = "/org/bentwire/Agent";
@@ -48,6 +49,7 @@ usage: bentwire <command> [args]
   speech [on | off]
   smooth [on | off]
   status
+  doctor [--json]
   quit
   convert <source> <dest> [--palette OFFICE.ACS|MSO97.DLL] [--lang TAG] [--codepage LABEL]
 ";
@@ -593,6 +595,14 @@ fn run(args: &[String]) -> Result<(), Fail> {
             outln!("top={}", show("Top"));
             outln!("idle={}", show("IdleOn"));
             Ok(())
+        }
+        "doctor" => {
+            let o = Opts::parse(rest, &["--json"], &[])?;
+            o.npos(0, "no arguments")?;
+            match doctor::run(o.flag("--json")) {
+                0 => Ok(()),
+                code => Err(Fail::Exit(code, None)),
+            }
         }
         "quit" => {
             Opts::parse(rest, &[], &[])?.npos(0, "no arguments")?;

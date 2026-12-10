@@ -23,6 +23,7 @@ pub struct Args {
     pub dump_frames: Option<PathBuf>,
     pub no_tray: bool,
     pub no_audio: bool,
+    pub probe: bool,
 }
 
 pub const USAGE: &str = "\
@@ -37,6 +38,8 @@ usage: bentwired [options]
   --test-interface        export org.bentwire.Test1 on the Wayland backend
   --no-tray               do not register a tray icon
   --no-audio              do not open an audio device
+  --probe                 print what bentwired finds on this machine as JSON and exit
+                          (used by `bentwire doctor`)
 ";
 
 /// `1920x1080+0+0@2` (offsets may be negative: `+-1920+0` or `-1920+0`).
@@ -96,6 +99,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--test-interface" => a.test_interface = true,
             "--no-tray" => a.no_tray = true,
             "--no-audio" => a.no_audio = true,
+            "--probe" => a.probe = true,
             "--characters" => a.characters.push(val("--characters")?.into()),
             "--outputs" => {
                 for o in val("--outputs")?.split(',') {

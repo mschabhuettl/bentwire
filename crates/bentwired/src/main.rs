@@ -10,6 +10,7 @@ mod model;
 #[cfg(test)]
 mod oracle;
 mod present;
+mod probe;
 mod sheets;
 mod speech;
 mod tray;
@@ -53,6 +54,10 @@ fn main() -> ExitCode {
             return ExitCode::from(if e.is_empty() { 0 } else { 1 });
         }
     };
+    if args.probe {
+        println!("{}", probe::run(&args.characters));
+        return ExitCode::SUCCESS;
+    }
     match run(args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

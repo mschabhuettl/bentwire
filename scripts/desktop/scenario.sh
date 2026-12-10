@@ -138,6 +138,25 @@ if [ "$COMP" = sway ] && [ -x "$BIN/examples/vptr" ]; then
 fi
 dbus-monitor --session "type='signal',interface='org.bentwire.Character1'" >"$T/signals.log" 2>&1 &
 PIDS+=($!)
+echo "0. bentwire doctor before the daemon runs (B-DOC-1)"
+doctor_has() { # doctor_has <level> <id> <summary regex>
+    grep -Eq "^$1 +$2 +$3" "$T/doctor.txt"
+}
+"$BIN/bentwire" doctor >"$T/doctor.txt" 2>&1 || true
+"$BIN/bentwire" doctor --json >"$T/doctor.json" 2>/dev/null || true
+check "doctor: layer-shell ok" doctor_has ok layer-shell "zwlr_layer_shell_v1 version [4-9]"
+check "doctor: compositor named" doctor_has ok session ".*session.*compositor $( [ "$COMP" = kwin ] && echo kwin_wayland || echo sway)"
+check "doctor: an output with its scale" doctor_has ok output ".*scale"
+check "doctor: daemon not running yet" doctor_has '(ok|warning)' daemon "daemon not running"
+if [ "$TRAY" = 1 ]; then
+    check "doctor: tray host answers" doctor_has ok tray "tray host answers"
+fi
+check "doctor --json parses, checks match the text" python3 -I -c '
+import json, sys
+j = json.load(open(sys.argv[1]))
+n = sum(1 for l in open(sys.argv[2]) if l[:8].strip() in ("ok", "warning", "problem"))
+sys.exit(0 if j["checks"] and len(j["checks"]) == n and j["probe"]["wayland"]["globals"] else 1)' "$T/doctor.json" "$T/doctor.txt"
+check "doctor: no home path, user or host name" sh -c "! grep -qF -e '$HOME' -e '$(id -un)' -e '$(cat /proc/sys/kernel/hostname)' '$T/doctor.txt' '$T/doctor.json' && grep -q '~/' '$T/doctor.txt'"
 # pebble-big: pebble shown at 128 x 128 (a costly picture at buffer scale 2), for the KWin
 # drag on the fractional output.
 mkdir -p "$T/extra/characters"
@@ -212,6 +231,12 @@ balloon_on_screen() { # balloon_on_screen agent|office
     esac
 }
 status() { "$BIN/bentwire" status | sed -n "s/^$1=//p"; }
+
+"$BIN/bentwire" doctor >"$T/doctor2.txt" 2>&1 || true
+check "doctor: the running daemon and its character" grep -Eq '^ok +daemon +daemon [0-9.]+ running, character "pebble"' "$T/doctor2.txt"
+if [ "$TRAY" = 1 ]; then
+    check "doctor: bentwire's tray item registered" wait_for 5 sh -c "\"$BIN/bentwire\" doctor | grep -Eq \"^ok +tray +tray host answers, bentwire's item registered\""
+fi
 
 echo "1. startup and show"
 check "show --wait succeeds" timeout 60 "$BIN/bentwire" show --wait

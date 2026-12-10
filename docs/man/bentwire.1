@@ -118,6 +118,15 @@ Turn smooth edges on or off; without an argument, print it.
 \fBstatus\fR
 Print character, visible, left, top and idle as key=value lines.
 .TP
+\fBdoctor\fR [\fB\-\-json\fR]
+Check whether this machine can run bentwire well: versions, session and compositor,
+the Wayland globals bentwired uses or would like, outputs with size and scale, the tray
+host, sound and speech backends, config and character paths, and the running daemon.
+Each line is ok, warning or problem; warnings and problems say what to do. Home paths
+are printed as ~, user and host names are replaced, so the output can be attached to a
+bug report. Runs the probe mode of \fBbentwired\fR(1) and does not start the daemon.
+\fB\-\-json\fR prints one JSON object instead. Exits 1 when there is a problem.
+.TP
 \fBquit\fR
 Stop the daemon.
 .TP
