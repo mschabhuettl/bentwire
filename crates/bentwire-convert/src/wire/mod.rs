@@ -21,6 +21,7 @@ pub const WIRE: Design = Design {
     info,
     sounds,
     adapt: |_| {},
+    provenance: &own::OWN,
 };
 
 fn info(style: Style) -> Vec<Info> {

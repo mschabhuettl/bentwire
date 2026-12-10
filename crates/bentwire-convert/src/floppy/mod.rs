@@ -25,6 +25,7 @@ pub const FLOPPY: Design = Design {
     info,
     sounds,
     adapt,
+    provenance: &own::OWN,
 };
 
 fn info(style: Style) -> Vec<Info> {

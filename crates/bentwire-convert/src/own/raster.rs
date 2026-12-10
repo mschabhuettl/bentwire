@@ -54,6 +54,8 @@ pub enum Role {
     DiskDark,
     Disk,
     DiskLight,
+    /// Any other colour (designs outside this repository).
+    Rgb([u8; 3]),
 }
 
 pub fn rgb(r: Role) -> [u8; 3] {
@@ -103,6 +105,7 @@ pub fn rgb(r: Role) -> [u8; 3] {
         Role::DiskDark => [0x22, 0x46, 0x8c],
         Role::Disk => [0x3a, 0x6c, 0xc4],
         Role::DiskLight => [0x8c, 0xb6, 0xf0],
+        Role::Rgb(c) => c,
     }
 }
 

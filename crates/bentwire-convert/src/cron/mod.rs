@@ -24,6 +24,7 @@ pub const CRON: Design = Design {
     info,
     sounds,
     adapt,
+    provenance: &own::OWN,
 };
 
 fn info(style: Style) -> Vec<Info> {
