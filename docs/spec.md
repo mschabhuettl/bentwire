@@ -2082,8 +2082,9 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
     Both orders are [OBS] (office-assistant R-OB-8, R-OB-11, R-OB-36): strip index s is
     counted from the bottom of the bitmap.
   - Icon group 100 (32 x 32, deepest depth) becomes `tip`.
-  - Bullet 102 and the arrows 103/104 (5 frames of 17 x 9, R-OB-9) are extracted in the
-    bullet order but not referenced by `theme.toml`.
+  - Bullet 102 and the arrows 103/104 (5 frames of 17 x 9, R-OB-9) are not extracted:
+    bentwire draws neither tip bullets nor scroll arrows, and a theme holds only pictures
+    `theme.toml` names (#51).
 
   Reason: it reproduces the original frames per state without shipping them in this
   repository.

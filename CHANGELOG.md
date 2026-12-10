@@ -18,6 +18,8 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   branches back at random (`Explain` of some classics characters) kept it away for up to
   80 s. The balloon now appears at the latest one pass of the animation after it started
   (#52).
+- `bentwire-convert --theme` no longer writes `bullet-tip.png`, `arrow-up.png` and
+  `arrow-down.png`, which no `theme.toml` key names and bentwire never loaded (#51).
 - After Stop or Hide, the exit run of an animation whose way out is a rare random branch
   (f1 `IdleLooksAtUser`: 1 % per 500 ms) held the next request for about a minute. An exit
   run that revisits a frame now ends after 3 s at the latest (A-CORE-6, #53).

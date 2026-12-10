@@ -273,11 +273,9 @@ pub fn extract_theme(
         }
     }
     // R-OB-8: bullets, 5 frames of 15x15: mask, then 4 states (top to bottom).
+    // Bullet 102 and the arrows 103/104 (R-OB-9) are not written: no theme key names them
+    // (#51).
     png("bullet.png", bullet_frames(&strip(&res, 101)?)?)?;
-    png("bullet-tip.png", bullet_frames(&strip(&res, 102)?)?)?;
-    // R-OB-9: arrows, 5 frames of 17x9 in the bullet layout and order.
-    png("arrow-up.png", bullet_frames(&strip(&res, 103)?)?)?;
-    png("arrow-down.png", bullet_frames(&strip(&res, 104)?)?)?;
     // R-OB-5: tip icon, group 100.
     png("tip.png", icon(&res, 100)?)?;
     let toml = theme_toml(name, source, generator);
