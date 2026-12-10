@@ -1120,7 +1120,11 @@ display, and the public docs describe clicking a label only for button labels.
 **B-ASK-4 Phases.**
 1. If the character is hidden, the request fails with `Hidden` and the balloon does not
    appear (consistent with R-SPEAK-2).
-2. Play `animation`, if it resolves.
+2. Play `animation`, if it resolves. The phase ends when it completes, or at the latest
+   one pass after it started (the sum of its frame times; the exit run of the previous
+   animation does not count); the animation then goes on as if no request owned it.
+   Reason: an animation that branches back at random (mnature `Explain`: 80 % per 7.4 s
+   pass) kept the balloon away for up to 80 s (#52).
 3. Lay out the balloon (B-OB-1..4). If even its minimum size does not fit the output,
    the request fails with `org.bentwire.Error.BalloonTooBig` (Office TooBig).
 4. Show the balloon. The ask now stays "in progress" outside the queue, and **the queue
@@ -2022,11 +2026,13 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   `exit` index continues normal sequencing. When an exit run would show a frame it already
   showed, it ends only if END is unreachable from the current frame in the exit-mode graph
   (static reachability over exit targets, branches with p > 0, and the `cur + 1`
-  fallthrough when a frame's probabilities sum to less than 100); otherwise it goes on,
-  since random revisits on a path to END terminate with probability 1, as in the
-  original. Reason: a loop without a way to END (allowed by the format, and present in
-  real characters) would otherwise block the queue forever after Stop or user Hide (R-Q-6,
-  B-UI-4); the T-2 traces show that cutting at the first revisit shortens real exits.
+  fallthrough when a frame's probabilities sum to less than 100), or once the exit run has
+  lasted 3000 ms; otherwise it goes on, since random revisits on a path to END terminate
+  with probability 1, as in the original. Reason: a loop without a way to END (allowed by
+  the format, and present in real characters) would otherwise block the queue forever
+  after Stop or user Hide (R-Q-6, B-UI-4), and a loop whose way to END is rare held it for
+  about a minute (f1 `IdleLooksAtUser`: 1 % per 500 ms, #53); the T-2 traces show that
+  cutting at the first revisit shortens real exits.
 - **A-CHAR-2 Loader strictness.** `Character::load` rejects a manifest with type, range or
   cross-reference errors (the validator's rules); unknown non-`x-` keys and tolerated ZIP
   deviations (media entry not stored, manifest not first) are warnings; a sheet, sound or
@@ -2453,22 +2459,24 @@ Exit status:
 
 `--wait` blocks until `RequestComplete` for the printed id.
 
-**B-CLI-1 `characters install classics`.** **bentwire decision.**
-- Downloads `sha256sums.txt` and the `bentwire-classics-<version>.tar.gz` it names from
-  the latest release of the bentwire-classics repository with `curl`
-  (`BENTWIRE_CLASSICS_URL` replaces the base URL
-  `https://github.com/mschabhuettl/bentwire-classics/releases/latest/download`), and
+**B-CLI-1 `characters install classics|mascots`.** **bentwire decision.**
+- For pack `<pack>` (classics or mascots), downloads `sha256sums.txt` and the
+  `bentwire-<pack>-<version>.tar.gz` it names from the latest release of the
+  bentwire-`<pack>` repository with `curl` (`BENTWIRE_CLASSICS_URL` or
+  `BENTWIRE_MASCOTS_URL` replaces the base URL
+  `https://github.com/mschabhuettl/bentwire-<pack>/releases/latest/download`), and
   checks the SHA-256. curl runs quiet (`-sS`: no progress meter, errors shown); the CLI
   prints one line of its own on stderr, `bentwire: downloading <archive name>`.
-- Unpacks the archive (top-level `classics/` only) with `tar` into a temporary directory
-  in `$XDG_DATA_HOME/bentwire/characters/`, then renames `classics/` into place,
+- Unpacks the archive (top-level `<pack>/` only) with `tar` into a temporary directory
+  in `$XDG_DATA_HOME/bentwire/characters/`, then renames `<pack>/` into place,
   replacing an older copy as a whole. A git checkout or a symbolic link at
-  `characters/classics` is left alone with a message. Any failure leaves the installed
+  `characters/<pack>` is left alone with a message. Any failure leaves the installed
   copy unchanged and exits 1.
 - If the daemon runs (it is not started for this), the CLI lists its characters, which
   makes it rescan (B-CHAR-1) and apply B-CHAR-4.
-- Reason: the classics are Microsoft data and cannot be packaged; `curl` and `tar` are in
-  every base system, so no HTTP or TLS library is needed.
+- Reason: the classics are Microsoft data and cannot be packaged, and every mascot has its
+  own licence; `curl` and `tar` are in every base system, so no HTTP or TLS library is
+  needed.
 
 **B-DOC-1 `bentwire doctor`.** **bentwire decision.**
 - Says whether this machine can run bentwire well, for users and bug reports. The daemon's

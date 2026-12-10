@@ -14,6 +14,13 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   nothing removed it and the 512 MiB limit did not count it; the same sheet could also be
   written twice at once. The daemon now removes such temp files at start and at a normal
   exit (after a kill at the next start), and one entry is written once (#50).
+- `bentwire ask` showed its balloon only when its animation ended; an animation that
+  branches back at random (`Explain` of some classics characters) kept it away for up to
+  80 s. The balloon now appears at the latest one pass of the animation after it started
+  (#52).
+- After Stop or Hide, the exit run of an animation whose way out is a rare random branch
+  (f1 `IdleLooksAtUser`: 1 % per 500 ms) held the next request for about a minute. An exit
+  run that revisits a frame now ends after 3 s at the latest (A-CORE-6, #53).
 
 ## [0.12.0] - 2026-12-10
 
