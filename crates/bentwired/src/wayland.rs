@@ -146,6 +146,11 @@ struct WlState {
     order_pending: Vec<String>,
     chosen: Option<u32>,
     probe: Option<Probe>,
+    /// When the compositor last closed a character surface it never configured (river 0.5
+    /// without a layer-shell window manager does that at once); B-WL-2 waits before the
+    /// next try instead of recreating it in a loop.
+    refused: Option<std::time::Instant>,
+    refused_logged: bool,
 }
 
 /// A 1x1 transparent layer surface without an output, mapped once at start to learn which
@@ -322,6 +327,8 @@ impl Wayland {
             order_pending: Vec::new(),
             chosen: None,
             probe: None,
+            refused: None,
+            refused_logged: false,
         };
         let order: Option<KdeOutputOrderV1> = globals.bind(&qh, 1..=1, OrderData).ok();
         let mut queue = queue;
@@ -673,6 +680,9 @@ impl WlState {
             self.destroy_character();
         }
         if self.ch.is_none() {
+            if self.refused.is_some_and(|t| t.elapsed() < REFUSED_RETRY) {
+                return;
+            }
             let surface = self.compositor.create_surface(&self.qh);
             let out = self.wl_output(want.output);
             let layer = self.layer_shell.create_layer_surface(
@@ -1122,7 +1132,19 @@ impl OutputHandler for WlState {
 impl LayerShellHandler for WlState {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
         // The compositor dropped the surface (e.g. its output went away); recreate it.
-        if self.ch.as_ref().is_some_and(|c| &c.layer == layer) {
+        if let Some(c) = self.ch.as_ref().filter(|c| &c.layer == layer) {
+            if c.configured {
+                self.refused = None;
+            } else {
+                if !self.refused_logged {
+                    log::warn!(
+                        "the compositor closes the character's layer surface before configuring it (river without a window manager that supports layer shell?); retrying every {} s",
+                        REFUSED_RETRY.as_secs()
+                    );
+                    self.refused_logged = true;
+                }
+                self.refused = Some(std::time::Instant::now());
+            }
             self.destroy_character();
             self.apply();
         }
@@ -1460,6 +1482,10 @@ struct GrabPos {
     /// Last reported global position (a release reuses it).
     pos: (f64, f64),
 }
+
+/// B-WL-2: how long to wait before recreating a character surface the compositor closed
+/// without configuring it.
+const REFUSED_RETRY: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Sub-pixel tolerance of the grab position checks (wl_fixed rounding, fractional deltas).
 const GRAB_TOL: f64 = 0.125;

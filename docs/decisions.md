@@ -58,3 +58,5 @@ writing the spec itself are marked **bentwire decision** in its sections 3.1 to 
 | A-DESK-6 | Daemon flags, config error handling, signals, tray mnemonics |
 | A-DESK-7 | Audio output: PulseAudio protocol, then PipeWire, then ALSA; client libraries loaded at run time |
 | A-ACT-1 | ACT parser strictness and the runtime leniencies it keeps |
+| B-DOC-1 | `bentwire doctor` and `bentwired --probe`: levels, privacy, no activation |
+| B-WL-2 | A character surface closed before its first configure is retried after 5 s |

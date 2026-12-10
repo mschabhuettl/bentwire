@@ -1418,6 +1418,12 @@ tests can assert them (section 6).
 - It is not in the taskbar and has no decorations.
 - Requires `zwlr_layer_shell_v1` version 4 or later (`on_demand`, B-WL-8). If layer-shell
   is missing, `bentwired` exits with a clear message.
+- A character surface the compositor closes before it was ever configured is recreated
+  after 5 s, not at once, with one warning in the log (**bentwire decision**: river 0.5
+  closes every layer surface while its window manager does not bind
+  `river_layer_shell_v1`, and recreating it at once looped tens of thousands of times a
+  minute). A surface closed after it was configured (its output went away) is recreated
+  at once.
 
 **B-WL-3 Z-order.** Layer `top` sits above normal windows. Reason: agentsvr drops topmost
 while a full-screen application runs (R-WIN-1 [INF]); compositors usually draw full-screen
