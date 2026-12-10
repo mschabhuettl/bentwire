@@ -50,9 +50,12 @@ jobs:
           cp -r characters/builtin "dist/$name/characters/"
           cp -r packaging "dist/$name/"
           cp -a clients "dist/$name/"
+          cp scripts/hardware-test.sh "dist/$name/"
           cp assets/fonts/LICENSE-LGPL-2.1.txt assets/fonts/README.md "dist/$name/fonts/"
           cp -r docs/man "dist/$name/"
-          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          # Reproducible: fixed order, mtimes and owners, no gzip timestamp.
+          tar -C dist --sort=name --format=gnu --mtime="@$(git log -1 --format=%ct)" \
+            --owner=0 --group=0 --numeric-owner --mode=go-w -cf - "$name" | gzip -9n >"dist/$name.tar.gz"
       - name: .deb and .rpm
         run: |
           scripts/nfpm-install.sh "$RUNNER_TEMP/bin"

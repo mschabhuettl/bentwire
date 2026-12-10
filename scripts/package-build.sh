@@ -25,6 +25,7 @@ install -d "$STAGE/usr/share/bentwire/clients"
 cp -a --no-preserve=ownership clients/{shell,claude-code,git,systemd} \
     "$STAGE/usr/share/bentwire/clients/"
 rm "$STAGE"/usr/share/bentwire/clients/*/test.sh
+install -Dm755 scripts/hardware-test.sh -t "$STAGE/usr/share/bentwire/"
 sed 's|%h/.local/share/bentwire/systemd/|/usr/share/bentwire/clients/systemd/|' \
     clients/systemd/bentwire-failure@.service >"$STAGE/usr/lib/systemd/user/bentwire-failure@.service"
 chmod 644 "$STAGE/usr/lib/systemd/user/bentwire-failure@.service"

@@ -253,8 +253,10 @@ pub fn checks(
             };
             let scale = o["scale"].as_f64().unwrap_or(1.0);
             let frac = scale.fract() != 0.0;
+            // The scale is derived from the logical size (1280 / 853 = 1.5006): two decimals.
+            let shown = (scale * 100.0).round() / 100.0;
             let mut sum = format!(
-                "{name}: {mode} at {},{}, scale {scale}, logical {}x{}{}",
+                "{name}: {mode} at {},{}, scale {shown}, logical {}x{}{}",
                 o["x"],
                 o["y"],
                 o["w"],

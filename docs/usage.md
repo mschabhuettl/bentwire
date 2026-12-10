@@ -113,6 +113,10 @@ The output contains no private data: the home directory is printed as `~`, and t
 and host names are replaced by `<user>` and `<host>`. The daemon is not started; the
 probe runs `bentwired --probe`, which shows nothing and plays nothing.
 
+To check what only a person in front of the screen can see (dragging, the tray, HiDPI,
+fullscreen, sound), run the guided hardware test, `scripts/hardware-test.sh`
+(`/usr/share/bentwire/hardware-test.sh` from a package): docs/hardware-test.md.
+
 ## The builtin characters
 
 `characters/builtin` holds bentwire's own characters (CC0), each in two renderings of the
