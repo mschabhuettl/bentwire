@@ -23,34 +23,36 @@ const LIMIT: u64 = 512 << 20;
 
 static WARNED: AtomicBool = AtomicBool::new(false);
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
-/// Entries being written by this process: a sheet decoded again before its entry is
-/// written is not written twice.
-static PENDING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+/// Entries being written by this process, with the size of their copy of the sheet: a
+/// sheet decoded again before its entry is written is not written twice.
+static PENDING: Mutex<Vec<(PathBuf, u64)>> = Mutex::new(Vec::new());
 
-/// At most this many writes at a time: each holds a copy of its decoded sheet (up to 126 MB
-/// in the classics pack), and a fast walk through cold characters started one per sheet
-/// (714 MB). A sheet not written now is written when it is decoded again.
-const MAX_WRITES: usize = 2;
+/// The copies held for writing stay below this many bytes (one write is always allowed): a
+/// fast walk through cold characters started one write per sheet, each with a copy (up to
+/// 126 MB a sheet in the classics pack; 714 MB in all). A sheet not written now is written
+/// when it is decoded again.
+const WRITE_BUDGET: u64 = 256 << 20;
 
-/// Claim the write of the entry `path`: false while another write of it is in progress or
-/// [`MAX_WRITES`] writes are.
-fn claim(path: &Path) -> bool {
-    // Unit tests run in parallel and each waits for its own entry: no limit there (the
-    // limit itself is tested on claim_in).
-    let max = if cfg!(test) { usize::MAX } else { MAX_WRITES };
-    claim_in(&mut PENDING.lock().unwrap(), path, max)
+/// Claim the write of the entry `path` holding `bytes`: false while another write of it is
+/// in progress or the copies would exceed [`WRITE_BUDGET`].
+fn claim(path: &Path, bytes: u64) -> bool {
+    // Unit tests run in parallel and each waits for its own entry: no budget there (the
+    // budget itself is tested on claim_in).
+    let budget = if cfg!(test) { u64::MAX } else { WRITE_BUDGET };
+    claim_in(&mut PENDING.lock().unwrap(), path, bytes, budget)
 }
 
-fn claim_in(p: &mut Vec<PathBuf>, path: &Path, max: usize) -> bool {
-    if p.len() >= max || p.iter().any(|q| q == path) {
+fn claim_in(p: &mut Vec<(PathBuf, u64)>, path: &Path, bytes: u64, budget: u64) -> bool {
+    let held: u64 = p.iter().map(|e| e.1).sum();
+    if p.iter().any(|e| e.0 == path) || (!p.is_empty() && held.saturating_add(bytes) > budget) {
         return false;
     }
-    p.push(path.to_path_buf());
+    p.push((path.to_path_buf(), bytes));
     true
 }
 
 fn release(path: &Path) {
-    PENDING.lock().unwrap().retain(|q| q != path);
+    PENDING.lock().unwrap().retain(|e| e.0 != path);
 }
 
 #[derive(Clone)]
@@ -88,7 +90,7 @@ impl SheetCache {
             Err(_) => {}
         }
         let img = image::decode_png(png)?;
-        if claim(&path) {
+        if claim(&path, img.width as u64 * img.height as u64 * 4) {
             let (cache, copy) = (self.clone(), img.clone());
             std::thread::spawn(move || {
                 cache.store(&key, &copy);
@@ -337,7 +339,7 @@ mod tests {
         let path = c.entry(&k);
         for _ in 0..500 {
             if let Ok(img) = read(&path, &k)
-                && !PENDING.lock().unwrap().contains(&path)
+                && !PENDING.lock().unwrap().iter().any(|e| e.0 == path)
             {
                 return img;
             }
@@ -517,27 +519,33 @@ mod tests {
         assert_eq!(left(), want);
     }
 
-    /// A fast walk through cold characters keeps at most two decoded copies for writing.
+    /// A fast walk through cold characters keeps the copies held for writing within the
+    /// budget; one write is always allowed, however large.
     #[test]
-    fn b_char_7_at_most_two_writes_at_a_time() {
+    fn b_char_7_write_budget() {
         let mut p = Vec::new();
-        let mut claim = |s: &str| claim_in(&mut p, Path::new(s), MAX_WRITES);
-        assert!(claim("a"));
-        assert!(!claim("a"));
-        assert!(claim("b"));
-        assert!(!claim("c"));
-        p.retain(|q| q != Path::new("a"));
-        assert!(claim_in(&mut p, Path::new("c"), MAX_WRITES));
+        let mut claim = |s: &str, mb: u64| claim_in(&mut p, Path::new(s), mb << 20, WRITE_BUDGET);
+        assert!(claim("huge", 300));
+        assert!(!claim("small", 1));
+        let mut p = Vec::new();
+        let mut claim = |s: &str, mb: u64| claim_in(&mut p, Path::new(s), mb << 20, WRITE_BUDGET);
+        assert!(claim("a", 126));
+        assert!(!claim("a", 126));
+        assert!(claim("b", 126));
+        assert!(!claim("c", 126));
+        assert!(claim("d", 4));
+        p.retain(|e| e.0 != Path::new("a"));
+        assert!(claim_in(&mut p, Path::new("c"), 126 << 20, WRITE_BUDGET));
     }
 
     /// #50: an entry is written by one write at a time.
     #[test]
     fn b_char_7_one_write_per_entry() {
         let p = crate::config::tests::tempdir().join("e.sheet");
-        assert!(claim(&p));
-        assert!(!claim(&p));
+        assert!(claim(&p, 1));
+        assert!(!claim(&p, 1));
         release(&p);
-        assert!(claim(&p));
+        assert!(claim(&p, 1));
         release(&p);
     }
 }

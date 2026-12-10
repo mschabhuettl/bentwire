@@ -16,7 +16,7 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   exit (after a kill at the next start), and one entry is written once (#50).
 - A fast walk through characters that were not cached yet (for example the classics
   gallery) started one background write per sheet, each with a copy of the decoded sheet:
-  the daemon reached 714 MB. At most two writes now run at once.
+  the daemon reached 714 MB. The copies held for writing now stay within 256 MiB.
 - `bentwire ask` showed its balloon only when its animation ended; an animation that
   branches back at random (`Explain` of some classics characters) kept it away for up to
   80 s. The balloon now appears at the latest one pass of the animation after it started
