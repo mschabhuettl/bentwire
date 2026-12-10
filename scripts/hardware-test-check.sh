@@ -46,10 +46,14 @@ printf '[D-BUS Service]\nName=org.bentwire.Agent\nExec=%s/bentwired\n' "$BIN" \
 busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME HOME
 
+# The calls the hooks make, to check that they reached the daemon.
+dbus-monitor --session "type='method_call',destination='org.bentwire.Agent'" >"$T/calls.log" 2>/dev/null &
+MON=$!
 # Every question and pause gets one line: y for all of them; the steps that wait for a
 # click, drag or tray action time out after 2 s (nobody clicks here).
-printf 'y\n%.0s' {1..100} | PATH=$BIN:$PATH BENTWIRE_BIN=$BIN BENTWIRE_HWTEST_WAIT=2 BENTWIRE_HWTEST_DAEMON_ARGS=--no-tray \
+printf 'y\n%.0s' {1..100} | BENTWIRE_BIN=$BIN BENTWIRE_HWTEST_WAIT=2 BENTWIRE_HWTEST_DAEMON_ARGS=--no-tray \
     timeout 600 "$REPO/scripts/hardware-test.sh" --out "$T/report.txt" >"$T/run.log" 2>&1
+kill "$MON" 2>/dev/null || true
 R=$T/report.txt
 fails=0
 check() { # check <what> <command...>
@@ -65,6 +69,9 @@ check "menu: the scale did not change" grep -Eq '^drag-3 +did NOT .*scale did no
 check "one output: the screen steps skipped" grep -Eq '^screens-3 +skipped .*one screen' "$R"
 check "hooks found the clients" grep -Eq '^hooks +saw it' "$R"
 check "D-Bus activation started the daemon" grep -Eq '^autostart +saw it' "$R"
+check "shell hook reached the daemon" grep -q 'It looks like your build failed' "$T/calls.log"
+check "git hook reached the daemon" grep -q 'Committed: hardware test commit' "$T/calls.log"
+check "Claude Code hook reached the daemon" grep -q 'Claude needs your permission to use Bash' "$T/calls.log"
 check "doctor output" grep -Eq '^ok +layer-shell' "$R"
 check "doctor after the scale change" grep -q '^== bentwire doctor after the scale change' "$R"
 check "output with scale 1.5" grep -Eq 'output .*1\.5' "$R"

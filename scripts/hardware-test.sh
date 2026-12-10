@@ -33,6 +33,8 @@ else
     BW=$(command -v bentwire) BWD=$(command -v bentwired)
 fi
 [ -x "${BW:-}" ] && [ -x "${BWD:-}" ] || { echo "bentwire and bentwired must be installed (on PATH)"; exit 1; }
+BW=$(realpath "$BW") BWD=$(realpath "$BWD")
+export BENTWIRE_CLI=$BW # the hooks call this one, also after a cd
 W=$(mktemp -d)
 trap 'rm -rf "${W:?}"' EXIT
 
@@ -240,8 +242,9 @@ fi
 # --- hooks -----------------------------------------------------------------------------
 if step hooks "shell, git and Claude Code hooks"; then
     CL=
-    for d in "${BENTWIRE_CLIENTS:-}" /usr/share/bentwire/clients /usr/local/share/bentwire/clients \
-        "$(dirname "$BW")/../share/bentwire/clients" "$(cd "$(dirname "$0")/.." && pwd)/clients"; do
+    here=$(cd "$(dirname "$0")" && pwd)
+    for d in "${BENTWIRE_CLIENTS:-}" "$here/clients" "$here/../clients" /usr/share/bentwire/clients \
+        /usr/local/share/bentwire/clients "$(dirname "$BW")/../share/bentwire/clients"; do
         [ -n "$d" ] && [ -f "$d/shell/bentwire.sh" ] && CL=$d && break
     done
     if [ -z "$CL" ]; then

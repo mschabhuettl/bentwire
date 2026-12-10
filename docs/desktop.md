@@ -110,7 +110,7 @@ stays above it. Why a check did not run or failed:
 - cosmic 1.12.0, pointer drag: not run, no virtual pointer or fake input protocol
 - cosmic 1.12.0, two outputs: not run, one output only (nested in one window)
 - cosmic 1.12.0, move across: not run, one output only
-- river 0.5.2, show: not run, river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retried 4 times in about 10 s (B-WL-2)
+- river 0.5.2, show: not run, river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retries every 5 s (3 in 16 s, B-WL-2)
 - hyprland 0.57.2, start: not run, the compositor did not start: what():  CBackend::create() failed!
 <!-- matrix:end -->
 

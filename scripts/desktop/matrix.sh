@@ -248,8 +248,16 @@ if timeout 60 "$BIN/bentwire" show --wait >/dev/null && wait_for 5 snap "$mapped
     result show ok
 elif grep -q 'did not bind river_layer_shell_v1' "$T/compositor.log"; then
     # river 0.5 hands layer surfaces to its window manager; without one it closes them.
-    sleep 6
-    result show "NOT RUN" "river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retried $(grep -c 'did not bind river_layer_shell_v1' "$T/compositor.log") times in about 10 s (B-WL-2)"
+    # bentwired retries every 5 s, also when nothing changes on screen (no idle, B-WL-2).
+    busctl --user set-property org.bentwire.Agent /org/bentwire/Character org.bentwire.Character1 IdleOn b false
+    n0=$(grep -c 'did not bind river_layer_shell_v1' "$T/compositor.log")
+    sleep 16
+    n1=$(grep -c 'did not bind river_layer_shell_v1' "$T/compositor.log")
+    if [ $((n1 - n0)) -ge 2 ] && [ $((n1 - n0)) -le 4 ]; then
+        result show "NOT RUN" "river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retries every 5 s ($((n1 - n0)) in 16 s, B-WL-2)"
+    else
+        result show FAIL "river refuses the surface; bentwired retried $((n1 - n0)) times in 16 s, expected 2 to 4 (B-WL-2)"
+    fi
     exit 0
 else
     result show FAIL "not mapped: $(snapval 's["backend"]["character"]' 2>&1 | head -c 200)"
