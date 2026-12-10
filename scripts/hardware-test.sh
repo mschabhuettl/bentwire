@@ -259,6 +259,10 @@ if step hooks "shell, git and Claude Code hooks"; then
         record hooks-2 "git post-commit hook" "$(ask "Did the character say 'Committed: hardware test commit'?")"
         if [ -x "$CL/claude-code/bentwire-hook.sh" ]; then
             echo '{"hook_event_name":"Notification","notification_type":"permission_prompt","message":"Claude needs your permission to use Bash"}' | "$CL/claude-code/bentwire-hook.sh" attention >/dev/null 2>&1 || true
+            # The hook sends detached and holds this lock while it does: wait for it, so that
+            # the next step's quit cannot cut the speech off.
+            sleep 1
+            flock -w 15 "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/bentwire-claude-hook-$(id -u).run" true 2>/dev/null || true
             record hooks-3 "Claude Code Notification hook" "$(ask "Did the character say 'Claude needs your permission to use Bash'?")"
         fi
     fi
