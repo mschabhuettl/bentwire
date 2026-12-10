@@ -41,8 +41,8 @@ impl App {
             .pool
             .create_buffer(w as i32, h as i32, w as i32 * 4, wl_shm::Format::Argb8888)
             .expect("buffer");
-        for px in canvas.chunks_exact_mut(4) {
-            px.copy_from_slice(&self.colour.to_le_bytes());
+        for px in canvas.as_chunks_mut::<4>().0 {
+            *px = self.colour.to_le_bytes();
         }
         let Some(window) = &self.window else { return };
         let s = window.wl_surface();
