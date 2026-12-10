@@ -5,6 +5,9 @@ use crate::model::{Branch, CharacterModel, Exit, Family, Frame, Transition};
 
 /// Frames consumed per timer callback before a 0 ms cycle yields.
 const MAX_STEPS: u32 = 1000;
+/// A-CORE-6: an exit run that revisits a frame ends once it has run this long, even when END
+/// is reachable (a random loop with a rare way out held the queue for about a minute, #53).
+pub const EXIT_RUN_LIMIT: Ms = 3000;
 
 /// Logical picture of the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -226,6 +229,10 @@ pub struct Player {
     waiting_sound: bool,
     /// Frames shown by the current exit-mode run (A-CORE-6).
     exit_seen: Vec<usize>,
+    /// When the current exit-mode run started.
+    exit_since: Ms,
+    /// When the current target animation started.
+    target_since: Ms,
 }
 
 impl Default for Player {
@@ -246,6 +253,8 @@ impl Player {
             sound_is_target: false,
             waiting_sound: false,
             exit_seen: Vec::new(),
+            exit_since: 0,
+            target_since: 0,
         }
     }
 
@@ -299,6 +308,13 @@ impl Player {
             Some(None) => true,
             None => false,
         }
+    }
+
+    /// When the running target animation started (not during a lead-in).
+    pub fn target_since(&self) -> Option<Ms> {
+        self.run
+            .filter(|r| r.role == Role::Target)
+            .map(|_| self.target_since)
     }
 
     /// R-ANIM-7 / B-ANIM-1: stop cuts. Kills the timer and the sound, keeps the picture;
@@ -371,6 +387,7 @@ impl Player {
             // B-SW-A case 1: exit mode, first step at once.
             self.pending = Some(Pending::Target(x));
             self.exit_seen = vec![p.frame];
+            self.exit_since = now;
             match agent_next(&a.frames, p.frame, true, env.draws)
                 .filter(|t| *t != p.frame || exit_end_reachable(&a.frames, p.frame))
             {
@@ -460,6 +477,7 @@ impl Player {
     fn start(&mut self, now: Ms, env: &mut Env, anim: usize, role: Role) -> bool {
         if role == Role::Target {
             self.sound_is_target = false;
+            self.target_since = now;
         }
         let frames = &env.model.animations[anim].frames;
         match env.model.family {
@@ -573,11 +591,12 @@ impl Player {
         if r.exiting
             && let Some(t) = next
         {
-            // A-CORE-6: an exit run that revisits a frame ends only when END is
-            // unreachable (a loop without exits must not block the queue forever;
-            // random revisits on a path to END terminate as in the original).
+            // A-CORE-6: an exit run that revisits a frame ends when END is unreachable
+            // (a loop without exits must not block the queue forever) or when it has run
+            // EXIT_RUN_LIMIT; otherwise random revisits on a path to END go on as in the
+            // original.
             if self.exit_seen.contains(&t) {
-                if !exit_end_reachable(frames, r.frame) {
+                if !exit_end_reachable(frames, r.frame) || now >= self.exit_since + EXIT_RUN_LIMIT {
                     next = None;
                 }
             } else {
@@ -1167,6 +1186,38 @@ pub(crate) mod tests {
         let mut g = fr(100);
         g.branches = vec![Branch::Prob { target: 0, p: 100 }];
         assert!(!exit_end_reachable(&[g], 0));
+    }
+
+    /// #53: f1 IdleLooksAtUser's shape: every exit leads to a frame that loops on itself with
+    /// 85 % and reaches END with 1 %. The draws always loop; the next animation still starts
+    /// once the exit run has lasted EXIT_RUN_LIMIT.
+    #[test]
+    fn a_core_6_random_exit_loop_ends_after_the_limit() {
+        let mut f0 = fr(100);
+        f0.exit = Exit::To(1);
+        let mut f1 = fr(500);
+        f1.branches = vec![
+            Branch::Prob { target: 1, p: 85 },
+            Branch::Prob { target: 0, p: 14 },
+        ];
+        let m = agent(vec![anim("L", vec![f0, f1]), anim("X", vec![fr(100)])]);
+        assert!(exit_end_reachable(&m.animations[0].frames, 1));
+        let mut h = H::new(m, vec![0; 1000]);
+        h.play(0, "L");
+        h.run(50);
+        h.stop(50);
+        h.play(50, "X");
+        let (_, v) = h.run(100_000);
+        let x = v
+            .iter()
+            .find(|x| x.1 == Pic::Frame(1, 0))
+            .expect("X starts");
+        assert!(
+            x.0 >= 50 + EXIT_RUN_LIMIT,
+            "the loop ran until the limit: {}",
+            x.0
+        );
+        assert!(x.0 <= 50 + EXIT_RUN_LIMIT + 500, "X started at {}", x.0);
     }
 
     #[test]

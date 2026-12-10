@@ -43,6 +43,9 @@ enum Outcome {
     /// which has no such rule, goes on: to END or CUT within the trace cap (`false`), or
     /// until the cap, an endless exit loop (`true`).
     Core6(bool),
+    /// The core's exit run stopped at a revisited frame after it had run
+    /// `EXIT_RUN_LIMIT` (A-CORE-6, #53), where interpreter B goes on to END.
+    Core6Limit,
     /// Agent frames with `ms = 0` cannot be observed on the player (it shows them and
     /// moves on in the same timer callback); exit-mode traces of such animations are
     /// not comparable step by step.
@@ -172,12 +175,14 @@ fn compare_agent(
     p.play(now, env!(), a, true);
     record(&p, &mut got, &mut shown);
     let mut exited = false;
+    let mut exit_now = 0;
     loop {
         if let Some(e) = exit_at
             && !exited
             && shown >= e
         {
             exited = true;
+            exit_now = now;
             p.play(now, env!(), probe, false);
             record(&p, &mut got, &mut shown);
             continue;
@@ -207,7 +212,12 @@ fn compare_agent(
             Outcome::Mismatch(format!("draws: interpreter B {bn}, core {}", draws.n))
         }
     } else if exited && got.len() < want.len() && want[..got.len()] == got[..] {
-        Outcome::Core6(false)
+        // `now` is when the probe started, the end of the core's exit run.
+        if now - exit_now >= bentwire_core::player::EXIT_RUN_LIMIT {
+            Outcome::Core6Limit
+        } else {
+            Outcome::Core6(false)
+        }
     } else {
         Outcome::Mismatch(first_diff(&want, &got))
     }
@@ -297,7 +307,7 @@ fn t_2_core_player_matches_interpreter_b() {
     assert!(!entries.is_empty(), "no characters found");
     let (mut chars, mut anims, mut traces, mut equal, mut skipped) = (0, 0, 0, 0, 0);
     // A-CORE-6 cases: interpreter B ends within the cap / loops until the cap.
-    let (mut core6_end, mut core6_loop) = (Vec::new(), Vec::new());
+    let (mut core6_end, mut core6_loop, mut core6_limit) = (Vec::new(), Vec::new(), Vec::new());
     let mut failures = Vec::new();
     for e in &entries {
         let c = Character::load(&e.path).unwrap_or_else(|err| panic!("{}: {err}", e.id));
@@ -332,6 +342,9 @@ fn t_2_core_player_matches_interpreter_b() {
                                 core6_end.push(name)
                             }
                         }
+                        Outcome::Core6Limit => {
+                            core6_limit.push(format!("{}/{}", e.id, m.animations[a].name))
+                        }
                         Outcome::Skipped => skipped += 1,
                         Outcome::Mismatch(why) => failures.push(format!(
                             "{} {} seed {seed} mode {mode}: {why}",
@@ -345,14 +358,19 @@ fn t_2_core_player_matches_interpreter_b() {
     eprintln!(
         "T-2 via the daemon path: {chars} characters, {anims} animations, {traces} traces: \
          {equal} equal, {} ended by A-CORE-6 ({} where interpreter B reaches END/CUT within \
-         the cap, {} where it loops to the cap), {skipped} skipped (0 ms frames in exit \
-         mode), {} mismatches",
-        core6_end.len() + core6_loop.len(),
+         the cap, {} where it loops to the cap, {} at the exit run limit where B goes on to \
+         END), {skipped} skipped (0 ms frames in exit mode), {} mismatches",
+        core6_end.len() + core6_loop.len() + core6_limit.len(),
         core6_end.len(),
         core6_loop.len(),
+        core6_limit.len(),
         failures.len()
     );
-    for (what, v) in [("B ends", &mut core6_end), ("B loops", &mut core6_loop)] {
+    for (what, v) in [
+        ("B ends", &mut core6_end),
+        ("B loops", &mut core6_loop),
+        ("limit", &mut core6_limit),
+    ] {
         v.sort();
         v.dedup();
         eprintln!(

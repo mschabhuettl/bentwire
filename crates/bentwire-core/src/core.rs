@@ -99,6 +99,10 @@ struct Running {
     /// MoveTo: the slide phase emitted Move itself (Speed 0).
     move_emitted: bool,
     speak_text: Option<SpeakText>,
+    /// Ask: one pass of its animation (the sum of its frame times); the balloon shows at
+    /// the latest that long after the animation started, even if it branches back at
+    /// random (B-ASK-4, #52).
+    ask_pass: Option<Ms>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -272,6 +276,7 @@ enum Timer {
     Scroll,
     Persist,
     Utterance,
+    AskBy,
 }
 
 fn err(name: &str, message: impl Into<String>) -> MethodError {
@@ -529,6 +534,15 @@ impl Core {
         {
             v.push((*deadline, Timer::Slide));
         }
+        if let Some(Running {
+            stage: Stage::Anim(1),
+            ask_pass: Some(pass),
+            ..
+        }) = &self.running
+            && let Some(t) = self.ch.as_ref().and_then(|c| c.player.target_since())
+        {
+            v.push((t + pass, Timer::AskBy));
+        }
         if let Some(s) = &self.speech {
             if let Some(t) = s.next_word {
                 v.push((t, Timer::Word));
@@ -583,6 +597,14 @@ impl Core {
             }
             Timer::Persist => self.persist_now(),
             Timer::Utterance => self.utterance_mark(),
+            Timer::AskBy => {
+                // The animation goes on without an owner; the ask moves on to its balloon.
+                if let Some(r) = &mut self.running {
+                    r.ask_pass = None;
+                }
+                self.owner = Owner::None;
+                self.anim_phase_done();
+            }
         }
     }
 
@@ -1024,6 +1046,7 @@ impl Core {
                 stage: Stage::Anim(0),
                 failure: None,
                 move_emitted: false,
+                ask_pass: None,
                 speak_text: None,
             });
             self.begin();
@@ -1216,6 +1239,11 @@ impl Core {
                     Some(a) if model.animations[a].available => {
                         if self.play_for_request(a, false) {
                             self.anim_phase_done();
+                        } else {
+                            let pass = model.animations[a].frames.iter().map(|f| Ms::from(f.ms));
+                            if let Some(r) = &mut self.running {
+                                r.ask_pass = Some(pass.sum());
+                            }
                         }
                     }
                     _ => self.ask_display(),

@@ -1541,6 +1541,35 @@ fn b_ask_4_b_wl_8_phases_and_answer() {
     assert!(t.core.scene().office_balloon.is_none());
 }
 
+/// #52: an Explain that always branches back (mnature: 80 % per pass) still shows the
+/// balloon after one pass, 300 ms here, and the queue goes on.
+#[test]
+fn b_ask_4_balloon_after_one_pass_of_a_looping_animation() {
+    let mut m = character("c", 100);
+    let mut last = fr(100);
+    last.branches = vec![Branch::Prob { target: 0, p: 100 }];
+    let i = m.animation_index("Explain").unwrap();
+    m.animations[i].frames = vec![fr(100), fr(100), last];
+    let mut t = T::visible(m);
+    let now = t.now;
+    let mut spec = ask("modal");
+    spec.animation = Some("Explain".into());
+    t.req(Call::Ask(spec));
+    t.advance(now + 250);
+    assert!(
+        t.core.scene().office_balloon.is_none(),
+        "still in the first pass"
+    );
+    t.advance(now + 300);
+    assert!(
+        t.core.scene().office_balloon.is_some(),
+        "balloon after one pass"
+    );
+    let p = t.req(Call::Play("Wave".into()));
+    t.advance(now + 600);
+    assert_eq!(t.complete_of(p).unwrap().1, 0);
+}
+
 #[test]
 fn b_ask_4_hidden_and_too_big() {
     let mut t = T::visible(character("c", 100));
