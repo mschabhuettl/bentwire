@@ -228,7 +228,9 @@ the user's own download. With AutoHide the hint was gone about 4 s after it appe
   write the entries are trimmed to 512 MiB, least recently used first (a hit refreshes
   the modification time); a file larger than that is not cached. An unwritable cache directory is logged once and loading goes
   on without the cache.
-  One entry is written by one write at a time. Temp files are named
+  One entry is written by one write at a time, and at most two writes run at once (each
+  holds a copy of its sheet; a sheet not written then is written when it is decoded
+  again). Temp files are named
   `<key>.<pid>-<seq>.tmp`. The daemon removes temp files of exited processes and its
   own at start (before it writes) and at a normal exit (a write still in progress then
   fails its rename), and those of exited processes by every trim; after a kill they go

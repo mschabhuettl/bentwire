@@ -27,10 +27,22 @@ static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 /// written is not written twice.
 static PENDING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
-/// Claim the write of the entry `path`: false while another write of it is in progress.
+/// At most this many writes at a time: each holds a copy of its decoded sheet (up to 126 MB
+/// in the classics pack), and a fast walk through cold characters started one per sheet
+/// (714 MB). A sheet not written now is written when it is decoded again.
+const MAX_WRITES: usize = 2;
+
+/// Claim the write of the entry `path`: false while another write of it is in progress or
+/// [`MAX_WRITES`] writes are.
 fn claim(path: &Path) -> bool {
-    let mut p = PENDING.lock().unwrap();
-    if p.iter().any(|q| q == path) {
+    // Unit tests run in parallel and each waits for its own entry: no limit there (the
+    // limit itself is tested on claim_in).
+    let max = if cfg!(test) { usize::MAX } else { MAX_WRITES };
+    claim_in(&mut PENDING.lock().unwrap(), path, max)
+}
+
+fn claim_in(p: &mut Vec<PathBuf>, path: &Path, max: usize) -> bool {
+    if p.len() >= max || p.iter().any(|q| q == path) {
         return false;
     }
     p.push(path.to_path_buf());
@@ -503,6 +515,19 @@ mod tests {
         SheetCache { dir: d.clone() }.sweep();
         want.retain(|n| n != &names[1]);
         assert_eq!(left(), want);
+    }
+
+    /// A fast walk through cold characters keeps at most two decoded copies for writing.
+    #[test]
+    fn b_char_7_at_most_two_writes_at_a_time() {
+        let mut p = Vec::new();
+        let mut claim = |s: &str| claim_in(&mut p, Path::new(s), MAX_WRITES);
+        assert!(claim("a"));
+        assert!(!claim("a"));
+        assert!(claim("b"));
+        assert!(!claim("c"));
+        p.retain(|q| q != Path::new("a"));
+        assert!(claim_in(&mut p, Path::new("c"), MAX_WRITES));
     }
 
     /// #50: an entry is written by one write at a time.
