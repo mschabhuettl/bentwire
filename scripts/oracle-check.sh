@@ -46,4 +46,8 @@ if [ -z "${BENTWIRE_PROTO_COPY:-}" ]; then
   export BENTWIRE_PROTO_COPY="$tmp/proto"
 fi
 # The MQTT broker test needs mosquitto; scripts/mqtt-check.sh runs it.
-cargo test --release --workspace -- --ignored --nocapture --skip b_mqtt_1_round_trips "$@"
+# At most 2 tests at a time: the e2e gallery walks each run a daemon with the classics pack
+# (four at once ran the machine out of memory).
+threads=(--test-threads=2)
+case " $* " in *" --test-threads"*) threads=() ;; esac
+cargo test --release --workspace -- --ignored --nocapture --skip b_mqtt_1_round_trips "${threads[@]}" "$@"

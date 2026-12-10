@@ -233,6 +233,15 @@ the user's own download. With AutoHide the hint was gone about 4 s after it appe
 Reason: decoding the PNG sheets was most of a character's load time (up to about 230 ms
 for the largest Office 97 actors); a gallery walk loads every character, hence the bound.
 
+**B-CHAR-8 Loaded characters.** **bentwire decision.**
+- The daemon keeps a loaded character (its pictures, sounds and model) only while the core
+  holds it: each load drops the characters the core no longer refers to. In practice that
+  is the current character, the one it replaces until the next load, and those the
+  gallery holds (the original and the one shown).
+Reason: every character ever selected stayed loaded; with an empty sheet cache their
+decoded sheets were anonymous memory, and a gallery walk through the classics pack grew a
+daemon to 2.9 GB.
+
 **B-CHAR-5 Switching (`Select`, gallery).**
 1. Every queued, running or in-progress request of the old character ends with status 3
    and the reason `org.bentwire.Error.CharacterChanged`. An open client ask balloon
@@ -1839,6 +1848,8 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
 - **B-CHAR-7** Decoded sheets are cached in `$XDG_CACHE_HOME/bentwire/sheets/` and
   mapped on load; the startup character is loaded in a thread during the daemon start.
   Reason: a faster first frame (issue #15).
+- **B-CHAR-8** Only characters the core holds stay loaded. Reason: memory that grew
+  with every character ever selected.
 - **A-THEME-1** The Office balloon theme is pack data with a generic loader; the
   look-alike of B-OB-1 is the fallback.
 - **A-TEST-1** Real-data tests use `BENTWIRE_SOURCES` (the original files, found by name

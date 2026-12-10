@@ -174,6 +174,18 @@ impl CharacterLoader for Loader {
             log::warn!("{id}: {w}");
         }
         let model = Arc::new(crate::model::model_from(id, &c));
+        // B-CHAR-8: characters the core no longer holds (only these maps refer to their
+        // model) are dropped with their sheets; the one in use while this loads stays.
+        let unused: Vec<String> = lib
+            .models
+            .iter()
+            .filter(|(_, m)| Arc::strong_count(m) == 1)
+            .map(|(k, _)| k.clone())
+            .collect();
+        for k in unused {
+            lib.models.remove(&k);
+            lib.loaded.remove(&k);
+        }
         lib.loaded.insert(id.to_string(), Arc::new(c));
         lib.models.insert(id.to_string(), model.clone());
         Ok(model)
@@ -473,6 +485,46 @@ mod tests {
     }
 
     /// B-CHAR-1: the daemon writes its discovery cache and the next start uses it.
+    #[test]
+    fn b_char_8_only_characters_in_use_stay_loaded() {
+        // Selecting every character in turn keeps the current one and the one the core
+        // still held while the next loaded, not all of them (a walk through the classics
+        // pack grew a daemon to 2.9 GB).
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../characters/builtin");
+        let lib: Shared = Rc::new(RefCell::new(Library::new(vec![root])));
+        let catalog = lib.borrow().catalog();
+        let ids: Vec<String> = catalog.iter().map(|c| c.id.clone()).collect();
+        assert!(ids.len() > 3);
+        let mut core = Core::new(CoreInit {
+            config: Config::default(),
+            locale: LocaleEnv::default(),
+            state: None,
+            catalog,
+            loader: Box::new(Loader(lib.clone())),
+            metrics: Box::new(bentwire_render::font::Fonts::bundled()),
+            draws: Box::new(bentwire_core::draws::SplitMix64::new(1)),
+            outputs: vec![OutputInfo {
+                id: 0,
+                rect: Rect::new(0, 0, 1920, 1080),
+                scale: 1.0,
+            }],
+            local_hour: 12,
+        });
+        core.start(0);
+        for (k, id) in ids.iter().enumerate() {
+            let call = Event::Call {
+                token: k as u64 + 1,
+                sender: ":test".into(),
+                call: Call::Select(id.clone()),
+            };
+            core.handle(k as u64 * 1000, call);
+            let lib = lib.borrow();
+            assert!(lib.loaded.contains_key(id), "{id} is loaded");
+            assert!(lib.loaded.len() <= 2, "after {id}: {:?}", lib.loaded.keys());
+            assert_eq!(lib.loaded.len(), lib.models.len());
+        }
+    }
+
     #[test]
     fn b_char_1_library_keeps_the_cache_file() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../characters/builtin");

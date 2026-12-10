@@ -17,6 +17,9 @@
 # on and off, so the caches are filled (the sheet cache moves from anonymous memory to
 # mmapped files). Limits (measured on 0.12 runs, see docs/testing.md "Soak"), against the
 # baseline, the first quarter of the run (at least 3 minutes):
+#   - during the warm-up (empty sheet cache, so every sheet is decoded into anonymous
+#     memory), anonymous RSS rises by at most 128 MiB: only characters in use stay
+#     loaded (B-CHAR-8);
 #   - fds and threads: never above the baseline maximum plus 2 (sound and speech open and
 #     close streams; their threads come and go);
 #   - anonymous RSS: the least-squares slope over the samples below 2 MiB per hour (runs
@@ -159,12 +162,17 @@ print(n // 1024)' "/proc/$BW/maps")" \
         "$(du -sk "$XDG_CACHE_HOME/bentwire" | cut -f1)"
 }
 W0=$(date +%s)
+anon() { awk '/^RssAnon:/ {print $2}' "/proc/$BW/status"; }
+A0=$(anon) APEAK=$A0
 for c in "${CHARS[@]}"; do
     for z in 1 2 3 4; do
         for sm in on off; do B select "$c"; B scale "$z"; B smooth "$sm"; B show --wait; done
     done
+    a=$(anon)
+    [ "$a" -gt "$APEAK" ] && APEAK=$a
 done
-echo "warm-up: ${#CHARS[@]} characters at 4 sizes, smooth on and off, in $(($(date +%s) - W0)) s" >"$T/warmup.txt"
+echo "warm-up: ${#CHARS[@]} characters at 4 sizes, smooth on and off, in $(($(date +%s) - W0)) s; anonymous RSS $((A0 / 1024)) MiB before, at most $((APEAK / 1024)) MiB during it (limit +128)" >"$T/warmup.txt"
+echo "$A0 $APEAK" >"$T/warmup-anon"
 B scale 1
 echo "t,cpu_s,rss_anon_kb,rss_file_kb,fds,threads,map_file_kb,cache_kb" >"$T/samples.csv"
 START=$(date +%s)
@@ -190,7 +198,7 @@ wait_for 10 sh -c "! kill -0 $BW" || true
     echo "steps: $n in ${DUR} s; characters: ${#CHARS[@]}; speech: $SPEECH; sound: $(grep -E '^[a-z]+ +sound' "$T/doctor.txt" | sed 's/  */ /g')"
     echo "errors: $(cat "$T/errors.log" 2>/dev/null | wc -l)"
     grep -E 'panicked|ERROR' "$T/bentwired.log" | head -5 || true
-    python3 -I - "$T/samples.csv" "$DUR" <<'PY'
+    python3 -I - "$T/samples.csv" "$DUR" "$T/warmup-anon" <<'PY'
 import csv, sys
 rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(sys.argv[1]))]
 dur = float(sys.argv[2])
@@ -198,6 +206,10 @@ warm = max(180.0, dur / 4)
 w = [r for r in rows if r["t"] <= warm]
 a = [r for r in rows if r["t"] > warm]
 fail = []
+a0, apeak = (int(x) for x in open(sys.argv[3]).read().split())
+if (apeak - a0) / 1024 > 128:
+    # Visiting every character with an empty sheet cache must not keep them all (B-CHAR-8).
+    fail.append("warmup_anon")
 def mib(kb):
     return kb / 1024
 print("samples: %d, baseline the first %d s (%d samples)" % (len(rows), warm, len(w)))

@@ -27,6 +27,9 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ### Fixed
 
+- bentwired kept every character ever selected in memory. With an empty sheet cache a
+  walk through the classics pack in the gallery grew it to 2.9 GB; now only the
+  characters in use stay loaded (B-CHAR-8).
 - A compositor that closes the character's layer surface before configuring it (river
   0.5 without a window manager that supports layer shell) no longer makes bentwired
   recreate it in a busy loop; it retries every 5 s and says so once in the log.
