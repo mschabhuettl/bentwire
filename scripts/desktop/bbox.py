@@ -1,6 +1,9 @@
 """Check a binary PPM (grim -t ppm) for bentwire's test character and balloons.
 
 usage: bbox.py FILE.ppm --expect x0,y0,x1,y1|none
+       bbox.py FILE.ppm --near x0,y0,x1,y1   (each edge within 2 px)
+       bbox.py FILE.ppm --cover x0,y0,x1,y1  (prints character-above, window-above or
+                                              no-window: magenta #FF00FF from fsclient)
        bbox.py FILE.ppm --balloon agent|office
        bbox.py FILE.ppm --menu x
 The test character (crates/bentwired/tests/fixtures) draws opaque squares in pure red,
@@ -47,6 +50,41 @@ def main():
         want = None if arg == "none" else tuple(int(v) for v in arg.split(","))
         print(f"    character bbox {got}, expected {want}")
         return got == want
+    if mode in ("--near", "--cover"):
+        x0, y0, x1, y1 = (int(v) for v in arg.split(","))
+        n = magenta = 0
+        for y in range(max(y0, 0), min(y1, h)):
+            row = px[y * w * 3:(y + 1) * w * 3]
+            for x in range(max(x0, 0), min(x1, w)):
+                p = row[x * 3:x * 3 + 3]
+                n += p in CHAR
+                magenta += p == b"\xff\x00\xff"
+        if mode == "--cover":
+            # The fixture's frames leave a transparent 4 px margin in their cell: what
+            # shows there is what lies below the character.
+            ring = 0
+            for y in range(max(y0 - 4, 0), min(y1 + 4, h)):
+                for x in range(max(x0 - 4, 0), min(x1 + 4, w)):
+                    if x0 <= x < x1 and y0 <= y < y1:
+                        continue
+                    ring += px[(y * w + x) * 3:(y * w + x) * 3 + 3] == b"\xff\x00\xff"
+            if n > 0 and ring > 0:
+                print("character-above")
+            elif n == 0 and magenta > 0:
+                print("window-above")
+            else:
+                print("no-overlap" if n > 0 else "no-window")
+            return True
+        xs, ys = [], []
+        for y in range(h):
+            row = px[y * w * 3:(y + 1) * w * 3]
+            for x in range(w):
+                if row[x * 3:x * 3 + 3] in CHAR:
+                    xs.append(x)
+                    ys.append(y)
+        got = (min(xs), min(ys), max(xs) + 1, max(ys) + 1) if xs else None
+        print(f"    character bbox {got}, expected about {(x0, y0, x1, y1)}")
+        return got is not None and all(abs(a - b) <= 2 for a, b in zip(got, (x0, y0, x1, y1)))
     if mode == "--menu":
         # The XP menu: white background inside a #ACA899 border (render menu.rs).
         n = px.count(b"\xac\xa8\x99")

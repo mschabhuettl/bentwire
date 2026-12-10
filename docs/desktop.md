@@ -63,6 +63,80 @@ Headless mode for tests: `bentwired --headless [--outputs WxH+X+Y[@S],...] [--se
   (`workspace.windowList()`), and balloons and menu through the backend's own record
   (`Test1.Snapshot`). The scale and hot-plug steps run under sway only.
 
+## Compositor matrix
+
+`scripts/desktop/matrix.sh COMP` runs one set of checks under one compositor without
+hardware: start, `bentwire doctor`, show (screenshot), word and Office balloon, menu,
+click and drag with a virtual pointer (absolute motion as from a tablet, relative motion
+as from a mouse; the character must stay under the cursor), output scales 1.25, 1.5, 2
+and back to 1, two outputs with different scales, moving the character across them, a
+normal window over the character's spot (the character stays above it) and a fullscreen
+window (it covers the character), hide, and a clean exit. sway and KWin run on the host;
+labwc, wayfire, niri, river, cosmic-comp and Hyprland in a rootless podman container
+with current Arch packages (`scripts/desktop/Containerfile`); niri and cosmic-comp run
+nested in headless sway (they have no headless backend). All of them, one after another,
+and the table below:
+
+```sh
+cargo build -p bentwired -p bentwire && cargo build -p bentwired --examples
+scripts/desktop/matrix-all.sh --update-docs   # about 15 minutes; builds the image once
+```
+
+CI runs the sway column on every push (Ubuntu's sway). Tested versions and results
+(2026-12):
+
+<!-- matrix:begin -->
+| Compositor | start | show | screen | balloon | ask | menu | pointer click | pointer drag | pointer drag rel | scale 1.25 | scale 1.5 | scale 2 | scale 1 | two outputs | move across | normal window | fullscreen | hide |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| sway 1.11 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| kwin 6.6.7 | ok | ok | - | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| labwc 0.20.3 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| wayfire 0.11.0 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| niri 26.04 | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | ok | - | - | ok | covers | ok |
+| cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | - | - | ok | covers | ok |
+| river 0.5.2 | ok | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| hyprland 0.57.2 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+
+`ok` passed, `-` not run, **FAIL** failed; fullscreen: `covers` means the fullscreen
+window is drawn over the character (the B-WL-3 expectation), `under` that the character
+stays above it. Why a check did not run or failed:
+
+- kwin 6.6.7, screen: not run, no screenshot: compositor doesn't support wlr-screencopy-unstable-v1
+- niri 26.04, pointer drag: fail, released at -69,-5, the cursor was at 166,136; character at -85,-21
+- niri 26.04, two outputs: not run, one output only (nested in one window)
+- niri 26.04, move across: not run, one output only
+- cosmic 1.12.0, pointer drag rel: not run, no virtual pointer or fake input protocol
+- cosmic 1.12.0, pointer click: not run, no virtual pointer or fake input protocol
+- cosmic 1.12.0, pointer drag: not run, no virtual pointer or fake input protocol
+- cosmic 1.12.0, two outputs: not run, one output only (nested in one window)
+- cosmic 1.12.0, move across: not run, one output only
+- river 0.5.2, show: not run, river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retried 4 times in about 10 s (B-WL-2)
+- hyprland 0.57.2, start: not run, the compositor did not start: what():  CBackend::create() failed!
+<!-- matrix:end -->
+
+What this means:
+
+- **river 0.5** splits the compositor from the window manager; layer surfaces are shown
+  only when the window manager binds `river_layer_shell_v1`, and no such window manager
+  is packaged yet. Without one, river closes every layer surface at once. bentwired used
+  to recreate it in a busy loop (tens of thousands of times a minute); it now retries
+  every 5 s with one warning (B-WL-2). Reproduction: start `river` with no `-c` command
+  and run `bentwired`.
+- **Hyprland** (0.53 on Ubuntu, 0.57 on Arch) needs a GPU render node for both its
+  headless and its nested backend (aquamarine: `CBackend::create() failed!`); the build
+  machine has none (also not with the `vgem` module). Untested.
+- **niri, absolute pointer drag**: while the character is dragged with absolute motion
+  (a tablet; `zwlr_virtual_pointer_v1.motion_absolute` here), niri reports the pointer
+  relative to the surface position before the drag for a while after it has acknowledged
+  the new position (the `wl_display.sync` after the margin commit), and sends synthetic
+  motion events with stale coordinates; the character drifts away from the cursor.
+  Mouse drags (relative motion) stay 1:1. Reproduction: `scripts/desktop/matrix.sh
+  niri`, check "pointer drag". Open for 0.13.
+- **cosmic-comp** nested has no virtual pointer protocol (no pointer checks) and one
+  output; **niri** nested has one output.
+- **KWin** `--virtual` cannot take screenshots here (no render node); it is checked through
+  KWin scripting and `Test1` as in the scenario.
+
 ## Not verified headless (please check on Plasma)
 
 Checked under headless sway with a virtual pointer (`zwlr_virtual_pointer_v1`, the

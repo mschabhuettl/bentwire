@@ -1,0 +1,5 @@
+# Compositors for scripts/desktop/matrix.sh that the host does not have (Arch packages, so
+# the versions are the current ones). Built by scripts/desktop/matrix-all.sh.
+FROM docker.io/library/archlinux:latest
+RUN pacman -Syu --noconfirm --needed niri river cosmic-comp labwc wayfire hyprland mesa \
+        wayland-utils wlr-randr grim && pacman -Scc --noconfirm
