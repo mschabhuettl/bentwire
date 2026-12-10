@@ -324,7 +324,7 @@ fn crab(r: &Rig, out: &mut Vec<Shape>, retro: bool) {
     }
     parts::paper(r, out, CX + 20.0, 94.0);
     // Claws: edges first, so that arm, palm and fingers join without lines between them.
-    for side in 0..2 {
+    for (side, arm) in p.arms.iter().enumerate() {
         let (s, e, hand, hd) = r.arm(side);
         let big = if side == 1 { 1.2 } else { 1.0 };
         // The wrist turns the claw a little up from the forearm.
@@ -332,7 +332,7 @@ fn crab(r: &Rig, out: &mut Vec<Shape>, retro: bool) {
         let (hc, hs) = dir(hd);
         let palm = (hand.0 + 2.5 * big * hs, hand.1 + 2.5 * big * hc);
         // The claw opens as the forearm bends up (waving snaps it).
-        let gape = 10.0 + 34.0 * ((p.arms[side].1 - 30.0) / 50.0).clamp(0.0, 1.0);
+        let gape = 10.0 + 34.0 * ((arm.1 - 30.0) / 50.0).clamp(0.0, 1.0);
         let fingers: Vec<[P; 2]> = [-gape, gape * 0.6]
             .into_iter()
             .map(|a| {

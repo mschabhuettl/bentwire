@@ -401,10 +401,7 @@ impl Player {
         {
             // Case 2: the return animation first.
             self.pending = Some(Pending::Target(x));
-            if self.start(now, env, r, Role::LeadIn) {
-                return true;
-            }
-            false
+            self.start(now, env, r, Role::LeadIn)
         } else {
             self.start(now, env, x, Role::Target)
         }
