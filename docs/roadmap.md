@@ -102,7 +102,24 @@ track the current state.
 - **Floppy**, the seventh own character (issue #24).
 - A reproducible debug asset; Greybeard's mug reads as a mug; `quack-retro` without its
   unused palette entry.
-- After 0.11, new features pause until bentwire has been tested on real hardware.
+- After 0.11, new features paused until bentwire had been tested on real hardware. The
+  owner lifted the pause on 2026-12-10 for work that can be checked without real hardware.
+
+## 0.12 "Ready for real hardware"
+
+- `bentwire doctor`: what the desktop offers bentwire and what to do about it.
+- A compositor matrix (sway, KWin, labwc, wayfire, niri, cosmic-comp, river, Hyprland)
+  with scales, two outputs and fullscreen, run without hardware; the sway part in CI.
+- A soak test that watches CPU, memory, file descriptors and threads for hours.
+- A guided hardware test with one report for the open issues #4, #5, #7 and #8.
+
+## 0.13 (proposed)
+
+- Results of the owner's hardware test first.
+- aarch64 release binaries (Asahi and other ARM laptops).
+- niri: keep the character under an absolute pointer (tablet) during a drag.
+- `wp_cursor_shape_v1` for the pointer over the character and the menu;
+  `wp_fractional_scale_v1` for exact buffers at fractional scales.
 
 ## Own characters (after 0.2)
 

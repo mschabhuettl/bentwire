@@ -7,6 +7,32 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Added
+
+- `bentwire doctor [--json]` checks the desktop: version, session and compositor, the
+  Wayland globals bentwire uses or would like, outputs with size and scale, whether a tray
+  host answers, sound and speech, config and character paths, and the running daemon. Each
+  line is ok, warning or problem with one sentence on what to do; no private data (the
+  home directory as `~`, no user or host name). `bentwired --probe` does the work.
+- `scripts/hardware-test.sh` (also in the tarball and packages, in
+  `/usr/share/bentwire/`): a guided 20-minute test on a real desktop, one key per
+  question, with one report file for issues #4, #5, #7 and #8 (docs/hardware-test.md).
+- A compositor matrix without hardware (`scripts/desktop/matrix-all.sh`): sway, KWin,
+  labwc, wayfire, niri, cosmic-comp, river and Hyprland with scales 1 to 2, two outputs,
+  normal and fullscreen windows; the table is in docs/desktop.md. The sway part runs in CI.
+- A soak test (`scripts/soak.sh`): the daemon under steady load for hours, failing on
+  growth of memory, file descriptors, threads or CPU; 10 minutes of it run in CI.
+
+### Fixed
+
+- A compositor that closes the character's layer surface before configuring it (river
+  0.5 without a window manager that supports layer shell) no longer makes bentwired
+  recreate it in a busy loop; it retries every 5 s and says so once in the log.
+
+### Changed
+
+- The release tarball is reproducible (fixed order, times and owners).
+
 ## [0.11.0] - 2026-11-29
 
 ### Added

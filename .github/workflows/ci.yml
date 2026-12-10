@@ -41,6 +41,30 @@ jobs:
           clients/git/test.sh
           clients/systemd/test.sh
 
+  # The compositor matrix under Ubuntu's headless sway (docs/desktop.md) and the
+  # 10-minute soak (docs/testing.md).
+  desktop:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-dev libxkbcommon-dev libasound2-dev pkg-config dbus sway grim python3 espeak-ng
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: |
+          cargo build --locked -p bentwired -p bentwire
+          cargo build --locked -p bentwired --examples
+          cargo build --release --locked -p bentwired -p bentwire
+      - name: Compositor matrix (sway)
+        run: scripts/desktop/matrix.sh sway
+      - name: Soak (10 minutes)
+        run: scripts/soak.sh 600
+
   # The .deb and .rpm as the release builds them, installed and removed in fresh
   # containers, so a broken package config fails before a tag.
   packages:

@@ -53,6 +53,31 @@ is therefore read through KWin scripting (`workspace.windowList()`), and balloon
 menu through the backend's own record (`Test1.Snapshot`). The scale and hot-plug steps
 run under sway only.
 
+Compositor matrix (docs/desktop.md, "Compositor matrix"): the scenario's core checks plus
+scales 1.25 to 2, two outputs, normal and fullscreen windows, under each compositor; the
+compositors that the host lacks run in a rootless podman container
+(`scripts/desktop/Containerfile`):
+
+```sh
+cargo build -p bentwired -p bentwire && cargo build -p bentwired --examples
+scripts/desktop/matrix.sh sway                 # one compositor (CI runs this one)
+scripts/desktop/matrix-all.sh --update-docs    # all, and the table in docs/desktop.md
+```
+
+A check that cannot run reports NOT RUN with the reason, never ok.
+
+Soak: `scripts/soak.sh [SECONDS]` runs bentwired on headless sway with idle animations
+and a steady mix of say, play, ask (answered), speech, character, size and smooth
+changes, hide and show, and reload, and samples CPU time, anonymous and file-backed
+RSS, open file descriptors and threads every 30 s. After a warm-up (a quarter of the run,
+at least 3 minutes) it fails when fds or threads rise by more than 2, anonymous RSS grows
+by more than 2 MiB per hour or 16 MiB in all, file-backed RSS by more than 32 MiB, or CPU
+use rises over the run (the script's header has the exact limits). CI runs 600 s; before
+a release run 3 hours (`scripts/soak.sh 10800`) under the daemon lock.
+
+Hardware test script: `scripts/hardware-test-check.sh` runs `scripts/hardware-test.sh`
+under headless sway with scripted answers and checks its report (docs/hardware-test.md).
+
 Client tests (shell integration, Claude Code hooks, git hooks, systemd helper; need
 `dbus-run-session`, `gdbus`, `jq`, `git`):
 
