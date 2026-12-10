@@ -75,6 +75,13 @@ by more than 2 MiB per hour or 16 MiB in all, file-backed RSS by more than 32 Mi
 use rises over the run (the script's header has the exact limits). CI runs 600 s; before
 a release run 3 hours (`scripts/soak.sh 10800`) under the daemon lock.
 
+Measured for 0.12 (release build, builtin characters, 3 hours, 6144 load steps, speech and
+PulseAudio on): CPU 4.7 % of a core on average, the same in the first and last third;
+anonymous RSS 44 to 45 MiB, falling to 36 MiB after about 75 minutes and flat from then;
+file-backed RSS 240 to 278 MiB (pages of the 441 MiB sheet cache, which stays mapped at
+470 MiB with libraries and fonts); 16 to 20 fds and 8 to 10 threads (sound and speech
+streams come and go); the disk cache did not grow after the warm-up.
+
 Hardware test script: `scripts/hardware-test-check.sh` runs `scripts/hardware-test.sh`
 under headless sway with scripted answers and checks its report (docs/hardware-test.md).
 
