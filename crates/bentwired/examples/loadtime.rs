@@ -7,6 +7,7 @@
 #[allow(dead_code)]
 #[path = "../src/model.rs"]
 mod model;
+#[allow(dead_code)]
 #[path = "../src/sheets.rs"]
 mod sheets;
 

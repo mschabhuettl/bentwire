@@ -7,6 +7,14 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Fixed
+
+- Sheet cache: a daemon that quit while a decoded sheet was still being written left its
+  temp file (16 to 126 MB with the classics pack) in `~/.cache/bentwire/sheets/`, where
+  nothing removed it and the 512 MiB limit did not count it; the same sheet could also be
+  written twice at once. Temp files of exited processes are now removed at start and by
+  every trim, the daemon removes its own at exit, and one entry is written once (#50).
+
 ## [0.12.0] - 2026-12-10
 
 ### Added

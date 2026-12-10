@@ -10,8 +10,8 @@ use sha2::{Digest, Sha256};
 use std::io::{ErrorKind, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 /// Bumped when the entry layout or the output of `decode_png` changes.
@@ -23,6 +23,23 @@ const LIMIT: u64 = 512 << 20;
 
 static WARNED: AtomicBool = AtomicBool::new(false);
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+/// Entries being written by this process: a sheet decoded again before its entry is
+/// written is not written twice.
+static PENDING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// Claim the write of the entry `path`: false while another write of it is in progress.
+fn claim(path: &Path) -> bool {
+    let mut p = PENDING.lock().unwrap();
+    if p.iter().any(|q| q == path) {
+        return false;
+    }
+    p.push(path.to_path_buf());
+    true
+}
+
+fn release(path: &Path) {
+    PENDING.lock().unwrap().retain(|q| q != path);
+}
 
 #[derive(Clone)]
 pub struct SheetCache {
@@ -59,9 +76,27 @@ impl SheetCache {
             Err(_) => {}
         }
         let img = image::decode_png(png)?;
-        let (cache, copy) = (self.clone(), img.clone());
-        std::thread::spawn(move || cache.store(&key, &copy));
+        if claim(&path) {
+            let (cache, copy) = (self.clone(), img.clone());
+            std::thread::spawn(move || {
+                cache.store(&key, &copy);
+                release(&path);
+            });
+        }
         Ok(img)
+    }
+
+    /// Remove the temp files that writes of exited processes left behind (a daemon that
+    /// quit while writing). Called at start and by every trim.
+    pub fn sweep(&self) {
+        sweep(&self.dir, false);
+    }
+
+    /// At exit: also remove this process's temp files. A write still in progress then
+    /// fails its rename and leaves nothing; a temp file created after this is removed by
+    /// the next start's sweep.
+    pub fn quit(&self) {
+        sweep(&self.dir, true);
     }
 
     fn entry(&self, key: &[u8; 32]) -> PathBuf {
@@ -199,6 +234,7 @@ fn write(dir: &Path, path: &Path, key: &[u8; 32], img: &Image) -> std::io::Resul
 /// Remove the least recently used entries of `dir` (oldest modification time) until at most
 /// `limit` bytes remain; never `keep`, nor the temp files of writes in progress.
 fn trim(dir: &Path, keep: &Path, limit: u64) {
+    sweep(dir, false);
     let Ok(rd) = std::fs::read_dir(dir) else {
         return;
     };
@@ -218,6 +254,31 @@ fn trim(dir: &Path, keep: &Path, limit: u64) {
         }
         if p != keep && std::fs::remove_file(&p).is_ok() {
             total -= len;
+        }
+    }
+}
+
+/// Remove `<key>.<pid>-<seq>.tmp` files of `dir` whose process no longer runs, and with
+/// `own` also those of this process.
+fn sweep(dir: &Path, own: bool) {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let me = std::process::id();
+    for e in rd.flatten() {
+        let name = e.file_name();
+        let Some(pid) = name
+            .to_str()
+            .and_then(|n| n.strip_suffix(".tmp"))
+            .and_then(|n| n.rsplit_once('.'))
+            .and_then(|(_, n)| n.split_once('-'))
+            .and_then(|(pid, _)| pid.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        let gone = pid != me && !Path::new(&format!("/proc/{pid}")).exists();
+        if gone || (own && pid == me) {
+            let _ = std::fs::remove_file(e.path());
         }
     }
 }
@@ -405,5 +466,53 @@ mod tests {
                 assert_eq!(warm.compose_frame(f, None, 2), want, "{}", a.name);
             }
         }
+    }
+
+    /// #50: temp files of exited processes are removed, those of running ones stay.
+    #[test]
+    fn b_char_7_sweep_removes_temp_files_of_exited_processes() {
+        let d = crate::config::tests::tempdir();
+        let mut child = std::process::Command::new("true").spawn().unwrap();
+        let dead = child.id();
+        child.wait().unwrap();
+        let me = std::process::id();
+        let names = [
+            format!("ab.{dead}-1.tmp"),
+            format!("ab.{me}-2.tmp"),
+            "ab.1-3.tmp".to_string(),
+            "ab.sheet".to_string(),
+            "other.tmp".to_string(),
+        ];
+        for n in &names {
+            std::fs::write(d.join(n), "x").unwrap();
+        }
+        let c = SheetCache { dir: d.clone() };
+        let left = || {
+            let mut v: Vec<String> = std::fs::read_dir(&d)
+                .unwrap()
+                .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+                .collect();
+            v.sort();
+            v
+        };
+        c.sweep();
+        let mut want = names[1..].to_vec();
+        want.sort();
+        assert_eq!(left(), want);
+        // At exit this process's own temp files go too.
+        c.quit();
+        want.retain(|n| n != &names[1]);
+        assert_eq!(left(), want);
+    }
+
+    /// #50: an entry is written by one write at a time.
+    #[test]
+    fn b_char_7_one_write_per_entry() {
+        let p = crate::config::tests::tempdir().join("e.sheet");
+        assert!(claim(&p));
+        assert!(!claim(&p));
+        release(&p);
+        assert!(claim(&p));
+        release(&p);
     }
 }

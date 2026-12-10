@@ -125,6 +125,7 @@ fn run(args: args::Args) -> Result<(), String> {
     lib.sheets = Some(sheets::SheetCache {
         dir: config::sheet_cache_dir(),
     });
+    lib.sheets.as_ref().unwrap().sweep();
     let chosen = state.character.as_deref().filter(|_| state.chosen());
     lib.preload(chosen, config.character.as_deref());
     let lib: library::Shared = Rc::new(RefCell::new(lib));
@@ -424,5 +425,10 @@ fn run(args: args::Args) -> Result<(), String> {
     app.speech = None;
     app.bridges.stop_all();
     let _ = conn.release_name(dbus::BUS_NAME);
+    // #50: no temp file of an unfinished sheet cache write outlives the daemon.
+    sheets::SheetCache {
+        dir: config::sheet_cache_dir(),
+    }
+    .quit();
     Ok(())
 }
