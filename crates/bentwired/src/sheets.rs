@@ -86,16 +86,12 @@ impl SheetCache {
         Ok(img)
     }
 
-    /// Remove the temp files that writes of exited processes left behind (a daemon that
-    /// quit while writing). Called at start and by every trim.
+    /// Remove the temp files of writes that will not finish: those of exited processes
+    /// (a daemon that quit or was killed while writing) and this process's own. Called at
+    /// start, before anything is written (the own pid may repeat, as in a sandbox), and at
+    /// exit, where a write still in progress then fails its rename and leaves nothing; a
+    /// temp file created after that is removed by the next start.
     pub fn sweep(&self) {
-        sweep(&self.dir, false);
-    }
-
-    /// At exit: also remove this process's temp files. A write still in progress then
-    /// fails its rename and leaves nothing; a temp file created after this is removed by
-    /// the next start's sweep.
-    pub fn quit(&self) {
         sweep(&self.dir, true);
     }
 
@@ -322,11 +318,15 @@ mod tests {
         }
     }
 
-    /// The background write of `decode`, waited for: the entry of `png` reads back.
+    /// The background write of `decode`, waited for: the entry of `png` reads back and the
+    /// write has released its claim (a later `decode` writes again).
     fn wait_entry(c: &SheetCache, src: &Path, file: &str, png: &[u8]) -> Image {
         let k = key(src, file, png);
+        let path = c.entry(&k);
         for _ in 0..500 {
-            if let Ok(img) = read(&c.entry(&k), &k) {
+            if let Ok(img) = read(&path, &k)
+                && !PENDING.lock().unwrap().contains(&path)
+            {
                 return img;
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
@@ -486,7 +486,6 @@ mod tests {
         for n in &names {
             std::fs::write(d.join(n), "x").unwrap();
         }
-        let c = SheetCache { dir: d.clone() };
         let left = || {
             let mut v: Vec<String> = std::fs::read_dir(&d)
                 .unwrap()
@@ -495,12 +494,13 @@ mod tests {
             v.sort();
             v
         };
-        c.sweep();
+        // trim: only those of exited processes.
+        sweep(&d, false);
         let mut want = names[1..].to_vec();
         want.sort();
         assert_eq!(left(), want);
-        // At exit this process's own temp files go too.
-        c.quit();
+        // At start and exit this process's own temp files go too.
+        SheetCache { dir: d.clone() }.sweep();
         want.retain(|n| n != &names[1]);
         assert_eq!(left(), want);
     }

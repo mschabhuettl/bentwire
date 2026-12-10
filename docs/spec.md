@@ -229,9 +229,10 @@ the user's own download. With AutoHide the hint was gone about 4 s after it appe
   the modification time); a file larger than that is not cached. An unwritable cache directory is logged once and loading goes
   on without the cache.
   One entry is written by one write at a time. Temp files are named
-  `<key>.<pid>-<seq>.tmp`; those of exited processes are removed at start and by every
-  trim, and the daemon removes its own at exit (a write still in progress then fails
-  its rename), so no temp file outlives the daemon (#50).
+  `<key>.<pid>-<seq>.tmp`. The daemon removes temp files of exited processes and its
+  own at start (before it writes) and at a normal exit (a write still in progress then
+  fails its rename), and those of exited processes by every trim; after a kill they go
+  at the next start (#50).
 - At start the daemon begins loading the first B-CHAR-4 candidate in a thread right after
   discovery; the startup selection takes that result. Selection itself is unchanged.
 Reason: decoding the PNG sheets was most of a character's load time (up to about 230 ms

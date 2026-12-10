@@ -425,10 +425,10 @@ fn run(args: args::Args) -> Result<(), String> {
     app.speech = None;
     app.bridges.stop_all();
     let _ = conn.release_name(dbus::BUS_NAME);
-    // #50: no temp file of an unfinished sheet cache write outlives the daemon.
+    // #50: no temp file of an unfinished sheet cache write is left after a normal exit.
     sheets::SheetCache {
         dir: config::sheet_cache_dir(),
     }
-    .quit();
+    .sweep();
     Ok(())
 }
