@@ -46,6 +46,10 @@ use smithay_client_toolkit::reexports::protocols::wp::cursor_shape::v1::client::
     Shape, WpCursorShapeDeviceV1,
 };
 use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
+use wayland_protocols::wp::fractional_scale::v1::client::{
+    wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1,
+    wp_fractional_scale_v1::{self, WpFractionalScaleV1},
+};
 use wayland_protocols::wp::relative_pointer::zv1::client::zwp_relative_pointer_v1::ZwpRelativePointerV1;
 use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
 use wayland_protocols::xdg::shell::client::xdg_positioner;
@@ -81,6 +85,11 @@ struct CharSurf {
     buffer: Option<smithay_client_toolkit::shm::slot::Buffer>,
     attached: Option<Buf>,
     viewport: Option<wp_viewport::WpViewport>,
+    /// B-WL-6: the surface's wp_fractional_scale_v1, the compositor's preferred scale
+    /// (in 120ths) and the exact buffer size attached with it, if any.
+    frac: Option<WpFractionalScaleV1>,
+    preferred: Option<u32>,
+    exact: Option<(u32, u32)>,
 }
 
 struct SubSurf {
@@ -113,6 +122,7 @@ struct WlState {
     shm: Shm,
     pool: SlotPool,
     viewporter: Option<wp_viewporter::WpViewporter>,
+    fractional: Option<WpFractionalScaleManagerV1>,
     qh: QueueHandle<WlState>,
     display: wayland_client::protocol::wl_display::WlDisplay,
     generation: u64,
@@ -272,6 +282,47 @@ impl<D> Dispatch2<wp_viewport::WpViewport, D> for ViewportData {
     }
 }
 
+/// wp_fractional_scale_v1 of the character surface with this generation (0: the manager,
+/// which has no events).
+struct FracData(u64);
+
+impl Dispatch2<WpFractionalScaleManagerV1, WlState> for FracData {
+    fn event(
+        &self,
+        _: &mut WlState,
+        _: &WpFractionalScaleManagerV1,
+        _: wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_manager_v1::Event,
+        _: &Connection,
+        _: &QueueHandle<WlState>,
+    ) {
+    }
+}
+
+impl Dispatch2<WpFractionalScaleV1, WlState> for FracData {
+    fn event(
+        &self,
+        state: &mut WlState,
+        _: &WpFractionalScaleV1,
+        event: wp_fractional_scale_v1::Event,
+        _: &Connection,
+        _: &QueueHandle<WlState>,
+    ) {
+        let wp_fractional_scale_v1::Event::PreferredScale { scale } = event else {
+            return;
+        };
+        let Some(c) = state.ch.as_mut().filter(|c| c.generation == self.0) else {
+            return;
+        };
+        if c.preferred != Some(scale) {
+            log::debug!("preferred scale {scale}/120");
+            c.preferred = Some(scale);
+            if c.configured {
+                state.apply();
+            }
+        }
+    }
+}
+
 impl Wayland {
     pub fn connect() -> Result<Wayland, String> {
         let conn = Connection::connect_to_env().map_err(|e| format!("Wayland: {e}"))?;
@@ -298,6 +349,7 @@ impl Wayland {
         let xdg = XdgShell::bind(&globals, &qh).map_err(|e| format!("xdg_wm_base: {e}"))?;
         let shm = Shm::bind(&globals, &qh).map_err(|e| format!("wl_shm: {e}"))?;
         let viewporter = globals.bind(&qh, 1..=1, ViewportData).ok();
+        let fractional = globals.bind(&qh, 1..=1, FracData(0)).ok();
         let pool = SlotPool::new(256 * 256 * 4, &shm).map_err(|e| format!("shm pool: {e}"))?;
         let mut state = WlState {
             registry: RegistryState::new(&globals),
@@ -310,6 +362,7 @@ impl Wayland {
             shm,
             pool,
             viewporter,
+            fractional,
             qh: qh.clone(),
             display: conn.display(),
             generation: 0,
@@ -480,6 +533,8 @@ impl Backend for Wayland {
                 "buffer_attached": c.attached.is_some(),
                 "buffer_scale": c.attached.as_ref().map(|b| b.scale),
                 "viewport": c.viewport.is_some(),
+                "preferred_scale": c.preferred,
+                "exact_buffer": c.exact.map(|(w, h)| [w, h]),
             })),
             "balloons": s.balloons.iter().flatten().map(|b| json!({
                 "office": b.office,
@@ -695,6 +750,9 @@ impl WlState {
             if let Some(v) = c.viewport {
                 v.destroy();
             }
+            if let Some(f) = c.frac {
+                f.destroy();
+            }
             drop(c.layer);
         }
     }
@@ -727,6 +785,15 @@ impl WlState {
             layer.set_exclusive_zone(-1);
             layer.set_keyboard_interactivity(KeyboardInteractivity::None);
             let viewport = None;
+            self.generation += 1;
+            // B-WL-6: the preferred scale is only of use with a viewport.
+            let frac = self
+                .fractional
+                .as_ref()
+                .filter(|_| self.viewporter.is_some())
+                .map(|m| {
+                    m.get_fractional_scale(layer.wl_surface(), &self.qh, FracData(self.generation))
+                });
             self.ch = Some(CharSurf {
                 layer,
                 output: want.output,
@@ -734,15 +801,15 @@ impl WlState {
                 margin: (i32::MIN, i32::MIN),
                 requested: (want.x, want.y),
                 applied: (want.x, want.y),
-                generation: {
-                    self.generation += 1;
-                    self.generation
-                },
+                generation: self.generation,
                 size: (0, 0),
                 keyboard: false,
                 buffer: None,
                 attached: None,
                 viewport,
+                frac,
+                preferred: None,
+                exact: None,
             });
         }
         let origin = want.origin;
@@ -789,12 +856,25 @@ impl WlState {
             return;
         }
         let wl = c.layer.wl_surface().clone();
-        let fractional = want.viewport && viewporter.is_some();
         let c = self.ch.as_mut().expect("present");
-        if c.attached.as_ref() != Some(&want.buf) || c.viewport.is_some() != fractional {
-            match attach(&mut self.pool, &wl, &want.buf) {
+        // B-WL-6: with a preferred scale the buffer has the exact device size, unless the
+        // composed buffer already has it (an integer scale).
+        let exact = c
+            .preferred
+            .filter(|_| viewporter.is_some())
+            .map(|n| crate::present::exact_size(want.buf.w, want.buf.h, n))
+            .filter(|&e| e != (want.buf.w * want.buf.scale, want.buf.h * want.buf.scale));
+        let fractional = (want.viewport || exact.is_some()) && viewporter.is_some();
+        if c.attached.as_ref() != Some(&want.buf)
+            || c.viewport.is_some() != fractional
+            || c.exact != exact
+        {
+            let resampled =
+                exact.map(|(w, h)| crate::present::resample(&want.buf, w, h, want.hidpi));
+            match attach(&mut self.pool, &wl, resampled.as_ref().unwrap_or(&want.buf)) {
                 Some(b) => {
                     set_input(&self.compositor, &wl, &want.buf.input);
+                    c.exact = exact;
                     if let (true, Some(vp)) = (fractional, &viewporter) {
                         let v = c
                             .viewport

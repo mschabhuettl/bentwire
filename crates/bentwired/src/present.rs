@@ -35,6 +35,9 @@ pub struct CharSurface {
     pub origin: (i32, i32),
     pub output: Option<u32>,
     pub dragging: bool,
+    /// The character has `hidpi` sheets (B-WL-6: an exact buffer averages, else it keeps
+    /// whole pixels).
+    pub hidpi: bool,
     pub buf: Buf,
 }
 
@@ -97,6 +100,86 @@ pub fn character_picture(scene: &Scene, lib: &Library, k: u32) -> Option<RgbaIma
     )
 }
 
+/// B-WL-6, wp_fractional_scale_v1: the buffer size for logical size `w` x `h` at the
+/// preferred scale `n`/120, rounded half away from zero as the protocol says.
+pub fn exact_size(w: u32, h: u32, n: u32) -> (u32, u32) {
+    let r = |v: u32| ((v as u64 * n as u64 + 60) / 120) as u32;
+    (r(w), r(h))
+}
+
+/// B-WL-6: `b` (premultiplied ARGB8888 at its buffer scale) resampled to `tw` x `th`
+/// device pixels, buffer scale 1. `average`: each target pixel is the area-weighted mean
+/// of the source pixels it covers (vector characters); else the source pixel under its
+/// centre (bitmap characters keep whole pixels and their colours).
+pub fn resample(b: &Buf, tw: u32, th: u32, average: bool) -> Buf {
+    let (sw, sh) = ((b.w * b.scale) as usize, (b.h * b.scale) as usize);
+    let (tw_, th_) = (tw as usize, th as usize);
+    let mut out = vec![0u8; tw_ * th_ * 4];
+    if sw > 0 && sh > 0 && tw > 0 && th > 0 {
+        if average {
+            // Separable box filter: per target index the source span [a, b) in source
+            // pixels, as (first index, weights).
+            let spans = |n: usize, t: usize| -> Vec<(usize, Vec<f32>)> {
+                (0..t)
+                    .map(|i| {
+                        let a = i as f64 * n as f64 / t as f64;
+                        let z = (i + 1) as f64 * n as f64 / t as f64;
+                        let first = a.floor() as usize;
+                        let last = (z.ceil() as usize).min(n);
+                        let w = (first..last)
+                            .map(|j| ((z.min(j as f64 + 1.0) - a.max(j as f64)) / (z - a)) as f32)
+                            .collect();
+                        (first, w)
+                    })
+                    .collect()
+            };
+            let (xs, ys) = (spans(sw, tw_), spans(sh, th_));
+            // Rows first: sh x tw, then columns.
+            let mut mid = vec![0f32; sh * tw_ * 4];
+            for y in 0..sh {
+                for (x, (x0, wx)) in xs.iter().enumerate() {
+                    for (k, w) in wx.iter().enumerate() {
+                        let p = (y * sw + x0 + k) * 4;
+                        for c in 0..4 {
+                            mid[(y * tw_ + x) * 4 + c] += w * b.argb[p + c] as f32;
+                        }
+                    }
+                }
+            }
+            for (y, (y0, wy)) in ys.iter().enumerate() {
+                for x in 0..tw_ {
+                    let mut acc = [0f32; 4];
+                    for (k, w) in wy.iter().enumerate() {
+                        let p = ((y0 + k) * tw_ + x) * 4;
+                        for c in 0..4 {
+                            acc[c] += w * mid[p + c];
+                        }
+                    }
+                    for c in 0..4 {
+                        out[(y * tw_ + x) * 4 + c] = acc[c].round().clamp(0.0, 255.0) as u8;
+                    }
+                }
+            }
+        } else {
+            for y in 0..th_ {
+                let sy = ((2 * y + 1) * sh / (2 * th_)).min(sh - 1);
+                for x in 0..tw_ {
+                    let sx = ((2 * x + 1) * sw / (2 * tw_)).min(sw - 1);
+                    let p = (sy * sw + sx) * 4;
+                    out[(y * tw_ + x) * 4..][..4].copy_from_slice(&b.argb[p..p + 4]);
+                }
+            }
+        }
+    }
+    Buf {
+        w: tw,
+        h: th,
+        scale: 1,
+        argb: out,
+        input: b.input.clone(),
+    }
+}
+
 /// B-WL-7: when `scene` differs from `last` only in the character's position (a drag),
 /// `drawn` (the surfaces rendered for `last`) moved there, without drawing the picture
 /// again at the buffer scale.
@@ -136,6 +219,9 @@ pub fn render(scene: &Scene, lib: &Library, fonts: &Fonts, theme: Option<&Theme>
             .unwrap_or((0, 0)),
         output: ch.output,
         dragging: ch.dragging,
+        hidpi: lib
+            .get(&ch.id)
+            .is_some_and(|c| c.manifest.sheets.iter().any(|s| !s.hidpi.is_empty())),
         buf: Buf {
             w: ch.width,
             h: ch.height,
@@ -392,6 +478,72 @@ mod tests {
         CharacterLoader, CharacterScene, Picture, Rect as CoreRect, TrayScene,
     };
     use std::path::Path;
+
+    /// B-WL-6: exact buffer sizes round half away from zero (wp_fractional_scale_v1).
+    #[test]
+    fn b_wl_6_exact_size_rounds_as_the_protocol() {
+        assert_eq!(exact_size(100, 80, 180), (150, 120));
+        assert_eq!(exact_size(101, 3, 150), (126, 4)); // 126.25, 3.75
+        assert_eq!(exact_size(1, 3, 180), (2, 5)); // 1.5, 4.5
+        assert_eq!(exact_size(37, 41, 120), (37, 41));
+    }
+
+    fn argb(w: u32, h: u32, scale: u32, px: impl Fn(u32, u32) -> [u8; 4]) -> Buf {
+        let (bw, bh) = (w * scale, h * scale);
+        let argb = (0..bh)
+            .flat_map(|y| (0..bw).map(move |x| (x, y)))
+            .flat_map(|(x, y)| px(x, y))
+            .collect();
+        Buf {
+            w,
+            h,
+            scale,
+            argb,
+            input: Vec::new(),
+        }
+    }
+
+    /// B-WL-6: a bitmap character keeps whole source pixels at 1.5 (each target pixel is
+    /// one of the source colours, the corners stay); the same size is the identity.
+    #[test]
+    fn b_wl_6_nearest_keeps_source_pixels() {
+        let colour = |x: u32, y: u32| -> [u8; 4] {
+            if (x / 2 + y / 2).is_multiple_of(2) {
+                [0, 0, 255, 255]
+            } else {
+                [0; 4]
+            }
+        };
+        let b = argb(4, 4, 2, colour);
+        let r = resample(&b, 6, 6, false);
+        assert_eq!((r.w, r.h, r.scale, r.argb.len()), (6, 6, 1, 6 * 6 * 4));
+        for p in r.argb.chunks(4) {
+            assert!(p == [0, 0, 255, 255] || p == [0; 4], "{p:?}");
+        }
+        assert_eq!(&r.argb[..4], &[0, 0, 255, 255]);
+        assert_eq!(&r.argb[r.argb.len() - 4..], &[0, 0, 255, 255]);
+        assert_eq!(resample(&b, 8, 8, false).argb, b.argb);
+        assert_eq!(resample(&b, 8, 8, true).argb, b.argb);
+    }
+
+    /// B-WL-6: a vector character is averaged: a uniform area keeps its colour, and the
+    /// covered alpha is kept (2x to 1.5x: an opaque left half stays half the area).
+    #[test]
+    fn b_wl_6_average_keeps_colour_and_coverage() {
+        let b = argb(4, 4, 2, |_, _| [10, 20, 30, 255]);
+        let r = resample(&b, 6, 6, true);
+        assert!(r.argb.chunks(4).all(|p| p == [10, 20, 30, 255]));
+        let half = argb(4, 4, 2, |x, _| if x < 4 { [255; 4] } else { [0; 4] });
+        let r = resample(&half, 6, 6, true);
+        let total: u32 = r.argb.chunks(4).map(|p| p[3] as u32).sum();
+        assert_eq!(total, 255 * 6 * 3);
+        // Premultiplied stays valid: no colour above its alpha.
+        assert!(
+            r.argb
+                .chunks(4)
+                .all(|p| p[0] <= p[3] && p[1] <= p[3] && p[2] <= p[3])
+        );
+    }
 
     fn lib(dir: &str, id: &str) -> Library {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);

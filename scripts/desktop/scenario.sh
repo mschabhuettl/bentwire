@@ -338,6 +338,7 @@ elif [ "$COMP" = kwin ] && [ -x "$BIN/examples/kwptr" ]; then
     check "cursor crossed onto the right output" test "${CUX%.*}" -ge "$LW"
     check "drag left to right keeps the character under the cursor (B-WL-7)" under_cursor
     check "dropped surface recreated on the right output (B-WL-4)" on_output "$LW"
+    check "the arrow on pointer enter (B-WL-10, wp_cursor_shape_v1)" snap 's["backend"]["cursor_shape"]["device"] and s["backend"]["cursor_shape"]["set"] >= 1'
     kw_drag $((LW + 100)) 92 -13 0 1
     check "cursor crossed onto the left output at mouse rate" test "${CUX%.*}" -lt "$LW"
     check "drag at mouse rate keeps the character under the cursor (B-WL-7)" under_cursor
@@ -517,6 +518,19 @@ if [ "$COMP" = sway ]; then
     check "buffer scale 2 on a scale-2 output (B-WL-6)" wait_for 5 snap 's["backend"]["character"]["buffer_scale"] == 2 and not s["backend"]["character"]["viewport"]'
     swaymsg -q output HEADLESS-1 scale 1.5
     check "viewporter on a scale-1.5 output (B-WL-6)" wait_for 5 snap 's["backend"]["character"]["viewport"] and s["backend"]["character"]["buffer_scale"] == 2'
+    # wp_fractional_scale_v1: an exact buffer in device pixels (B-WL-6), round(32 * n/120).
+    for N in 150 180 210; do
+        swaymsg -q output HEADLESS-1 scale "$(python3 -I -c "print($N / 120)")"
+        E=$(( (32 * N + 60) / 120 ))
+        check "preferred scale $N/120 gives an exact ${E}x$E buffer (B-WL-6)" wait_for 5 snap "s['backend']['character']['preferred_scale'] == $N and s['backend']['character']['exact_buffer'] == [$E, $E] and s['backend']['character']['viewport']"
+    done
+    swaymsg -q output HEADLESS-1 scale 1.5
+    check "exact buffer at 1.5" wait_for 5 snap 's["backend"]["character"]["exact_buffer"] == [48, 48]'
+    sleep 0.5
+    shot fractional
+    X=$(status left) Y=$(status top)
+    # The fixture's opaque square is logical (4, 4) to (28, 28) of the frame.
+    check "character at its place in device pixels at 1.5" python3 -I "$REPO/scripts/desktop/bbox.py" "$T/$SHOT-fractional.ppm" --near "$(( (X + 4) * 3 / 2 )),$(( (Y + 4) * 3 / 2 )),$(( (X + 28) * 3 / 2 )),$(( (Y + 28) * 3 / 2 ))"
     swaymsg -q output HEADLESS-1 scale 1
     check "back to buffer scale 1" wait_for 5 snap 's["backend"]["character"]["buffer_scale"] == 1'
     swaymsg -q output HEADLESS-1 transform 90
