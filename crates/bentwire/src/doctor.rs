@@ -97,14 +97,14 @@ const USED: [(&str, &str, &str, &str); 4] = [
     ),
 ];
 
-/// Globals reported, never a warning: without them bentwire only looks less exact
-/// (B-WL-6, B-WL-10).
+/// Globals reported, never a warning: one bentwired does not use yet, and the cursor shape
+/// (B-WL-10), which is cosmetic.
 const WANTED: [(&str, &str, &str, &str); 2] = [
     (
         "fractional-scale",
         "wp_fractional_scale_manager_v1",
         "exact fractional scale",
-        "exact character buffers",
+        "not used yet",
     ),
     (
         "cursor-shape",

@@ -1478,16 +1478,6 @@ Nothing else in v1 needs the global pointer.
 - Buffer scale = ceil(output scale), with nearest-neighbour integer upscaling, or the
   `hidpi` sheet when present. A fractional scale is reached through viewporter. The
   logical size stays the display size times the size factor (B-SCALE-1).
-- With `wp_fractional_scale_manager_v1` (and viewporter) the character surface gets a
-  `wp_fractional_scale_v1`. While its preferred scale `n`/120 is not an integer the
-  character buffer has the exact device size, logical size times `n`/120 rounded half away
-  from zero, buffer scale 1 and the viewport at the logical size. It is the picture
-  composed as above, resampled: a character without `hidpi` sheets by the source pixel
-  under each device pixel's centre (whole pixels, the same colours), one with them by the
-  area-weighted mean. Balloons and the menu keep the buffer scale. Without the global
-  nothing changes. **bentwire decision.** Reason: the compositor would otherwise filter
-  the larger buffer down, which blurs the pixel art; exact buffers leave that choice to
-  bentwire.
 
 **B-SCALE-1 Character size.** **bentwire decision.**
 - The size factor is 1, 2, 3 or 4 (default 1). The character's logical size is its
@@ -2525,8 +2515,8 @@ Exit status:
   espeak-ng, no viewporter, xdg-output or relative pointer, a fractional output without
   viewporter, a version mismatch, no tray host, a daemon that is neither running nor
   activatable, a configured character that is not installed); else `ok`. Globals
-  fractional-scale (B-WL-6) and cursor-shape (B-WL-10) are always `ok` lines, since
-  without them bentwire only looks less exact. Exit status 1 when there is a problem, else 0.
+  bentwired would like but does not use yet (fractional-scale) and cursor-shape (B-WL-10,
+  cosmetic) are always `ok` lines. Exit status 1 when there is a problem, else 0.
 - Privacy: the output names no home path, user or host: `$HOME` becomes `~`, and `$USER`
   and the host name, as whole words, become `<user>` and `<host>`. Output make, model and
   description are not read (they can carry a serial number).

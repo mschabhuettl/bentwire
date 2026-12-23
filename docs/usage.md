@@ -101,7 +101,7 @@ result: warning (0 problem(s), 1 warning(s))
 
 It covers the versions of CLI and daemon, session type and compositor, the Wayland
 globals bentwired needs (layer-shell 4, compositor, shm, seat, xdg-shell), uses
-(viewporter, xdg-output, relative pointer, fractional-scale, cursor-shape),
+(viewporter, xdg-output, relative pointer, cursor-shape) or would like (fractional-scale),
 every output with mode, position and scale, the audio backends in the order the daemon
 tries them, espeak-ng, the config and state files, the character search roots, the tray
 host and the running daemon. A `problem` means bentwired cannot run or shows nothing,
