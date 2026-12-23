@@ -2244,8 +2244,9 @@ the menu. `--dump-frames DIR` writes
   each uses what the ones before left. A frame with a motion but no deltas (absolute
   motion after relative ones) takes the mapped motion as it is, with the applied origin
   until the origin is known; in a grab that had deltas such a frame is a motion the
-  compositor sent by itself after the surface moved (niri), so if only the press-time
-  origin maps it to the last position, that origin is known. The origin a grab learned
+  compositor sent by itself after the surface moved (niri): if only the press-time origin
+  maps it to the last position, the position stays, and on the second such motion that
+  origin is known (one can be an absolute motion that matches by chance). The origin a grab learned
   holds for the later grabs of the connection: a grab without any deltas (an absolute
   pointer, a tablet) cannot tell the two apart, since niri and a nested KWin send the same
   motions there. Reasons:

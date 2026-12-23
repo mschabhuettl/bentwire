@@ -1533,6 +1533,8 @@ struct GrabPos {
     pending: Option<(f64, f64)>,
     /// Last reported global position (a release reuses it).
     pos: (f64, f64),
+    /// Motions without deltas that only the press-time origin mapped to the last position.
+    still: u8,
 }
 
 /// B-WL-2: how long to wait before recreating a character surface the compositor closed
@@ -1551,6 +1553,7 @@ impl GrabPos {
             delta: None,
             pending: None,
             pos: press,
+            still: 0,
         }
     }
 
@@ -1581,9 +1584,10 @@ impl GrabPos {
     /// the last position plus the frame's delta. Several motions of one frame share its
     /// delta. A frame without deltas (absolute motion, or no relative-pointer events at
     /// all: KWin nested, no manager) takes the mapped motion as it is; in a grab that had
-    /// deltas before it is one the compositor made after the surface moved (niri), so the
-    /// cursor stood still: if only the press-time origin maps it to the last position,
-    /// that origin is known.
+    /// deltas before it is likely one the compositor made after the surface moved (niri),
+    /// with the cursor standing still: if only the press-time origin maps it to the last
+    /// position, the position stays, and on the second such motion that origin is known
+    /// (one could be an absolute motion that matched it by chance).
     fn motion(&mut self, local: (f64, f64), applied: (i32, i32)) -> (f64, f64) {
         let d = self.pending;
         let at = |o: (i32, i32)| (o.0 as f64 + local.0, o.1 as f64 + local.1);
@@ -1598,6 +1602,10 @@ impl GrabPos {
             && near(p, last)
             && !near(a, last)
         {
+            self.still += 1;
+            if self.still < 2 {
+                return last;
+            }
             self.press_time = Some(true);
         }
         let Some(d) = d else {
@@ -1999,6 +2007,16 @@ mod tests {
             g.end_frame();
         }
         assert_eq!(g.press_time, None);
+        // Review, under KWin: after a relative frame, an absolute motion that only the
+        // press-time origin maps to the last position. It does not teach that origin.
+        let mut g = GrabPos::new((116.0, 116.0), (100, 100));
+        g.relative((13.0, 0.0));
+        assert_eq!(g.motion((29.0, 16.0), (100, 100)), (129.0, 116.0));
+        g.end_frame();
+        g.motion((29.0, 16.0), (113, 100));
+        g.end_frame();
+        assert_eq!(g.press_time, None);
+        assert_eq!(g.motion((35.0, 16.0), (113, 100)), (148.0, 116.0));
     }
 
     #[test]

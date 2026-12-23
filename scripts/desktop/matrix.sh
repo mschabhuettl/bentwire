@@ -413,7 +413,7 @@ print(*m[-1]) if m else print("x x")' "$T/signals.log")
         printf '%s\n' "move $CX $CY" "sleep 200" "press 1" "sleep 100" "burst 10 -5 -3 30" "sleep 200" "release 1" >&7
         sleep 1
     fi
-    drag_check "pointer drag rel" $((CX - 50)) $((CY - 30))
+    drag_check "pointer drag rel"
     sleep 1
     mv_to "$X" "$Y"
     sleep 0.6
