@@ -555,7 +555,10 @@ impl App {
                     }
                 }
                 Output::OpenConfig => open_options(),
-                Output::Quit => self.quit = true,
+                Output::Quit => {
+                    log::debug!("exit: quit requested");
+                    self.quit = true;
+                }
             }
         }
         if !self.batch {

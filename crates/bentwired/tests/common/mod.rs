@@ -335,11 +335,42 @@ impl Env {
                 return s.code();
             }
             if t.elapsed() > Duration::from_secs(secs) {
+                eprintln!(
+                    "bentwired did not exit within {secs} s:\n{}",
+                    threads(d.id())
+                );
                 return None;
             }
             std::thread::sleep(Duration::from_millis(20));
         }
     }
+}
+
+/// What each thread of process `pid` is doing (state, kernel wait channel, system call),
+/// for a daemon that does not exit in time.
+fn threads(pid: u32) -> String {
+    let read = |p: std::path::PathBuf| std::fs::read_to_string(p).unwrap_or_default();
+    let mut out = String::new();
+    let Ok(dir) = std::fs::read_dir(format!("/proc/{pid}/task")) else {
+        return out;
+    };
+    for t in dir.flatten() {
+        let p = t.path();
+        let state = read(p.join("status"))
+            .lines()
+            .find(|l| l.starts_with("State:"))
+            .unwrap_or("")
+            .to_string();
+        out += &format!(
+            "  {} {} {} wchan={} syscall={}\n",
+            t.file_name().to_string_lossy(),
+            read(p.join("comm")).trim(),
+            state,
+            read(p.join("wchan")).trim(),
+            read(p.join("syscall")).trim(),
+        );
+    }
+    out
 }
 
 pub fn copy_dir(from: &Path, to: &Path) {

@@ -59,7 +59,10 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     match run(args) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(()) => {
+            log::debug!("exit: done");
+            ExitCode::SUCCESS
+        }
         Err(e) => {
             eprintln!("bentwired: {e}");
             ExitCode::from(1)
@@ -420,15 +423,20 @@ fn run(args: args::Args) -> Result<(), String> {
         app.tick();
         app.bridges.restart_due();
     }
+    log::debug!("exit: event loop left");
     // B-ADDON-5: nothing plays while the bridges stop (speech stopped with the core's Quit).
     app.audio = None;
     app.speech = None;
+    log::debug!("exit: audio and speech closed");
     app.bridges.stop_all();
+    log::debug!("exit: bridges stopped");
     let _ = conn.release_name(dbus::BUS_NAME);
+    log::debug!("exit: bus name released");
     // #50: no temp file of an unfinished sheet cache write is left after a normal exit.
     sheets::SheetCache {
         dir: config::sheet_cache_dir(),
     }
     .sweep();
+    log::debug!("exit: sheet cache swept");
     Ok(())
 }
