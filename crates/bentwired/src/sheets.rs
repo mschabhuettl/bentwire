@@ -333,11 +333,12 @@ mod tests {
     }
 
     /// The background write of `decode`, waited for: the entry of `png` reads back and the
-    /// write has released its claim (a later `decode` writes again).
+    /// write has released its claim (a later `decode` writes again). Up to 30 s: on a loaded
+    /// machine a debug-build write took over 5 s.
     fn wait_entry(c: &SheetCache, src: &Path, file: &str, png: &[u8]) -> Image {
         let k = key(src, file, png);
         let path = c.entry(&k);
-        for _ in 0..500 {
+        for _ in 0..3000 {
             if let Ok(img) = read(&path, &k)
                 && !PENDING.lock().unwrap().iter().any(|e| e.0 == path)
             {
