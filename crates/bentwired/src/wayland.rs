@@ -42,6 +42,10 @@ use wayland_client::{
     globals::registry_queue_init,
     protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_subsurface, wl_surface},
 };
+use smithay_client_toolkit::reexports::protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::{
+    Shape, WpCursorShapeDeviceV1,
+};
+use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
 use wayland_protocols::wp::relative_pointer::zv1::client::zwp_relative_pointer_v1::ZwpRelativePointerV1;
 use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
 use wayland_protocols::xdg::shell::client::xdg_positioner;
@@ -138,6 +142,11 @@ struct WlState {
     /// wl_pointer events), and whether the current frame has a wl_pointer.motion.
     frame_watch: Option<wl_pointer::WlPointer>,
     frame_motion: bool,
+    /// B-WL-10: wp_cursor_shape_manager_v1, the shape device of `pointer` and how often a
+    /// shape was set (Test1 snapshot).
+    cursor_shape: Option<CursorShapeManager>,
+    shape_device: Option<WpCursorShapeDeviceV1>,
+    shapes_set: u32,
     /// Global pointer position during a grab (B-WL-7, A-DESK-5).
     grab_pos: Option<GrabPos>,
     /// B-CFG-3: output names from kde_output_order_v1, primary first (and the list being
@@ -322,6 +331,9 @@ impl Wayland {
             rel_pointer: None,
             frame_watch: None,
             frame_motion: false,
+            cursor_shape: CursorShapeManager::bind(&globals, &qh).ok(),
+            shape_device: None,
+            shapes_set: 0,
             grab_pos: None,
             order: Vec::new(),
             order_pending: Vec::new(),
@@ -482,6 +494,7 @@ impl Backend for Wayland {
                 "configured": m.configured,
                 "buffer_attached": m.attached.is_some(),
             })),
+            "cursor_shape": {"device": s.shape_device.is_some(), "set": s.shapes_set},
             "outputs": s.outputs().iter().map(|o| json!({"id": o.id, "x": o.rect.x, "y": o.rect.y, "w": o.rect.w, "h": o.rect.h, "scale": o.scale})).collect::<Vec<_>>(),
         })
     }
@@ -1259,6 +1272,10 @@ impl SeatHandler for WlState {
                 } else {
                     self.frame_watch = Some(seat.get_pointer(qh, FrameWatch));
                 }
+                self.shape_device = self
+                    .cursor_shape
+                    .as_ref()
+                    .map(|m| m.get_shape_device(p, qh));
             }
         }
     }
@@ -1282,6 +1299,9 @@ impl SeatHandler for WlState {
             }
             if let Some(w) = self.frame_watch.take() {
                 w.release();
+            }
+            if let Some(d) = self.shape_device.take() {
+                d.destroy();
             }
             self.grab_pos = None;
             p.release();
@@ -1410,8 +1430,13 @@ impl PointerHandler for WlState {
                 })
             };
             match (&ev.kind, kind) {
-                (PointerEventKind::Enter { .. }, _) => {
+                (PointerEventKind::Enter { serial }, _) => {
                     self.pointer_surface = Some(ev.surface.clone());
+                    // B-WL-10: the arrow, not what the compositor showed before.
+                    if let Some(d) = &self.shape_device {
+                        d.set_shape(*serial, Shape::Default);
+                        self.shapes_set += 1;
+                    }
                     // On a menu the entry position counts as a motion: sway sends none
                     // for a pointer that stops where it entered.
                     let i = self.menu_item(kind, local);

@@ -97,14 +97,21 @@ const USED: [(&str, &str, &str, &str); 4] = [
     ),
 ];
 
-/// Globals bentwired would like but does not use yet (reported, never a warning).
-const WANTED: [(&str, &str, &str); 2] = [
+/// Globals reported, never a warning: one bentwired does not use yet, and the cursor shape
+/// (B-WL-10), which is cosmetic.
+const WANTED: [(&str, &str, &str, &str); 2] = [
     (
         "fractional-scale",
         "wp_fractional_scale_manager_v1",
         "exact fractional scale",
+        "not used yet",
     ),
-    ("cursor-shape", "wp_cursor_shape_manager_v1", "cursor shape"),
+    (
+        "cursor-shape",
+        "wp_cursor_shape_manager_v1",
+        "cursor shape",
+        "the arrow over the character",
+    ),
 ];
 
 pub fn checks(
@@ -226,15 +233,15 @@ pub fn checks(
                 None => check(id, Warning, format!("{what}: no {g}"), Some(hint)),
             });
         }
-        for (id, g, what) in WANTED {
+        for (id, g, what, note) in WANTED {
             v.push(match globals.get(g) {
                 Some(ver) => check(
                     id,
                     Ok,
-                    format!("{what}: {g} version {ver} offered (not used yet)"),
+                    format!("{what}: {g} version {ver} offered ({note})"),
                     None,
                 ),
-                None => check(id, Ok, format!("{what}: no {g} (not used yet)"), None),
+                None => check(id, Ok, format!("{what}: no {g} ({note})"), None),
             });
         }
         if let Some(e) = wl["connect_error"].as_str() {

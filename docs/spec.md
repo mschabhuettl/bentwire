@@ -1606,6 +1606,13 @@ Nothing else in v1 needs the global pointer.
   `popup_done` of either closes both. **bentwire decision.** Reason: the XP submenu
   behaviour without its hover delay; nested popups are how xdg-shell builds submenus.
 
+**B-WL-10 Pointer shape.** With `wp_cursor_shape_manager_v1` the daemon sets the `default`
+shape (the arrow) on every `wl_pointer.enter` of its surfaces (character, balloons, menu,
+submenu), also during a drag. Without the global it sets none, and the compositor shows
+what it showed before (often the arrow, sometimes the resize cursor of a window edge).
+**bentwire decision.** Reason: a client that sets no cursor leaves the image undefined;
+Agent kept the arrow over the character. It draws no cursor of its own (no cursor theme).
+
 **R-WIN-5 Focus.** The character and balloons never take focus or activate, except
 B-WL-8 (= agent-runtime R-WIN-5).
 
@@ -2508,8 +2515,8 @@ Exit status:
   espeak-ng, no viewporter, xdg-output or relative pointer, a fractional output without
   viewporter, a version mismatch, no tray host, a daemon that is neither running nor
   activatable, a configured character that is not installed); else `ok`. Globals
-  bentwired would like but does not use yet (fractional-scale, cursor-shape) are always
-  `ok` lines. Exit status 1 when there is a problem, else 0.
+  bentwired would like but does not use yet (fractional-scale) and cursor-shape (B-WL-10,
+  cosmetic) are always `ok` lines. Exit status 1 when there is a problem, else 0.
 - Privacy: the output names no home path, user or host: `$HOME` becomes `~`, and `$USER`
   and the host name, as whole words, become `<user>` and `<host>`. Output make, model and
   description are not read (they can carry a serial number).

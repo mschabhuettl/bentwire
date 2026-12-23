@@ -15,6 +15,9 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ### Added
 
+- The pointer is the arrow over the character, its balloons and its menu, where the
+  compositor offers `wp_cursor_shape_v1` (B-WL-10); before, it kept whatever the compositor
+  showed last, such as a resize cursor from a window edge.
 - aarch64 release binaries: a tarball, debug files, an `arm64` .deb and an `aarch64` .rpm on
   every release, built natively on an arm64 runner and installed and linted there in fresh
   containers; CI also tests on arm64. `bentwire-bin` on the AUR takes them on aarch64. The

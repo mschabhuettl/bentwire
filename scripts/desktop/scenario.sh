@@ -261,6 +261,7 @@ if [ "$COMP" = sway ] && [ -x "$BIN/examples/vptr" ]; then
 import re, sys
 log = open(sys.argv[1]).read()
 sys.exit(0 if re.search(r"member=Click\n\s*uint32 1\n\s*uint32 0\n\s*int32 " + sys.argv[2] + r"\n\s*int32 " + sys.argv[3] + r"\n\s*boolean false", log) else 1)' "$T/signals.log" "$CX" "$CY"
+    check "the arrow on pointer enter (B-WL-10, wp_cursor_shape_v1)" snap 's["backend"]["cursor_shape"]["device"] and s["backend"]["cursor_shape"]["set"] >= 1'
     N=$(grep -c 'member=Click' "$T/signals.log")
     sleep 0.6 # past double_click_ms
     vp "move $((X + 1)) $((Y + 1))" "press 1" "release 1"
