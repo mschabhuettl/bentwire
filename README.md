@@ -122,8 +122,9 @@ sudo pacman -S --needed rust base-devel pkgconf wayland libxkbcommon alsa-lib gi
 ### Debian, Ubuntu and Fedora
 
 Each [GitHub release](https://github.com/mschabhuettl/bentwire/releases) has a .deb (Debian
-13 trixie, Ubuntu 24.04 and newer) and an .rpm (Fedora 41 and newer) for x86_64. Download
-it and install it with the package manager, which pulls in the dependencies:
+13 trixie, Ubuntu 24.04 and newer) and an .rpm (Fedora 41 and newer) for x86_64 and for
+aarch64 (`arm64.deb`, `aarch64.rpm`). Download it and install it with the package manager,
+which pulls in the dependencies:
 
 ```sh
 sudo apt install ./bentwire_0.13.0-1_amd64.deb     # Debian, Ubuntu
@@ -161,7 +162,7 @@ sed -i "s|^ExecStart=.*|ExecStart=$HOME/.local/bin/bentwired|" ~/.config/systemd
 systemctl --user daemon-reload && systemctl --user enable --now bentwired
 ```
 
-Release binaries for x86_64 Linux are attached to each
+Release binaries for x86_64 and aarch64 Linux are attached to each
 [GitHub release](https://github.com/mschabhuettl/bentwire/releases).
 
 ### Flatpak

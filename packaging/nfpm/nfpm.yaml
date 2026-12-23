@@ -1,7 +1,8 @@
 # .deb and .rpm of the daemon and the CLIs, built by scripts/package-build.sh from a staged
 # root (the working directory, laid out like packaging/aur/bentwire/PKGBUILD package()). nfpm derives no
 # dependencies: they come from `objdump -p` of the release binaries (glibc 2.39 is the
-# newest symbol version, from the ubuntu-24.04 build). The rpm requires the sonames with
+# newest symbol version, from the ubuntu-24.04 builds; x86_64 and aarch64 need the same
+# versions, checked with `readelf -V` on the 0.14 binaries). The rpm requires the sonames with
 # the newest symbol version each binary needs, as rpmbuild would (`/usr/lib/rpm/elfdeps
 # --requires` on the binaries in a Fedora container).
 name: bentwire

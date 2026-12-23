@@ -128,15 +128,20 @@ other set):
 
 | Asset | Built by |
 |---|---|
-| `bentwire-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` | job `build` (binaries, builtin characters, packaging, clients, docs, man pages, licences) |
-| `bentwire-X.Y.Z-x86_64-unknown-linux-gnu-debug.tar.xz` | job `build`, the debug files of the five binaries (see "Debug files") |
-| `bentwire-X.Y.Z-x86_64.flatpak` | `.github/workflows/flatpak.yml` (renamed in `publish`) |
-| `bentwire_X.Y.Z-1_amd64.deb` | job `build`, `scripts/package-build.sh` from the same binaries |
-| `bentwire-X.Y.Z-1.x86_64.rpm` | job `build`, `scripts/package-build.sh` from the same binaries |
+| `bentwire-X.Y.Z-ARCH-unknown-linux-gnu.tar.gz` | job `build` (binaries, builtin characters, packaging, clients, docs, man pages, licences) |
+| `bentwire-X.Y.Z-ARCH-unknown-linux-gnu-debug.tar.xz` | job `build`, the debug files of the five binaries (see "Debug files") |
+| `bentwire_X.Y.Z-1_amd64.deb`, `bentwire_X.Y.Z-1_arm64.deb` | job `build`, `scripts/package-build.sh` from the same binaries |
+| `bentwire-X.Y.Z-1.x86_64.rpm`, `bentwire-X.Y.Z-1.aarch64.rpm` | job `build`, `scripts/package-build.sh` from the same binaries |
+| `bentwire-X.Y.Z-x86_64.flatpak` | `.github/workflows/flatpak.yml` (renamed in `publish`), x86_64 only |
 | `sha256sums.txt` | job `publish` |
 
+ARCH is `x86_64` and `aarch64`: job `build` runs once per architecture, natively on an
+x86_64 and an arm64 runner (`ubuntu-24.04-arm`), and `packages-check` and `packages-lint`
+check the packages of each on a runner of the same architecture.
+
 `sha256sums.txt` must list every other asset, one `<sha256>  <name>` line each. Only the
-tarball's name may contain `tar.gz`: the AUR update reads its line with `grep tar.gz`.
+tarballs' names contain `unknown-linux-gnu.tar.gz`: the AUR update reads their lines with
+`grep unknown-linux-gnu.tar.gz`.
 After the release, check it against the downloaded assets:
 
 ```sh
@@ -199,8 +204,8 @@ Unpacked into `/` instead, the files sit where gdb looks by default (`/usr/lib/d
 ## After the release
 
 1. AUR: update `pkgver`, `pkgrel=1` and the checksums of the three packages
-   (`bentwire` from the tag archive, `bentwire-bin` from the tarball line of
-   `sha256sums.txt`, `bentwire-git` unchanged), regenerate `.SRCINFO`, commit them in
+   (`bentwire` from the tag archive, `bentwire-bin` from the two tarball lines of
+   `sha256sums.txt`, x86_64 and aarch64, `bentwire-git` unchanged), regenerate `.SRCINFO`, commit them in
    `packaging/aur/` and push each to its AUR repository. Then, in a fresh Arch container,
    install each with `yay -S` and check the installed version with `pacman -Q`.
 2. Install the published assets in fresh containers: the Flatpak bundle with

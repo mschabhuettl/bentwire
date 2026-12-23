@@ -13,9 +13,17 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   next rescan (`bentwire characters`, SIGHUP) replaces a character that is gone
   by the default, also a chosen one, and clears the choice (#50).
 
+### Added
+
+- aarch64 release binaries: a tarball, debug files, an `arm64` .deb and an `aarch64` .rpm on
+  every release, built natively on an arm64 runner and installed and linted there in fresh
+  containers; CI also tests on arm64. `bentwire-bin` on the AUR takes them on aarch64. The
+  Flatpak bundle stays x86_64.
+
 ### Changed
 
-- Dependencies updated within their versions (`cargo update`).
+- Dependencies updated within their versions (`cargo update`); CI and the release build
+  with Rust 1.100.1.
 
 ## [0.13.0] - 2026-12-10
 
