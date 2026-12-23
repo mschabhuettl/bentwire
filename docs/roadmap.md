@@ -126,7 +126,8 @@ track the current state.
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
 - aarch64 release binaries (Asahi and other ARM laptops).
 - `wp_cursor_shape_v1` for the pointer over the character and the menu.
-- `wp_fractional_scale_v1` for exact buffers at fractional scales.
+- ~~`wp_fractional_scale_v1` for exact buffers at fractional scales~~: tried and left out,
+  no visible gain for pictures composed at integer densities (B-WL-6).
 - niri: keep the character under an absolute pointer (tablet) during a drag.
 
 ## Own characters (after 0.2)

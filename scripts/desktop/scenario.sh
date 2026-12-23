@@ -338,6 +338,7 @@ elif [ "$COMP" = kwin ] && [ -x "$BIN/examples/kwptr" ]; then
     check "cursor crossed onto the right output" test "${CUX%.*}" -ge "$LW"
     check "drag left to right keeps the character under the cursor (B-WL-7)" under_cursor
     check "dropped surface recreated on the right output (B-WL-4)" on_output "$LW"
+    check "the arrow on pointer enter (B-WL-10, wp_cursor_shape_v1)" snap 's["backend"]["cursor_shape"]["device"] and s["backend"]["cursor_shape"]["set"] >= 1'
     kw_drag $((LW + 100)) 92 -13 0 1
     check "cursor crossed onto the left output at mouse rate" test "${CUX%.*}" -lt "$LW"
     check "drag at mouse rate keeps the character under the cursor (B-WL-7)" under_cursor
