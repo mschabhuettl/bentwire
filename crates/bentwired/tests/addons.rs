@@ -286,7 +286,7 @@ fn b_addon_2_3_cli_install_list_enable_disable_remove() {
 /// B-ADDON-3, B-ADDON-4: a running daemon is told by the CLI and lists a character add-on
 /// after install and enable, not after disable; a reinstall with a changed manifest of the
 /// same size is read again (the discovery cache keys on modification time and size); a
-/// chosen character whose add-on is removed is replaced.
+/// chosen character whose add-on is removed stays the choice and is back with the add-on.
 #[test]
 fn b_addon_4_character_addon_with_a_running_daemon() {
     let mut e = Env::new("addchar");
@@ -312,8 +312,8 @@ fn b_addon_4_character_addon_with_a_running_daemon() {
     std::fs::write(&m, text.replace("\"Pebble\"", "\"Gravel\"")).unwrap();
     assert_eq!(cli(&e, &["addons", "install", pack.to_str().unwrap()]).0, 0);
     wait_until("new name listed", 10, || chars().contains("grit\tGravel"));
-    // Chosen: once its add-on is removed, the character that is gone is replaced by the
-    // default (B-CHAR-4, #50).
+    // Chosen: while its add-on is removed the default stands in, and the choice stays
+    // (B-CHAR-4, #50): installed again, grit is current again.
     assert_eq!(cli(&e, &["select", "grit"]).0, 0);
     assert_eq!(cli(&e, &["addons", "remove", "grit-pack"]).0, 0);
     wait_until("grit removed", 10, || !chars().contains("grit\t"));
@@ -324,6 +324,9 @@ fn b_addon_4_character_addon_with_a_running_daemon() {
         (0, true),
         "{so}"
     );
+    assert_eq!(cli(&e, &["addons", "install", pack.to_str().unwrap()]).0, 0);
+    wait_until("grit back", 10, || chars().contains("grit\tGravel"));
+    assert_eq!(e.character(), "grit");
 }
 
 /// B-ADDON-5: a bridge that exits is restarted after 1 s, then 2 s (backoff); a disabled one

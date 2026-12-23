@@ -10,8 +10,9 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 ### Fixed
 
 - A removed character pack no longer leaves its character on screen until a restart: the
-  next rescan (`bentwire characters`, SIGHUP) replaces a character that is gone
-  by the default, also a chosen one, and clears the choice (#50).
+  next rescan (`bentwire characters`, SIGHUP) shows the default in place of a chosen
+  character that is gone, and keeps the choice; when the pack or add-on is back, the chosen
+  character is current again (#50).
 
 ### Added
 

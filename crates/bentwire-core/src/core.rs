@@ -214,8 +214,10 @@ pub struct Core {
     locale: LocaleEnv,
     lang: Lang,
     state_file: Option<StateFile>,
-    /// The user chose the character (B-CHAR-4).
+    /// The user chose the character (B-CHAR-4), and which one: it stays the choice while
+    /// it is not installed and is current again once it is (#50).
     chosen: bool,
+    choice: Option<String>,
     /// Size factor (B-SCALE-1) and whether the user chose it.
     scale: u32,
     scale_chosen: bool,
@@ -314,6 +316,11 @@ impl Core {
             locale: init.locale,
             lang,
             chosen: init.state.as_ref().is_some_and(|s| s.chosen),
+            choice: init
+                .state
+                .as_ref()
+                .filter(|s| s.chosen)
+                .map(|s| s.character.clone()),
             state_file: init.state,
             catalog,
             loader: init.loader,
@@ -657,7 +664,12 @@ impl Core {
 
     fn state_snapshot(&self) -> Option<StateFile> {
         self.ch.as_ref().map(|c| StateFile {
-            character: c.model.id.clone(),
+            // #50: the choice, also while another character stands in for it.
+            character: self
+                .choice
+                .clone()
+                .filter(|_| self.chosen)
+                .unwrap_or_else(|| c.model.id.clone()),
             left: c.x,
             top: c.y,
             visible: c.visible,
@@ -792,6 +804,7 @@ impl Core {
                             self.close_gallery(false, false);
                         }
                         self.chosen = true;
+                        self.choice = Some(id);
                         self.switch_to(m, false, false);
                     }
                 }
@@ -2215,6 +2228,7 @@ impl Core {
             -27 => {
                 self.close_gallery(false, false);
                 self.chosen = true;
+                self.choice = self.ch.as_ref().map(|c| c.model.id.clone());
                 self.mark_dirty();
             }
             _ => self.close_gallery(true, false),
@@ -2320,27 +2334,21 @@ impl Core {
             }
             self.refresh_ask();
         } else if default {
-            let gone = self
-                .ch
-                .as_ref()
-                .is_some_and(|ch| !self.catalog.iter().any(|e| e.id == ch.model.id));
-            if gone {
-                self.chosen = false;
-            }
-            if !self.chosen || self.ch.is_none() {
-                self.apply_default();
-            }
+            self.apply_default();
         }
     }
 
-    /// B-CHAR-4 steps 2 to 5 for a running daemon whose user never chose a character, or
-    /// the start selection when none loaded yet.
+    /// B-CHAR-4 for a running daemon: the user's choice while it is installed, else steps
+    /// 2 to 5; or the start selection when none loaded yet.
     fn apply_default(&mut self) {
         let Some(cur) = self.ch.as_ref().map(|c| c.model.id.clone()) else {
             return self.select_initial();
         };
         let ids: Vec<String> = self.catalog.iter().map(|c| c.id.clone()).collect();
-        for id in l10n::startup_candidates(None, self.config.character.as_deref(), &ids) {
+        let choice = self.choice.clone().filter(|_| self.chosen);
+        for id in
+            l10n::startup_candidates(choice.as_deref(), self.config.character.as_deref(), &ids)
+        {
             if id == cur {
                 return;
             }

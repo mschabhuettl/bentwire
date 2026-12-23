@@ -582,21 +582,51 @@ fn b_char_1_rescan_on_use_and_b_char_4_default_when_not_chosen() {
     assert_eq!(s.heading[0].runs[0].text, "Name");
 }
 
-/// #50: a rescan that no longer finds the current character replaces it by the default,
-/// also a chosen one, and clears the choice.
+/// #50: a rescan that no longer finds the chosen character shows the default but keeps the
+/// choice; once the character is back (rescan or restart) it is current again. Only a new
+/// choice replaces it.
 #[test]
-fn b_char_4_rescan_replaces_a_removed_chosen_character() {
-    let all = vec![character("wire", 100), character("merlin", 100)];
-    let (mut t, inst) = T::installed(all, &["wire", "merlin"], None);
+fn b_char_4_a_removed_chosen_character_stays_the_choice() {
+    let all = || {
+        vec![
+            character("wire", 100),
+            character("merlin", 100),
+            character("genie", 100),
+        ]
+    };
+    let ids = |t: &mut T| t.call(Call::ListCharacters).unwrap();
+    let (mut t, inst) = T::installed(all(), &["wire", "merlin"], None);
     t.advance(1000);
     t.call(Call::Select("merlin".into())).unwrap();
-    assert_eq!(t.core.properties().character, "merlin");
     inst.borrow_mut().retain(|i| i != "merlin");
-    t.call(Call::ListCharacters).unwrap();
+    ids(&mut t);
     assert_eq!(t.core.properties().character, "wire");
     t.advance(t.now + 2000);
     let s = last_persist(&t).unwrap();
-    assert_eq!((s.character.as_str(), s.chosen), ("wire", false));
+    assert_eq!((s.character.as_str(), s.chosen), ("merlin", true));
+    // Back: current again.
+    inst.borrow_mut().push("merlin".into());
+    ids(&mut t);
+    assert_eq!(t.core.properties().character, "merlin");
+    // A restart while it is missing shows the default and keeps the choice.
+    let (mut t, inst) = T::installed(all(), &["wire"], Some(s.clone()));
+    t.advance(1000);
+    assert_eq!(t.core.properties().character, "wire");
+    t.advance(t.now + 2000);
+    assert_eq!(
+        last_persist(&t).map(|s| (s.character, s.chosen)),
+        Some(("merlin".into(), true))
+    );
+    inst.borrow_mut().push("merlin".into());
+    ids(&mut t);
+    assert_eq!(t.core.properties().character, "merlin");
+    // A new choice replaces it: genie stays when merlin comes back.
+    inst.borrow_mut().retain(|i| i != "merlin");
+    inst.borrow_mut().push("genie".into());
+    t.call(Call::Select("genie".into())).unwrap();
+    inst.borrow_mut().push("merlin".into());
+    ids(&mut t);
+    assert_eq!(t.core.properties().character, "genie");
 }
 
 #[test]

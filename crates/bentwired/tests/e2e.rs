@@ -1274,9 +1274,10 @@ fn b_char_1_new_characters_without_restart_and_select_hints() {
     assert_eq!(e.character(), "slate");
 }
 
-/// #50: after its pack is removed, the next listing replaces a chosen character that is gone.
+/// #50: after its pack is removed, the next listing shows the default in place of the chosen
+/// character; once it is back, it is current again.
 #[test]
-fn b_char_4_removed_pack_replaces_the_chosen_character() {
+fn b_char_4_removed_pack_keeps_the_chosen_character() {
     let e = ready("removed");
     let user = e.dir.join("data/bentwire/characters");
     copy_dir(&fixtures().join("pebble"), &user.join("quartz"));
@@ -1288,6 +1289,10 @@ fn b_char_4_removed_pack_replaces_the_chosen_character() {
     assert_eq!(code, 0, "{se}");
     assert_eq!(so, "pebble\tPebble\t*\n");
     assert_eq!(e.character(), "pebble");
+    copy_dir(&fixtures().join("pebble"), &user.join("quartz"));
+    let (code, _, se) = out(&e.cli(&["characters"]));
+    assert_eq!(code, 0, "{se}");
+    assert_eq!(e.character(), "quartz");
 }
 
 /// A fake bentwire-classics release (no Microsoft data): `classics/` holds a pack.toml, the
