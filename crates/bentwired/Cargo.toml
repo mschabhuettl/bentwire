@@ -4,6 +4,7 @@ description = "bentwire daemon: Microsoft Agent style desktop characters on Wayl
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 publish = false
 
 [dependencies]

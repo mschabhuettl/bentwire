@@ -4,6 +4,7 @@ description = "Generator for synthetic ACS, ACF/ACA, ACF/AAF and ACT test files"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 publish = false
 
 [dependencies]
