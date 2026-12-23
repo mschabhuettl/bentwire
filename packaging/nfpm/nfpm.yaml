@@ -5,7 +5,8 @@
 # the newest symbol version each binary needs, as rpmbuild would (`/usr/lib/rpm/elfdeps
 # --requires` on the binaries in a Fedora container).
 name: bentwire
-arch: amd64
+# amd64 or arm64, from scripts/package-build.sh.
+arch: ${ARCH}
 platform: linux
 version: ${VERSION}
 release: "1"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds bentwire_VERSION-1_amd64.deb and bentwire-VERSION-1.x86_64.rpm into OUTDIR from
-# release binaries in BINDIR and this checkout (packaging/nfpm/nfpm.yaml, needs nfpm).
+# Builds bentwire_VERSION-1_ARCH.deb and bentwire-VERSION-1.ARCH.rpm (amd64 and x86_64, or
+# arm64 and aarch64, after the machine of the binaries) into OUTDIR from release binaries
+# in BINDIR and this checkout (packaging/nfpm/nfpm.yaml, needs nfpm).
 # The staged layout follows packaging/aur/bentwire/PKGBUILD package().
 #
 # usage: scripts/package-build.sh VERSION BINDIR OUTDIR
@@ -11,6 +12,12 @@ OUTDIR=${3:?usage: package-build.sh VERSION BINDIR OUTDIR}
 mkdir -p "$OUTDIR"
 OUTDIR=$(realpath "$OUTDIR")
 cd "$(dirname "$0")/.."
+# nfpm takes Go's names and writes the Debian and rpm ones.
+case $(readelf -h "$BINDIR/bentwired" | sed -n 's/^ *Machine: *//p') in
+    *X86-64) ARCH=amd64 ;;
+    AArch64) ARCH=arm64 ;;
+    *) echo "package-build: unknown machine of $BINDIR/bentwired" >&2; exit 1 ;;
+esac
 STAGE=$(mktemp -d)
 trap 'rm -rf "${STAGE:?}"' EXIT
 
@@ -63,7 +70,7 @@ CHANGELOG
 chmod -R u=rwX,go=rX "$STAGE"
 # nfpm reads the contents relative to the working directory.
 CONFIG=$PWD/packaging/nfpm/nfpm.yaml
-export VERSION
+export VERSION ARCH
 for p in deb rpm; do
     (cd "$STAGE" && nfpm package --config "$CONFIG" --packager "$p" --target "$OUTDIR/")
 done

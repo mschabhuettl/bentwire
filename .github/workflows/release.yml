@@ -12,12 +12,19 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  TARGET: x86_64-unknown-linux-gnu
 
 jobs:
-  # Binaries, the tarball and the .deb and .rpm made from the same binaries.
+  # Binaries, the tarball and the .deb and .rpm made from the same binaries, natively on
+  # an x86_64 and an arm64 runner.
   build:
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.arch }}-unknown-linux-gnu
     steps:
       - uses: actions/checkout@v7
       - name: Version
@@ -32,7 +39,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.100.1"
-          targets: x86_64-unknown-linux-gnu
+          targets: ${{ env.TARGET }}
       # Line tables, the debug info moved into one archive of files named by GNU build id,
       # laid out as under /usr/lib/debug, reproducible (docs/releasing.md, "Debug files");
       # the binaries in the tarball, .deb and .rpm are these and keep the build id note.
@@ -63,7 +70,7 @@ jobs:
             "target/$TARGET/release" dist
       - uses: actions/upload-artifact@v7
         with:
-          name: dist
+          name: dist-${{ matrix.arch }}
           path: |
             dist/*.tar.gz
             dist/*.tar.xz
@@ -73,44 +80,52 @@ jobs:
 
   packages-check:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
-        include:
+        arch: [x86_64, aarch64]
+        target:
           - { ext: deb, image: "docker.io/library/debian:trixie" }
           - { ext: deb, image: "docker.io/library/ubuntu:24.04" }
           - { ext: rpm, image: "docker.io/library/fedora:43" }
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: dist
+          name: dist-${{ matrix.arch }}
           path: dist
       - name: Install, run and remove in a fresh container
         env:
           CONTAINER: docker
-        run: scripts/package-check.sh dist/*.${{ matrix.ext }} "${{ matrix.image }}"
+        run: scripts/package-check.sh dist/*.${{ matrix.target.ext }} "${{ matrix.target.image }}"
 
   # lintian (Debian trixie's version) and rpmlint (Fedora 43's version) on the packages;
   # accepted findings: docs/releasing.md, "Package lint".
   packages-lint:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
-        include:
+        arch: [x86_64, aarch64]
+        target:
           - { ext: deb, image: "docker.io/library/debian:trixie" }
           - { ext: rpm, image: "docker.io/library/fedora:43" }
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: dist
+          name: dist-${{ matrix.arch }}
           path: dist
       - name: lintian or rpmlint in a fresh container
         env:
           CONTAINER: docker
-        run: scripts/package-lint.sh dist/*.${{ matrix.ext }} "${{ matrix.image }}"
+        run: scripts/package-lint.sh dist/*.${{ matrix.target.ext }} "${{ matrix.target.image }}"
 
   flatpak:
     uses: ./.github/workflows/flatpak.yml
@@ -134,11 +149,15 @@ jobs:
         run: |
           cd release
           mv bentwire-x86_64.flatpak "bentwire-$VERSION-x86_64.flatpak"
-          # Exactly these; only the tarball's name may contain "tar.gz" (the AUR scripts
-          # grep for it in sha256sums.txt).
-          expected=$(printf '%s\n' "bentwire-$VERSION-$TARGET.tar.gz" \
-            "bentwire-$VERSION-$TARGET-debug.tar.xz" "bentwire-$VERSION-x86_64.flatpak" \
-            "bentwire_$VERSION-1_amd64.deb" "bentwire-$VERSION-1.x86_64.rpm" | sort)
+          # Exactly these; only the tarballs' names contain "unknown-linux-gnu.tar.gz" (the
+          # AUR update greps for it in sha256sums.txt).
+          expected=$(printf '%s\n' "bentwire-$VERSION-x86_64.flatpak" \
+            "bentwire-$VERSION-x86_64-unknown-linux-gnu.tar.gz" \
+            "bentwire-$VERSION-x86_64-unknown-linux-gnu-debug.tar.xz" \
+            "bentwire_$VERSION-1_amd64.deb" "bentwire-$VERSION-1.x86_64.rpm" \
+            "bentwire-$VERSION-aarch64-unknown-linux-gnu.tar.gz" \
+            "bentwire-$VERSION-aarch64-unknown-linux-gnu-debug.tar.xz" \
+            "bentwire_$VERSION-1_arm64.deb" "bentwire-$VERSION-1.aarch64.rpm" | sort)
           actual=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
           if [ "$actual" != "$expected" ]; then
             printf 'unexpected release assets:\n%s\nexpected:\n%s\n' "$actual" "$expected"
