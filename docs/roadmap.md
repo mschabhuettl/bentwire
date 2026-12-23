@@ -113,13 +113,21 @@ track the current state.
 - A soak test that watches CPU, memory, file descriptors and threads for hours.
 - A guided hardware test with one report for the open issues #4, #5, #7 and #8.
 
-## 0.13 (proposed)
+## 0.13 "Mascots"
 
-- Results of the owner's hardware test first.
+- `bentwire characters install mascots`: Ferris, Tux and the Go gopher, drawn anew by code
+  (issue #25).
+- The vector rig of `bentwire-convert` is open to other crates.
+- Fixes from the classics session (issues #50 to #53), a byte limit for the sheet cache's
+  background writes.
+
+## 0.14 (proposed)
+
+- Results of the owner's hardware test first (issues #4, #5, #7, #8).
 - aarch64 release binaries (Asahi and other ARM laptops).
+- `wp_cursor_shape_v1` for the pointer over the character and the menu.
+- `wp_fractional_scale_v1` for exact buffers at fractional scales.
 - niri: keep the character under an absolute pointer (tablet) during a drag.
-- `wp_cursor_shape_v1` for the pointer over the character and the menu;
-  `wp_fractional_scale_v1` for exact buffers at fractional scales.
 
 ## Own characters (after 0.2)
 
