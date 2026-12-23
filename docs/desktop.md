@@ -86,26 +86,28 @@ CI runs the sway column on every push (Ubuntu's sway). Tested versions and resul
 (2026-12):
 
 <!-- matrix:begin -->
-| Compositor | start | show | screen | balloon | ask | menu | pointer click | pointer drag | pointer drag rel | scale 1.25 | scale 1.5 | scale 2 | scale 1 | two outputs | move across | normal window | fullscreen | hide |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| sway 1.11 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| kwin 6.6.7 | ok | ok | - | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| labwc 0.20.3 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| wayfire 0.11.0 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| niri 26.04 | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | ok | - | - | ok | covers | ok |
-| cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | - | - | ok | covers | ok |
-| river 0.5.2 | ok | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| hyprland 0.57.2 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| Compositor | start | show | screen | balloon | ask | menu | pointer click | pointer drag | pointer drag rel | pointer drag abs again | scale 1.25 | scale 1.5 | scale 2 | scale 1 | two outputs | move across | normal window | fullscreen | hide |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| sway 1.11 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| kwin 6.6.7 | ok | ok | - | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| labwc 0.20.3 | ok | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| wayfire 0.11.0 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| niri 26.04 | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | ok | ok | - | - | ok | covers | ok |
+| cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | - | ok | ok | ok | ok | - | - | ok | covers | ok |
+| river 0.5.2 | ok | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| hyprland 0.57.2 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
 
 `ok` passed, `-` not run, **FAIL** failed; fullscreen: `covers` means the fullscreen
 window is drawn over the character (the B-WL-3 expectation), `under` that the character
 stays above it. Why a check did not run or failed:
 
 - kwin 6.6.7, screen: not run, no screenshot: compositor doesn't support wlr-screencopy-unstable-v1
+- labwc 0.20.3, pointer drag rel: fail, released at 191,151, the cursor was at 166,136; character at 175,135
 - niri 26.04, pointer drag: fail, released at -69,-5, the cursor was at 166,136; character at -85,-21
 - niri 26.04, two outputs: not run, one output only (nested in one window)
 - niri 26.04, move across: not run, one output only
 - cosmic 1.12.0, pointer drag rel: not run, no virtual pointer or fake input protocol
+- cosmic 1.12.0, pointer drag abs again: not run, no virtual pointer or fake input protocol
 - cosmic 1.12.0, pointer click: not run, no virtual pointer or fake input protocol
 - cosmic 1.12.0, pointer drag: not run, no virtual pointer or fake input protocol
 - cosmic 1.12.0, two outputs: not run, one output only (nested in one window)
@@ -134,6 +136,13 @@ What this means:
   niri's motions are the same as a nested KWin's, so the first drag of a session before
   any mouse drag drifts away from the cursor. Reproduction: `scripts/desktop/matrix.sh
   niri`, checks "pointer drag" (fails) and "pointer drag abs again" (passes).
+- **labwc, mouse drag**: during a drag labwc sends a `wl_pointer.motion` only for every
+  other relative motion (with `zwlr_virtual_pointer_v1` here: 10 `relative_motion`, 5
+  motions). bentwire drops the deltas of a frame without a motion (B-WL-7: that is how
+  KWin's edge barrier between outputs holds the cursor), so the character moves half as
+  far as the cursor. Seen since 0.14 adds the end point to the check; older versions did
+  the same. Reproduction: `scripts/desktop/matrix.sh labwc`, check "pointer drag rel".
+  Open.
 - **cosmic-comp** nested has no virtual pointer protocol (no pointer checks) and one
   output; **niri** nested has one output.
 - **KWin** `--virtual` cannot take screenshots here (no render node); it is checked through

@@ -2246,10 +2246,10 @@ the menu. `--dump-frames DIR` writes
   until the origin is known; in a grab that had deltas such a frame is a motion the
   compositor sent by itself after the surface moved (niri): if only the press-time origin
   maps it to the last position, the position stays, and on the second such motion that
-  origin is known (one can be an absolute motion that matches by chance). The origin a grab learned
-  holds for the later grabs of the connection: a grab without any deltas (an absolute
-  pointer, a tablet) cannot tell the two apart, since niri and a nested KWin send the same
-  motions there. Reasons:
+  origin is known (one can be an absolute motion that matches by chance). Once a grab
+  learned it that way, later grabs of the connection map with the press-time origin while
+  they have no deltas: a grab without any deltas (an absolute pointer, a tablet) cannot
+  tell the two apart, since niri and a nested KWin send the same motions there. Reasons:
   the deltas are not the cursor's motion, since a frame in which the compositor holds the
   cursor for part of its delta (KWin's edge barrier in the frames that reach and leave the
   edge between two outputs, and while it holds x as y moves; the layout edge) carries a

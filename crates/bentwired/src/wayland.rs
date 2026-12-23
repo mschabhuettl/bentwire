@@ -149,9 +149,10 @@ struct WlState {
     shapes_set: u32,
     /// Global pointer position during a grab (B-WL-7, A-DESK-5).
     grab_pos: Option<GrabPos>,
-    /// `GrabPos::press_time` once a grab learned it: the compositor does not change, and a
-    /// grab without relative-pointer deltas (an absolute pointer) cannot learn it (niri).
-    grab_origin: Option<bool>,
+    /// A grab learned the press-time origin from motions niri sends while the cursor stands
+    /// still (`GrabPos::kept`): a grab without relative-pointer deltas (an absolute
+    /// pointer) cannot learn it, and the compositor does not change.
+    grab_origin: bool,
     /// B-CFG-3: output names from kde_output_order_v1, primary first (and the list being
     /// received), and the output the compositor chose for an unbound layer surface.
     order: Vec<String>,
@@ -338,7 +339,7 @@ impl Wayland {
             shape_device: None,
             shapes_set: 0,
             grab_pos: None,
-            grab_origin: None,
+            grab_origin: false,
             order: Vec::new(),
             order_pending: Vec::new(),
             chosen: None,
@@ -1405,14 +1406,14 @@ impl PointerHandler for WlState {
             match &ev.kind {
                 PointerEventKind::Press { .. } if matches!(kind, SurfKind::Core(_)) => {
                     let mut g = GrabPos::new(pos, origin);
-                    g.press_time = self.grab_origin;
+                    g.kept = self.grab_origin;
                     self.grab_pos = Some(g);
                 }
                 PointerEventKind::Motion { .. } => {
                     if let (Some(g), Some(_)) = (&mut self.grab_pos, &self.grab) {
                         pos = g.motion(local, origin);
-                        if g.press_time.is_some() {
-                            self.grab_origin = g.press_time;
+                        if g.still >= 2 {
+                            self.grab_origin = true;
                         }
                         log::debug!(
                             "grab motion delta={:?} local={local:?} applied={origin:?} -> {pos:?}",
@@ -1535,6 +1536,9 @@ struct GrabPos {
     pos: (f64, f64),
     /// Motions without deltas that only the press-time origin mapped to the last position.
     still: u8,
+    /// An earlier grab learned the press-time origin from such motions (niri); used while
+    /// this grab has had no deltas.
+    kept: bool,
 }
 
 /// B-WL-2: how long to wait before recreating a character surface the compositor closed
@@ -1554,6 +1558,7 @@ impl GrabPos {
             pending: None,
             pos: press,
             still: 0,
+            kept: false,
         }
     }
 
@@ -1609,7 +1614,8 @@ impl GrabPos {
             self.press_time = Some(true);
         }
         let Some(d) = d else {
-            self.pos = if self.press_time == Some(true) { p } else { a };
+            let press_time = self.press_time == Some(true) || self.kept && self.delta.is_none();
+            self.pos = if press_time { p } else { a };
             return self.pos;
         };
         if self.press_time.is_none() {
@@ -1984,9 +1990,10 @@ mod tests {
             g.end_frame();
         }
         assert_eq!(g.press_time, Some(true));
+        assert!(g.still >= 2);
         // The same with an absolute pointer once a mouse drag taught the origin.
         let mut g = GrabPos::new((216.0, 166.0), (200, 150));
-        g.press_time = Some(true);
+        g.kept = true;
         let mut applied = (200, 150);
         for k in 1..=10 {
             let want = (216.0 - 5.0 * k as f64, 166.0 - 3.0 * k as f64);
@@ -2017,6 +2024,44 @@ mod tests {
         g.end_frame();
         assert_eq!(g.press_time, None);
         assert_eq!(g.motion((35.0, 16.0), (113, 100)), (148.0, 116.0));
+    }
+
+    #[test]
+    fn b_wl_7_labwc_mouse_then_absolute_drag() {
+        // labwc 0.20.3 (matrix log): a mouse drag of ten (-5, -3) steps from (216, 166) on
+        // a surface at (200, 150); the motions as logged.
+        let mut g = GrabPos::new((216.0, 166.0), (200, 150));
+        let mouse = [
+            ((11.0, 13.0), (200, 150)),
+            ((6.0, 10.0), (195, 147)),
+            ((1.0, 7.0), (190, 144)),
+            ((-4.0, 4.0), (185, 141)),
+            ((-9.0, 1.0), (180, 138)),
+        ];
+        for (local, applied) in mouse {
+            g.relative((-5.0, -3.0));
+            g.motion(local, applied);
+            g.end_frame();
+        }
+        // No motion niri-style without deltas: nothing is kept for later grabs.
+        assert!(g.still < 2);
+        // The absolute drag after it, as logged: mapped with the applied origin, it ends
+        // under the cursor.
+        let mut g = GrabPos::new((216.0, 166.0), (200, 150));
+        let abs = [
+            ((11.0, 13.0), (200, 150)),
+            ((6.0, 10.0), (195, 147)),
+            ((11.0, 13.0), (185, 141)),
+            ((6.0, 10.0), (180, 138)),
+            ((11.0, 13.0), (170, 132)),
+            ((6.0, 10.0), (165, 129)),
+            ((11.0, 13.0), (155, 123)),
+        ];
+        for (local, applied) in abs {
+            g.motion(local, applied);
+            g.end_frame();
+        }
+        assert_eq!(g.pos, (166.0, 136.0));
     }
 
     #[test]

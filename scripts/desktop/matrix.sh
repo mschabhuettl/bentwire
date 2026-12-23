@@ -365,9 +365,8 @@ if [ -n "$PTR" ]; then
     CX=$((X + 16)) CY=$((Y + 16))
     # drag_check <check> [CURSOR_X CURSOR_Y]: after a drag that grabbed the character at
     # (16, 16), the release position of DragComplete minus (16, 16) must be where the
-    # character is, within 1 px (it stayed under the cursor, B-WL-7), and, for an absolute
-    # drag, the cursor position the commands moved to. Relative drags give no expected
-    # position: labwc drops every other virtual relative motion, so the cursor moves less.
+    # character is, within 1 px (it stayed under the cursor, B-WL-7), and the cursor
+    # position the commands moved to.
     drag_check() {
         local L TP P
         sleep 1
@@ -413,7 +412,7 @@ print(*m[-1]) if m else print("x x")' "$T/signals.log")
         printf '%s\n' "move $CX $CY" "sleep 200" "press 1" "sleep 100" "burst 10 -5 -3 30" "sleep 200" "release 1" >&7
         sleep 1
     fi
-    drag_check "pointer drag rel"
+    drag_check "pointer drag rel" $((CX - 50)) $((CY - 30))
     sleep 1
     mv_to "$X" "$Y"
     sleep 0.6
