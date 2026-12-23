@@ -127,8 +127,8 @@ aarch64 (`arm64.deb`, `aarch64.rpm`). Download it and install it with the packag
 which pulls in the dependencies:
 
 ```sh
-sudo apt install ./bentwire_0.13.0-1_amd64.deb     # Debian, Ubuntu
-sudo dnf install ./bentwire-0.13.0-1.x86_64.rpm    # Fedora
+sudo apt install ./bentwire_0.14.0-1_amd64.deb     # Debian, Ubuntu
+sudo dnf install ./bentwire-0.14.0-1.x86_64.rpm    # Fedora
 ```
 
 They install the same files as the Arch package (below `/usr`): `bentwire say hello` starts
@@ -173,7 +173,7 @@ Hermit, Cron, Blink, Greybeard, Floppy and espeak-ng). The runtime comes from Fl
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user bentwire-0.13.0-x86_64.flatpak
+flatpak install --user bentwire-0.14.0-x86_64.flatpak
 flatpak run --command=bentwire org.bentwire.Agent say hello   # starts the daemon on demand
 flatpak run --command=bentwire org.bentwire.Agent characters install classics
 ```

@@ -1484,7 +1484,9 @@ Nothing else in v1 needs the global pointer.
   could only be that picture resampled. Tried for 0.14: by the nearest pixel, pixel art got
   uneven at 1.25 and 1.5 (asymmetric eyes, jagged lettering); by the area-weighted mean it
   looked like the compositor's own filtering of the larger buffer, at 1 to 3 ms per frame
-  on the daemon's thread, up to 46 ms at size 4.
+  on the daemon's thread, up to 46 ms at size 4. Compared in headless compositors and
+  offline renders only; how fractional scales look on a real HiDPI screen is untested
+  (issue #7).
 
 **B-SCALE-1 Character size.** **bentwire decision.**
 - The size factor is 1, 2, 3 or 4 (default 1). The character's logical size is its

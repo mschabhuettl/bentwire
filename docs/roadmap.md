@@ -121,16 +121,21 @@ track the current state.
 - Fixes from the classics session (issues #50 to #53), a byte limit for the sheet cache's
   background writes.
 
-## 0.14 (proposed)
+## 0.14 "Arm and arrow"
 
-- Results of the owner's hardware test first (issues #4, #5, #7, #8).
-- aarch64 release binaries (Asahi and other ARM laptops).
-- `wp_cursor_shape_v1` for the pointer over the character and the menu.
+- aarch64 release binaries (Asahi and other ARM laptops): tarball, .deb, .rpm and
+  `bentwire-bin` on the AUR; CI tests on arm64.
+- `wp_cursor_shape_v1`: the arrow over the character, its balloons and the menu.
 - ~~`wp_fractional_scale_v1` for exact buffers at fractional scales~~: tried and left out,
   no visible gain for pictures composed at integer densities (B-WL-6).
-- niri: keep the character under the pointer during a drag: done for mouse drags and for
-  absolute ones after a mouse drag; the first absolute (tablet) drag of a session stays
-  open (docs/desktop.md).
+- niri: the character stays under the pointer during a drag with a mouse, and with a tablet
+  after a mouse drag; the first tablet drag of a session stays open (docs/desktop.md).
+- A removed chosen character stays the choice (#50).
+
+## Next
+
+- Results of the owner's hardware test first (issues #4, #5, #7, #8).
+- labwc: the character under the pointer during a mouse drag (docs/desktop.md).
 
 ## Own characters (after 0.2)
 
