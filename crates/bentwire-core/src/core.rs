@@ -2319,8 +2319,17 @@ impl Core {
                 a.model = model;
             }
             self.refresh_ask();
-        } else if default && (!self.chosen || self.ch.is_none()) {
-            self.apply_default();
+        } else if default {
+            let gone = self
+                .ch
+                .as_ref()
+                .is_some_and(|ch| !self.catalog.iter().any(|e| e.id == ch.model.id));
+            if gone {
+                self.chosen = false;
+            }
+            if !self.chosen || self.ch.is_none() {
+                self.apply_default();
+            }
         }
     }
 

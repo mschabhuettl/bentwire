@@ -197,7 +197,9 @@ user never chose one, steps 2 to 5 also apply to a running daemon after the resc
 `ListCharacters` and after SIGHUP: if they give another character, it replaces the current
 one as in B-CHAR-5 (an open client ask closes with `CharacterChanged`). Not while the
 gallery is open; `Select` and the gallery rescan without it. A daemon that has no
-character yet selects one this way as at start (B-CFG-3). **bentwire decision.**
+character yet selects one this way as at start (B-CFG-3). A rescan that no longer finds
+the current character (its pack was removed) replaces it this way too, also a chosen one, and
+clears the choice. **bentwire decision.**
 Reason: installing the classics pack (5.5 `characters install`) should make `clippit` the
 character without a restart, but never override a choice.
 

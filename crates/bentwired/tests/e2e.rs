@@ -1274,6 +1274,22 @@ fn b_char_1_new_characters_without_restart_and_select_hints() {
     assert_eq!(e.character(), "slate");
 }
 
+/// #50: after its pack is removed, the next listing replaces a chosen character that is gone.
+#[test]
+fn b_char_4_removed_pack_replaces_the_chosen_character() {
+    let e = ready("removed");
+    let user = e.dir.join("data/bentwire/characters");
+    copy_dir(&fixtures().join("pebble"), &user.join("quartz"));
+    let (code, _, se) = out(&e.cli(&["select", "quartz"]));
+    assert_eq!(code, 0, "{se}");
+    assert_eq!(e.character(), "quartz");
+    std::fs::remove_dir_all(user.join("quartz")).unwrap();
+    let (code, so, se) = out(&e.cli(&["characters"]));
+    assert_eq!(code, 0, "{se}");
+    assert_eq!(so, "pebble\tPebble\t*\n");
+    assert_eq!(e.character(), "pebble");
+}
+
 /// A fake bentwire-classics release (no Microsoft data): `classics/` holds a pack.toml, the
 /// builtin `wire` under the id `clippit` and `marker` = `version`. Returns the
 /// `file://` base URL for BENTWIRE_CLASSICS_URL.

@@ -582,6 +582,23 @@ fn b_char_1_rescan_on_use_and_b_char_4_default_when_not_chosen() {
     assert_eq!(s.heading[0].runs[0].text, "Name");
 }
 
+/// #50: a rescan that no longer finds the current character replaces it by the default,
+/// also a chosen one, and clears the choice.
+#[test]
+fn b_char_4_rescan_replaces_a_removed_chosen_character() {
+    let all = vec![character("wire", 100), character("merlin", 100)];
+    let (mut t, inst) = T::installed(all, &["wire", "merlin"], None);
+    t.advance(1000);
+    t.call(Call::Select("merlin".into())).unwrap();
+    assert_eq!(t.core.properties().character, "merlin");
+    inst.borrow_mut().retain(|i| i != "merlin");
+    t.call(Call::ListCharacters).unwrap();
+    assert_eq!(t.core.properties().character, "wire");
+    t.advance(t.now + 2000);
+    let s = last_persist(&t).unwrap();
+    assert_eq!((s.character.as_str(), s.chosen), ("wire", false));
+}
+
 #[test]
 fn b_char_4_rescan_installs_a_character_when_none_loaded() {
     let (mut t, inst) = T::installed(vec![character("clippit", 100)], &[], None);
