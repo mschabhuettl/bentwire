@@ -6,7 +6,8 @@ usage: python3 -I matrix-table.py matrix.tsv
 import sys
 
 CHECKS = ["start", "show", "screen", "balloon", "ask", "menu", "pointer click",
-          "pointer drag", "pointer drag rel", "scale 1.25", "scale 1.5", "scale 2", "scale 1",
+          "pointer drag", "pointer drag rel", "pointer drag abs again", "scale 1.25",
+          "scale 1.5", "scale 2", "scale 1",
           "two outputs", "move across", "normal window", "fullscreen", "hide"]
 CELL = {"ok": "ok", "FAIL": "**FAIL**", "NOT RUN": "-"}
 

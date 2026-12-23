@@ -2243,7 +2243,12 @@ the menu. `--dump-frames DIR` writes
   1/8 px). Several motions in one frame (sway sends one per input event) share its delta:
   each uses what the ones before left. A frame with a motion but no deltas (absolute
   motion after relative ones) takes the mapped motion as it is, with the applied origin
-  until the origin is known. Reasons:
+  until the origin is known; in a grab that had deltas such a frame is a motion the
+  compositor sent by itself after the surface moved (niri), so if only the press-time
+  origin maps it to the last position, that origin is known. The origin a grab learned
+  holds for the later grabs of the connection: a grab without any deltas (an absolute
+  pointer, a tablet) cannot tell the two apart, since niri and a nested KWin send the same
+  motions there. Reasons:
   the deltas are not the cursor's motion, since a frame in which the compositor holds the
   cursor for part of its delta (KWin's edge barrier in the frames that reach and leave the
   edge between two outputs, and while it holds x as y moves; the layout edge) carries a

@@ -13,6 +13,11 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   next rescan (`bentwire characters`, SIGHUP) shows the default in place of a chosen
   character that is gone, and keeps the choice; when the pack or add-on is back, the chosen
   character is current again (#50).
+- niri: a dragged character stays under the pointer. niri sends motions of its own while
+  the cursor stands still; bentwire took them as cursor motion, and the character drifted
+  away by one step each time, also with a mouse. An absolute pointer (a tablet) is fixed
+  once a mouse drag happened in the session; the first one before still drifts
+  (docs/desktop.md).
 
 ### Added
 

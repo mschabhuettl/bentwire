@@ -11,6 +11,7 @@
 #   the container image $BENTWIRE_MATRIX_IMAGE, default localhost/bw-compositors, built from
 #   scripts/desktop/Containerfile; scripts/desktop/matrix-all.sh builds it).
 #   BENTWIRE_MATRIX_HOST=1 runs a container compositor from the host instead, if installed.
+#   BENTWIRE_MATRIX_MEMORY: memory limit of the compositor container (podman --memory, default 2g).
 # Build first: cargo build -p bentwired -p bentwire && cargo build -p bentwired --examples
 # Output: one line per check, "RESULT<TAB>comp<TAB>version<TAB>check<TAB>result<TAB>detail",
 # result ok, FAIL, NOT RUN or an observation (fullscreen); also appended to
@@ -99,7 +100,7 @@ in_comp() {
 start_comp() {
     if [ "$WHERE" = container ]; then
         CNAME=bw-matrix-$COMP-$$
-        pod run -d --rm --name "$CNAME" --userns=keep-id \
+        pod run -d --rm --name "$CNAME" --userns=keep-id --memory "${BENTWIRE_MATRIX_MEMORY:-2g}" \
             --network=none --cap-add=SYS_NICE -v "$T:$T" -e XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" -e HOME="$T/chome" \
             -e XDG_CONFIG_HOME="$T/ccfg" -e WLR_BACKENDS -e WLR_RENDERER -e WLR_LIBINPUT_NO_DEVICES \
             -e WLR_HEADLESS_OUTPUTS -e WAYLAND_DISPLAY -e LIBGL_ALWAYS_SOFTWARE=1 \
@@ -394,10 +395,10 @@ print(*m[-1]) if m else print("x x")' "$T/signals.log")
         result "pointer click" FAIL "no Click signal ($PTR)"
     fi
     sleep 0.6
-    STEPS=("move $CX $CY" "press 1")
-    for i in 1 2 3 4 5 6 7 8 9 10; do STEPS+=("move $((CX - 5 * i)) $((CY - 3 * i))" "sleep 30"); done
-    STEPS+=("release 1")
-    vp "${STEPS[@]}"
+    ABS=("move $CX $CY" "press 1")
+    for i in 1 2 3 4 5 6 7 8 9 10; do ABS+=("move $((CX - 5 * i)) $((CY - 3 * i))" "sleep 30"); done
+    ABS+=("release 1")
+    vp "${ABS[@]}"
     drag_check "pointer drag" $((CX - 50)) $((CY - 30))
     sleep 1
     mv_to "$X" "$Y"
@@ -412,11 +413,19 @@ print(*m[-1]) if m else print("x x")' "$T/signals.log")
         printf '%s\n' "move $CX $CY" "sleep 200" "press 1" "sleep 100" "burst 10 -5 -3 30" "sleep 200" "release 1" >&7
         sleep 1
     fi
-    drag_check "pointer drag rel"
+    drag_check "pointer drag rel" $((CX - 50)) $((CY - 30))
+    sleep 1
+    mv_to "$X" "$Y"
+    sleep 0.6
+    # The absolute drag again, after the mouse drag (a compositor whose grab mapping only
+    # shows in relative motion, niri).
+    vp "${ABS[@]}"
+    drag_check "pointer drag abs again" $((CX - 50)) $((CY - 30))
     sleep 1
     mv_to "$X" "$Y"
 else
     result "pointer drag rel" "NOT RUN" "no virtual pointer or fake input protocol"
+    result "pointer drag abs again" "NOT RUN" "no virtual pointer or fake input protocol"
     result "pointer click" "NOT RUN" "no virtual pointer or fake input protocol"
     result "pointer drag" "NOT RUN" "no virtual pointer or fake input protocol"
 fi

@@ -125,13 +125,15 @@ What this means:
 - **Hyprland** (0.53 on Ubuntu, 0.57 on Arch) needs a GPU render node for both its
   headless and its nested backend (aquamarine: `CBackend::create() failed!`); the build
   machine has none (also not with the `vgem` module). Untested.
-- **niri, absolute pointer drag**: while the character is dragged with absolute motion
-  (a tablet; `zwlr_virtual_pointer_v1.motion_absolute` here), niri reports the pointer
-  relative to the surface position before the drag for a while after it has acknowledged
-  the new position (the `wl_display.sync` after the margin commit), and sends synthetic
-  motion events with stale coordinates; the character drifts away from the cursor.
-  Mouse drags (relative motion) stay 1:1. Reproduction: `scripts/desktop/matrix.sh
-  niri`, check "pointer drag". Open for 0.13.
+- **niri, first absolute pointer drag**: niri reports the pointer during a drag relative
+  to the surface position at the press (like sway) and, after each move of the surface,
+  sends a motion of its own with the same surface-local position. With relative motion
+  (a mouse, a touchpad) bentwire learns that from the first such motion, and keeps it for
+  later drags (B-WL-7, since 0.14; before, mouse drags drifted too, unseen by the check).
+  With only absolute motion (a tablet; `zwlr_virtual_pointer_v1.motion_absolute` here)
+  niri's motions are the same as a nested KWin's, so the first drag of a session before
+  any mouse drag drifts away from the cursor. Reproduction: `scripts/desktop/matrix.sh
+  niri`, checks "pointer drag" (fails) and "pointer drag abs again" (passes).
 - **cosmic-comp** nested has no virtual pointer protocol (no pointer checks) and one
   output; **niri** nested has one output.
 - **KWin** `--virtual` cannot take screenshots here (no render node); it is checked through

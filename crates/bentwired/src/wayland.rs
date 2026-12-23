@@ -149,6 +149,9 @@ struct WlState {
     shapes_set: u32,
     /// Global pointer position during a grab (B-WL-7, A-DESK-5).
     grab_pos: Option<GrabPos>,
+    /// `GrabPos::press_time` once a grab learned it: the compositor does not change, and a
+    /// grab without relative-pointer deltas (an absolute pointer) cannot learn it (niri).
+    grab_origin: Option<bool>,
     /// B-CFG-3: output names from kde_output_order_v1, primary first (and the list being
     /// received), and the output the compositor chose for an unbound layer surface.
     order: Vec<String>,
@@ -335,6 +338,7 @@ impl Wayland {
             shape_device: None,
             shapes_set: 0,
             grab_pos: None,
+            grab_origin: None,
             order: Vec::new(),
             order_pending: Vec::new(),
             chosen: None,
@@ -1400,11 +1404,16 @@ impl PointerHandler for WlState {
             // new coordinates).
             match &ev.kind {
                 PointerEventKind::Press { .. } if matches!(kind, SurfKind::Core(_)) => {
-                    self.grab_pos = Some(GrabPos::new(pos, origin));
+                    let mut g = GrabPos::new(pos, origin);
+                    g.press_time = self.grab_origin;
+                    self.grab_pos = Some(g);
                 }
                 PointerEventKind::Motion { .. } => {
                     if let (Some(g), Some(_)) = (&mut self.grab_pos, &self.grab) {
                         pos = g.motion(local, origin);
+                        if g.press_time.is_some() {
+                            self.grab_origin = g.press_time;
+                        }
                         log::debug!(
                             "grab motion delta={:?} local={local:?} applied={origin:?} -> {pos:?}",
                             g.delta
@@ -1571,7 +1580,10 @@ impl GrabPos {
     /// delta; the origin is known when on two motions in a row only it maps the motion to
     /// the last position plus the frame's delta. Several motions of one frame share its
     /// delta. A frame without deltas (absolute motion, or no relative-pointer events at
-    /// all: KWin nested, no manager) takes the mapped motion as it is.
+    /// all: KWin nested, no manager) takes the mapped motion as it is; in a grab that had
+    /// deltas before it is one the compositor made after the surface moved (niri), so the
+    /// cursor stood still: if only the press-time origin maps it to the last position,
+    /// that origin is known.
     fn motion(&mut self, local: (f64, f64), applied: (i32, i32)) -> (f64, f64) {
         let d = self.pending;
         let at = |o: (i32, i32)| (o.0 as f64 + local.0, o.1 as f64 + local.1);
@@ -1580,6 +1592,14 @@ impl GrabPos {
             (q.0 - r.0).abs() < GRAB_TOL && (q.1 - r.1).abs() < GRAB_TOL
         };
         let last = self.pos;
+        if d.is_none()
+            && self.press_time.is_none()
+            && self.delta.is_some()
+            && near(p, last)
+            && !near(a, last)
+        {
+            self.press_time = Some(true);
+        }
         let Some(d) = d else {
             self.pos = if self.press_time == Some(true) { p } else { a };
             return self.pos;
@@ -1936,6 +1956,49 @@ mod tests {
             g.end_frame();
         }
         assert_eq!(g.press_time, Some(true));
+    }
+
+    #[test]
+    fn b_wl_7_niri_motions_while_the_cursor_stands_still() {
+        // niri 26.04, mouse: press at (216, 166) on a surface at (200, 150), ten steps of
+        // (-5, -3). niri maps with the press-time origin and, after each move of the
+        // surface, sends a motion of its own without a relative event.
+        let mut g = GrabPos::new((216.0, 166.0), (200, 150));
+        let mut applied = (200, 150);
+        for k in 1..=10 {
+            let want = (216.0 - 5.0 * k as f64, 166.0 - 3.0 * k as f64);
+            let local = (16.0 - 5.0 * k as f64, 16.0 - 3.0 * k as f64);
+            g.relative((-5.0, -3.0));
+            assert_eq!(g.motion(local, applied), want, "step {k}");
+            g.end_frame();
+            applied = ((want.0 - 16.0) as i32, (want.1 - 16.0) as i32);
+            assert_eq!(g.motion(local, applied), want, "resent {k}");
+            g.end_frame();
+        }
+        assert_eq!(g.press_time, Some(true));
+        // The same with an absolute pointer once a mouse drag taught the origin.
+        let mut g = GrabPos::new((216.0, 166.0), (200, 150));
+        g.press_time = Some(true);
+        let mut applied = (200, 150);
+        for k in 1..=10 {
+            let want = (216.0 - 5.0 * k as f64, 166.0 - 3.0 * k as f64);
+            let local = (16.0 - 5.0 * k as f64, 16.0 - 3.0 * k as f64);
+            assert_eq!(g.motion(local, applied), want, "step {k}");
+            g.end_frame();
+            applied = ((want.0 - 16.0) as i32, (want.1 - 16.0) as i32);
+            assert_eq!(g.motion(local, applied), want, "resent {k}");
+            g.end_frame();
+        }
+        // An absolute drag that follows the surface (KWin nested, no deltas, local
+        // constant) does not take the press-time origin.
+        let mut g = GrabPos::new((116.0, 116.0), (100, 100));
+        for k in 1..=10 {
+            let applied = (100 + 5 * (k - 1), 100);
+            let want = (116.0 + 5.0 * k as f64, 116.0);
+            assert_eq!(g.motion((21.0, 16.0), applied), want, "step {k}");
+            g.end_frame();
+        }
+        assert_eq!(g.press_time, None);
     }
 
     #[test]

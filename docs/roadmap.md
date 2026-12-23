@@ -128,7 +128,9 @@ track the current state.
 - `wp_cursor_shape_v1` for the pointer over the character and the menu.
 - ~~`wp_fractional_scale_v1` for exact buffers at fractional scales~~: tried and left out,
   no visible gain for pictures composed at integer densities (B-WL-6).
-- niri: keep the character under an absolute pointer (tablet) during a drag.
+- niri: keep the character under the pointer during a drag: done for mouse drags and for
+  absolute ones after a mouse drag; the first absolute (tablet) drag of a session stays
+  open (docs/desktop.md).
 
 ## Own characters (after 0.2)
 
