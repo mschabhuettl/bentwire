@@ -20,7 +20,7 @@ behaviour, with rule IDs) and [docs/character-format.md](docs/character-format.m
 ## Setup
 
 bentwire is a Rust workspace. The minimum Rust version is 1.90 (`rust-version` in
-`Cargo.toml`); CI builds with Rust 1.99.1 (`.github/workflows/ci.yml`). Install Rust with
+`Cargo.toml`); CI builds with Rust 1.100.1 (`.github/workflows/ci.yml`). Install Rust with
 [rustup](https://rustup.rs/) or your distribution's package.
 
 System packages for the build:
