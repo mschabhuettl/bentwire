@@ -3,6 +3,7 @@
 //!   move X Y        absolute position in the output layout
 //!   movenf X Y      the same without a wl_pointer frame (two moves in one frame)
 //!   rel DX DY       relative motion (what a mouse sends)
+//!   relnf DX DY     the same without a frame (in one frame with the next command)
 //!   press B         B = 1 left, 2 right
 //!   release B
 //!   sleep MS
@@ -89,6 +90,10 @@ fn main() {
             }
             ["sleep", ms] => {
                 std::thread::sleep(std::time::Duration::from_millis(ms.parse().unwrap()));
+                continue;
+            }
+            ["relnf", dx, dy] => {
+                p.motion(now(), dx.parse().unwrap(), dy.parse().unwrap());
                 continue;
             }
             ["movenf", x, y] => {

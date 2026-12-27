@@ -69,7 +69,8 @@ Headless mode for tests: `bentwired --headless [--outputs WxH+X+Y[@S],...] [--se
 `scripts/desktop/matrix.sh COMP` runs one set of checks under one compositor without
 hardware: start, `bentwire doctor`, show (screenshot), word and Office balloon, menu,
 click and drag with a virtual pointer (absolute motion as from a tablet, relative motion
-as from a mouse; the character must stay under the cursor), output scales 1.25, 1.5, 2
+as from a mouse, also mouse drags that end on a frame without pointer motion, released
+after it or in it; the character must stay under the cursor), output scales 1.25, 1.5, 2
 and back to 1, two outputs with different scales, moving the character across them, a
 normal window over the character's spot (the character stays above it) and a fullscreen
 window (it covers the character), hide, and a clean exit. sway and KWin run on the host;
