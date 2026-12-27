@@ -506,11 +506,13 @@ print(walk(json.load(sys.stdin)["data"][1]))'; }
         "$(size_menu)" = "[('_1x', 'radio', 1), ('_2x', 'radio', 0), ('_3x', 'radio', 0), ('_4x', 'radio', 0)]"
     busctl --user call "$SNI" "$SNIPATH" org.kde.StatusNotifierItem Activate ii 7 9 >/dev/null
     check "Activate emits Click(1, 0, 7, 9, true)" wait_for 5 grep -q 'member=Click' "$T/signals.log"
+    busctl --user call "$SNI" "$SNIPATH" org.kde.StatusNotifierItem SecondaryActivate ii 7 9 >/dev/null
+    check "SecondaryActivate emits Click(4, 0, 7, 9, true)" wait_for 5 sh -c "grep -A1 'member=Click' '$T/signals.log' | grep -q 'uint32 4'"
 else
     echo "  NOT RUN tray checks (python3-gi missing)"
 fi
 
-echo "5c. scale and output hot-plug (sway only: swaymsg changes outputs headless)"
+echo "5c. scale and output hot-plug (sway: swaymsg changes outputs headless; KWin: kscreen-doctor disables one)"
 if [ "$COMP" = sway ]; then
     export SWAYSOCK
     SWAYSOCK=$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock | head -1)
@@ -537,6 +539,20 @@ if [ "$COMP" = sway ]; then
     check "pulled back onto the first output (B-WL-4)" wait_for 5 snap 'len(s["outputs"]) == 1 and s["left"] + 32 <= s["outputs"][0]["w"] and s["backend"]["character"]["buffer_attached"]'
     check "Move cause 4 emitted" wait_for 5 grep -q 'int32 4' "$T/signals.log"
     timeout 60 "$BIN/bentwire" moveto 200 150 --speed 0 --wait >/dev/null
+elif [ "$COMP" = kwin ] && command -v kscreen-doctor >/dev/null; then
+    # The character is on the left output (Virtual-0); disabling it removes its wl_output,
+    # as unplugging a screen does. KWin moves the remaining, larger output to the origin,
+    # so it already holds the frame: the surface moves to it, the position stays, and no
+    # Move is emitted (the core emits Move(x, y, 4) only for a changed position).
+    NM=$(grep -c 'member=Move$' "$T/signals.log" || true)
+    kscreen-doctor output.Virtual-0.disable >/dev/null 2>&1
+    check "output disabled, one left at the origin" wait_for 10 snap 'len(s["outputs"]) == 1 and s["outputs"][0]["x"] == 0'
+    check "surface on the remaining output, position kept (B-WL-4)" wait_for 5 snap '(s["left"], s["top"]) == (200, 150) and s["backend"]["character"]["output"] == s["outputs"][0]["id"] and s["backend"]["character"]["buffer_attached"]'
+    check "no Move for an unchanged position" test "$(grep -c 'member=Move$' "$T/signals.log")" -eq "$NM"
+    kscreen-doctor output.Virtual-0.enable >/dev/null 2>&1
+    check "output enabled again" wait_for 10 snap 'len(s["outputs"]) == 2'
+    check "moveto back onto it" timeout 60 "$BIN/bentwire" moveto 200 150 --speed 0 --wait
+    check "surface recreated on it (B-WL-4)" wait_for 5 snap '[o for o in s["outputs"] if o["x"] == 0][0]["id"] == s["backend"]["character"]["output"] and s["backend"]["character"]["buffer_attached"]'
 fi
 
 echo "6. hide"
