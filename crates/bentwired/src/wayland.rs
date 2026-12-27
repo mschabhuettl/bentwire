@@ -244,7 +244,11 @@ impl Dispatch2<wl_pointer::WlPointer, WlState> for FrameWatch {
                 let applied = grab.and_then(|g| state.surface_info(&g.0)).map(|i| i.1);
                 if let (Some(g), Some(a)) = (&mut state.grab_pos, applied) {
                     g.held_frame(a);
-                    log::debug!("grab frame without motion applied={a:?} held={:?}", g.held);
+                    log::debug!(
+                        "grab frame without motion applied={a:?} held={:?} repeats={}",
+                        g.held,
+                        g.repeats
+                    );
                 }
             }
             _ => {}
