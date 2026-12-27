@@ -149,7 +149,12 @@ impl Env {
             ("LANG", "C".into()),
             ("LC_ALL", String::new()),
             ("LC_MESSAGES", String::new()),
-            ("RUST_LOG", "warn,zbus=error,tracing=error".into()),
+            (
+                "RUST_LOG",
+                // BENTWIRE_TEST_LOG=debug shows the daemon's exit phases (main.rs).
+                std::env::var("BENTWIRE_TEST_LOG")
+                    .unwrap_or_else(|_| "warn,zbus=error,tracing=error".into()),
+            ),
             (
                 "PATH",
                 format!("{d}/bin:{}", std::env::var("PATH").unwrap_or_default()),
