@@ -27,8 +27,10 @@ question; answer with one key:
 
 Where bentwire can tell by itself (a click on the character, a drag, the tray menu, the
 menu choice), the step waits up to 60 s for you to do it and records the result without a
-question. `--from STEP` starts at a later step (`--from tray`), `--out FILE` names the
-report.
+question. `--from STEP` starts at a later step (`--from tray`), `--only STEP,...` runs just
+the steps named, `--out FILE` names the report. One issue at a time, each in about ten
+minutes: `--only compositor,mouse,drag` (#4), `--only tray` (#5), `--only hidpi` (#7),
+`--only screens` (#8).
 
 ## Steps
 
@@ -37,9 +39,9 @@ report.
 | compositor | Wire appears, says a sentence, shows an Office balloon with two buttons | does it appear, is the balloon readable; you click a button |
 | mouse | you click the character, then a transparent spot inside its box | does the click arrive; does the second one reach the window below |
 | drag | you drag the character, then choose Size > 2x in its right-click menu | does it stay under the pointer; does the menu open, close and work |
-| tray | you click the tray icon and use its menu to hide and show | is there an icon; do click, Hide and Show arrive |
+| tray | you click the tray icon, use its menu to hide and show, middle-click it | is there an icon; do click, Hide, Show and the middle click arrive |
 | hidpi | the character at your scale, at size 2, then after you change the screen scale | sharp, same size relative to the screen, still clickable |
-| screens | a fullscreen window, a normal window, a second screen if there is one | fullscreen covers it, normal windows do not; crossing and unplugging a screen |
+| screens | an ask balloon you answer with the keyboard, a fullscreen window, a normal window, a second screen if there is one | does the balloon take Tab and Enter after a click; fullscreen covers it, normal windows do not; crossing (also along the edge) and unplugging a screen |
 | sound | Quack squeaks, then a sentence is spoken | did you hear it, did the beak move |
 | hooks | a failed `make` in a shell with the integration, a git commit, a Claude Code notification | did the character react |
 | autostart | the daemon is stopped and the next `bentwire say` starts it through D-Bus | did it start; is the systemd unit enabled |

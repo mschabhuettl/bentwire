@@ -66,6 +66,8 @@ check "Office balloon: the click timed out" grep -Eq '^compositor-3 +skipped' "$
 check "a click on the character: none (no pointer), then the answer" grep -Eq '^mouse +saw it .*no Click signal' "$R"
 check "drag: no DragComplete" grep -Eq '^drag +did NOT .*no DragComplete' "$R"
 check "menu: the scale did not change" grep -Eq '^drag-3 +did NOT .*scale did not change' "$R"
+check "tray middle click: no Click" grep -Eq '^tray-5 +did NOT .*no Click' "$R"
+check "ask balloon keyboard: no answer, skipped" grep -Eq '^screens-5 +skipped .*no answer' "$R"
 check "one output: the screen steps skipped" grep -Eq '^screens-3 +skipped .*one screen' "$R"
 check "hooks found the clients" grep -Eq '^hooks +saw it' "$R"
 check "D-Bus activation started the daemon" grep -Eq '^autostart +saw it' "$R"
@@ -80,6 +82,11 @@ check "daemon log has lines" test "$(sed -n '/^== daemon log of the run/,$p' "$R
 check "no home path" bash -c "! grep -qF '$HOME' '$R' && ! grep -qF '$HWCHECK_DIR' '$R'"
 check "no user name" bash -c "! grep -qw '$USER' '$R'"
 check "no host name" bash -c "! grep -qw '$(cat /proc/sys/kernel/hostname)' '$R'"
+# --only runs just the steps named.
+printf 'y\n%.0s' {1..100} | BENTWIRE_BIN=$BIN BENTWIRE_HWTEST_WAIT=2 BENTWIRE_HWTEST_DAEMON_ARGS=--no-tray \
+    timeout 600 "$REPO/scripts/hardware-test.sh" --only mouse,screens --out "$T/only.txt" >"$T/only.log" 2>&1
+ids=$(sed -n '/^== answers/,/^$/p' "$T/only.txt" | awk 'NR > 1 && NF {print $1}' | sed 's/-[0-9]*$//' | uniq | tr '\n' ' ')
+check "--only mouse,screens: just those steps: $ids" test "$ids" = "mouse screens "
 if [ "$fails" -gt 0 ]; then
     echo "hardware-test-check: $fails check(s) failed; report and run log in $T"
     exit 1

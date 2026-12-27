@@ -5,9 +5,10 @@
 # drag, the tray) it waits for that first. At the end it writes one report file with the
 # doctor output, the answers and the daemon log of the run, without private data.
 #
-# usage: scripts/hardware-test.sh [--out FILE] [--from STEP]
+# usage: scripts/hardware-test.sh [--out FILE] [--from STEP] [--only STEP[,STEP...]]
 #   --out FILE   report file (default ./bentwire-hardware-test-DATE.txt)
 #   --from STEP  start at step STEP (e.g. tray), to repeat a part
+#   --only STEPS run only these steps (e.g. mouse,drag for issue #4)
 # Uses the installed bentwire and bentwired from PATH (BENTWIRE_BIN=DIR uses DIR instead).
 # The daemon is restarted for the run with a log; a running systemd unit is stopped for
 # the run and started again at the end.
@@ -17,11 +18,13 @@ set -uo pipefail
 
 OUT=
 FROM=
+ONLY=
 while [ $# -gt 0 ]; do
     case "$1" in
     --out) OUT=$2; shift 2 ;;
     --from) FROM=$2; shift 2 ;;
-    -h | --help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --only) ONLY=$2; shift 2 ;;
+    -h | --help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown argument $1"; exit 2 ;;
     esac
 done
@@ -63,9 +66,12 @@ record() { # record <step> <question> <answer y|n|s> [note]
     case "$3" in y) a="saw it" ;; n) a="did NOT" ;; *) a="skipped" ;; esac
     ANSWERS+=("$(printf '%-12s %-8s %s%s' "$1" "$a" "$2" "${4:+ ($4)}")")
 }
-step() { # step <id> <title>: false when before --from
+step() { # step <id> <title>: false when before --from or not in --only
     if [ -n "$FROM" ]; then
         [ "$1" = "$FROM" ] || [ "${1%%-*}" = "$FROM" ] && FROM= || return 1
+    fi
+    if [ -n "$ONLY" ]; then
+        case ",$ONLY," in *",${1%%-*},"*) ;; *) return 1 ;; esac
     fi
     printf '\n== %s: %s\n' "$1" "$2" >&2
 }
@@ -193,6 +199,13 @@ if step tray "tray icon"; then
         record tray-4 "tray menu: Show" n "no Shown within $WAIT s"
         B show --wait
     fi
+    mark
+    echo "  Middle-click the tray icon (if your panel passes middle clicks on)." >&2
+    if wait_signal Click; then
+        record tray-5 "tray middle click reaches bentwire" y "Click signal"
+    else
+        record tray-5 "tray middle click reaches bentwire" n "no Click within $WAIT s"
+    fi
 fi
 
 # --- HiDPI and fractional scale --------------------------------------------------------
@@ -213,12 +226,20 @@ fi
 
 # --- fullscreen and several screens ----------------------------------------------------
 if step screens "fullscreen and several screens"; then
+    echo "  Click once inside the yellow balloon, beside the text (not on a button), then press Tab and Enter." >&2
+    timeout $((WAIT * 2)) "$BW" ask "Keyboard test: click here, then Tab and Enter." --heading "Office balloon" --button "First" --button "Second" >"$W/askkey.out" 2>/dev/null
+    case "$(head -1 "$W/askkey.out")" in
+    button:2) record screens-5 "the ask balloon takes the keyboard after a click" y "Tab and Enter chose Second" ;;
+    button:1) record screens-5 "the ask balloon takes the keyboard after a click" n "First chosen: Tab did not arrive" ;;
+    *) record screens-5 "the ask balloon takes the keyboard after a click" s "no answer within $((WAIT * 2)) s"
+       B stop --all ;;
+    esac
     pause "Open a window in fullscreen on the character's screen (a video, or F11 in a browser)."
     record screens "a fullscreen window covers the character" "$(ask "Is the character hidden behind the fullscreen window?")"
     pause "Leave fullscreen. Make a normal window cover the character's spot."
     record screens-2 "the character stays above normal windows" "$(ask "Is the character drawn above the normal window?")"
     if [ "$NOUT" -ge 2 ]; then
-        record screens-3 "drag onto the other screen" "$(ask "Drag the character onto your other screen: does it cross over and look right (size, sharpness) there?")"
+        record screens-3 "drag onto the other screen" "$(ask "Drag the character onto your other screen and back, also slowly along the edge between them, and let go at the edge: does it cross over, stay under the pointer and look right (size, sharpness) there?")"
         record screens-4 "turn off the other screen: the character comes back" "$(ask "With the character on the other screen, turn that screen off (or unplug it): does the character come back onto the remaining one?")"
     else
         record screens-3 "drag onto the other screen" s "one screen"

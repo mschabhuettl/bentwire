@@ -7,6 +7,12 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Added
+
+- Hardware test: `--only STEP,...` runs just the steps for one issue in about ten minutes
+  (docs/hardware-test.md); new steps for the ask balloon's keyboard focus after a click
+  and for a middle click on the tray icon.
+
 ### Fixed
 
 - labwc: a character dragged with a mouse stays under the pointer instead of moving half as
