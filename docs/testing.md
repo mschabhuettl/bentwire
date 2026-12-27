@@ -34,6 +34,11 @@ B-FB-2 table.
 With a variable unset or the pack missing, an ignored test fails with "NOT RUN", and
 `oracle-check.sh` prints "NOT RUN" and exits 77. They never count as passed.
 
+The converter round trips run on `BENTWIRE_ORACLE_THREADS` threads (default: the CPUs, at
+most 8), and their memory grows with them: `act_vector_round_trip_and_structure` peaks at
+about 0.95 GiB with 2 threads, 1.5 GiB with 4 and above 2 GiB with 8 (measured for 0.16,
+the same at v0.14.0). Under a memory cap of 2 GiB run it with `BENTWIRE_ORACLE_THREADS=4`.
+
 Desktop scenario (show, play, say, ask answered over D-Bus, moveto, hide, with signal and
 screen checks). It also needs `dbus-run-session`, `busctl`, `python3` (with
 `python-gobject` for the tray checks), `sway` and `grim`, or `kwin_wayland`:

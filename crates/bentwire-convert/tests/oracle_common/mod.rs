@@ -131,11 +131,18 @@ pub fn compare(oracle: &Value, got: &Value) -> Result<(usize, usize), String> {
     Ok((anims, traces))
 }
 
-/// Run `f` over `items` on a few threads, keeping order.
+/// Run `f` over `items` on a few threads, keeping order: `BENTWIRE_ORACLE_THREADS`, else
+/// the CPUs up to 8. Memory grows with them (docs/testing.md).
 pub fn par_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let n = std::thread::available_parallelism()
-        .map_or(4, |n| n.get())
-        .min(8);
+    let n = std::env::var("BENTWIRE_ORACLE_THREADS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or_else(|| {
+            std::thread::available_parallelism()
+                .map_or(4, |n| n.get())
+                .min(8)
+        })
+        .max(1);
     let next = std::sync::atomic::AtomicUsize::new(0);
     let out: Vec<std::sync::Mutex<Option<R>>> =
         items.iter().map(|_| std::sync::Mutex::new(None)).collect();
