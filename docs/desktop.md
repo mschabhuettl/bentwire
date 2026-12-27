@@ -61,7 +61,8 @@ Headless mode for tests: `bentwired --headless [--outputs WxH+X+Y[@S],...] [--se
   cannot take screenshots on this machine (its ScreenShot2 needs an OpenGL render node;
   the VM has none), so the character's geometry is read through KWin scripting
   (`workspace.windowList()`), and balloons and menu through the backend's own record
-  (`Test1.Snapshot`). The scale and hot-plug steps run under sway only.
+  (`Test1.Snapshot`). The scale steps run under sway only; for hot-plug, KWin disables one
+  output with `kscreen-doctor` (when installed) and enables it again.
 
 ## Compositor matrix
 
@@ -90,7 +91,7 @@ CI runs the sway column on every push (Ubuntu's sway). Tested versions and resul
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | sway 1.11 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
 | kwin 6.6.7 | ok | ok | - | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| labwc 0.20.3 | ok | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| labwc 0.20.3 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
 | wayfire 0.11.0 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
 | niri 26.04 | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | ok | ok | - | - | ok | covers | ok |
 | cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | - | ok | ok | ok | ok | - | - | ok | covers | ok |
@@ -102,8 +103,7 @@ window is drawn over the character (the B-WL-3 expectation), `under` that the ch
 stays above it. Why a check did not run or failed:
 
 - kwin 6.6.7, screen: not run, no screenshot: compositor doesn't support wlr-screencopy-unstable-v1
-- labwc 0.20.3, pointer drag rel: fail, released at 191,151, the cursor was at 166,136; character at 175,135
-- niri 26.04, pointer drag: fail, released at -69,-5, the cursor was at 166,136; character at -85,-21
+- niri 26.04, pointer drag: fail, released at -74,-8, the cursor was at 166,136; character at -90,-24
 - niri 26.04, two outputs: not run, one output only (nested in one window)
 - niri 26.04, move across: not run, one output only
 - cosmic 1.12.0, pointer drag rel: not run, no virtual pointer or fake input protocol
