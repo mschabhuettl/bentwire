@@ -428,18 +428,17 @@ print(*m[-1]) if m else print("x x")' "$T/signals.log")
     # step's frame without wl_pointer.motion (the position on the character did not
     # change). "held end" releases in a frame of its own after it, "release frame" in the
     # same frame as its relative motion. The character must end under the cursor.
+    vp "move $CX $CY" "press 1" "rel -5 -3" "sleep 300" "rel -5 -3" "sleep 300" "release 1"
+    drag_check "drag held end" $((CX - 10)) $((CY - 6))
+    sleep 1
+    mv_to "$X" "$Y"
     if [ "$PTR" = vptr ]; then
-        vp "move $CX $CY" "press 1" "rel -5 -3" "sleep 300" "rel -5 -3" "sleep 300" "release 1"
-        drag_check "drag held end" $((CX - 10)) $((CY - 6))
-        sleep 1
-        mv_to "$X" "$Y"
         sleep 0.6
         vp "move $CX $CY" "press 1" "rel -5 -3" "sleep 300" "relnf -5 -3" "release 1"
         drag_check "drag release frame" $((CX - 10)) $((CY - 6))
         sleep 1
         mv_to "$X" "$Y"
     else
-        result "drag held end" "NOT RUN" "needs zwlr_virtual_pointer_v1 (frames under the test's control)"
         result "drag release frame" "NOT RUN" "needs zwlr_virtual_pointer_v1 (frames under the test's control)"
     fi
 else
