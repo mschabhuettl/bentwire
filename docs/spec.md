@@ -2265,8 +2265,9 @@ the menu. `--dump-frames DIR` writes
   moved while its position on the surface stayed the same (labwc: the surface followed the
   cursor by just that step): the last motion's position on the surface, with the surface
   where it is now, puts the cursor exactly the frame's deltas (plus those of such frames
-  right before) from the character. Such deltas are added to the next frame with deltas,
-  and a release then takes that position; the character does not move at the frame
+  right before) from the character. Such deltas are added to the next frame with deltas
+  (before the origin is known, they count only if one origin maps its motion to them),
+  and a release then takes that position, with a motion before it; the character does not move at the frame
   itself, since that moves the surface and could match again while KWin holds the cursor.
   A frame without motion that does not match drops its deltas, and so do the frames
   without motion after it until the next motion: the cursor did not move (KWin's edge

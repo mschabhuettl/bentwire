@@ -1400,6 +1400,7 @@ impl PointerHandler for WlState {
             };
             let local = ev.position;
             let mut pos = (origin.0 as f64 + local.0, origin.1 as f64 + local.1);
+            let mut moved = false;
             // B-WL-7, A-DESK-5: during a grab the position follows relative-pointer deltas
             // when the compositor sends them, checked against the motion's own position,
             // else absolute motion. A release reuses the last grab position (it carries no
@@ -1425,6 +1426,7 @@ impl PointerHandler for WlState {
                 PointerEventKind::Release { .. } => {
                     if let (Some(g), Some(_)) = (&self.grab_pos, &self.grab) {
                         pos = g.release();
+                        moved = pos != g.pos;
                     }
                 }
                 _ => {}
@@ -1496,6 +1498,12 @@ impl PointerHandler for WlState {
                     }
                     self.grab = None;
                     self.grab_pos = None;
+                    // Kept deltas moved the cursor after the last motion: the character
+                    // goes there before the release (which sets no position).
+                    if moved {
+                        self.events
+                            .push(core(PointerKind::Motion, b, s, self.modifiers));
+                    }
                     self.events
                         .push(core(PointerKind::Release, b, s, self.modifiers));
                 }
@@ -1540,6 +1548,8 @@ struct GrabPos {
     held_at: (f64, f64),
     /// Deltas of a frame without motion were dropped since the last motion.
     dropped: bool,
+    /// The kept deltas in `pending`, until the frame's first motion.
+    carried: (f64, f64),
     /// Position on the surface of the last motion.
     local: Option<(f64, f64)>,
     /// Last reported global position (a release reuses it).
@@ -1569,6 +1579,7 @@ impl GrabPos {
             held: None,
             held_at: press,
             dropped: false,
+            carried: (0.0, 0.0),
             local: None,
             pos: press,
             still: 0,
@@ -1577,10 +1588,10 @@ impl GrabPos {
     }
 
     fn relative(&mut self, d: (f64, f64)) {
-        let held = &mut self.held;
-        let p = self
-            .pending
-            .get_or_insert_with(|| held.take().unwrap_or((0.0, 0.0)));
+        if self.pending.is_none() {
+            self.carried = self.held.take().unwrap_or((0.0, 0.0));
+        }
+        let p = self.pending.get_or_insert(self.carried);
         p.0 += d.0;
         p.1 += d.1;
     }
@@ -1588,6 +1599,7 @@ impl GrabPos {
     /// The end of a frame: deltas its motions did not use are dropped.
     fn end_frame(&mut self) {
         self.pending = None;
+        self.carried = (0.0, 0.0);
     }
 
     /// The end of a frame without wl_pointer.motion. With deltas, either the compositor
@@ -1656,6 +1668,8 @@ impl GrabPos {
         let last = self.pos;
         self.local = Some(local);
         self.dropped = false;
+        self.held = None;
+        let carried = std::mem::take(&mut self.carried);
         if d.is_none()
             && self.press_time.is_none()
             && self.delta.is_some()
@@ -1673,9 +1687,10 @@ impl GrabPos {
             self.pos = if press_time { p } else { a };
             return self.pos;
         };
+        let mut only = None;
         if self.press_time.is_none() {
             let want = (last.0 + d.0, last.1 + d.1);
-            let only = match (near(a, want), near(p, want)) {
+            only = match (near(a, want), near(p, want)) {
                 (true, false) => Some(false),
                 (false, true) => Some(true),
                 _ => None,
@@ -1685,11 +1700,13 @@ impl GrabPos {
             }
             self.matched = only;
         }
-        let c = match self.press_time {
+        // Kept deltas count only when an origin maps the motion to them (else the cursor
+        // was held: KWin's barrier, kept by chance).
+        let c = match self.press_time.or(only) {
             Some(true) => p,
             Some(false) => a,
             None if near(a, p) => a,
-            None => (last.0 + d.0, last.1 + d.1),
+            None => (last.0 + d.0 - carried.0, last.1 + d.1 - carried.1),
         };
         let step = |c: f64, last: f64, d: f64| {
             last + (c - last).clamp(d.min(0.0) - GRAB_TOL, d.max(0.0) + GRAB_TOL)
@@ -1878,6 +1895,36 @@ mod tests {
         assert_eq!(g.motion((24.0, 16.0), (1254, 300)), (1278.0, 316.0));
         g.end_frame();
         assert_eq!(g.pos, (1278.0, 316.0));
+    }
+
+    #[test]
+    fn b_wl_7_held_frame_kept_by_chance_at_the_barrier() {
+        // Review: under KWin a frame held at the barrier right after a full step looks like
+        // what wlroots sends, so its delta is kept. Crossing, before the origin is known,
+        // the cursor moves one delta, not two.
+        let mut g = GrabPos::new((1276.0, 316.0), (1260, 300));
+        g.relative((4.0, 0.0));
+        assert_eq!(g.motion((20.0, 16.0), (1260, 300)), (1280.0, 316.0));
+        g.end_frame();
+        g.relative((4.0, 0.0));
+        g.held_frame((1264, 300));
+        g.relative((4.0, 0.0));
+        assert_eq!(g.motion((20.0, 16.0), (1264, 300)), (1284.0, 316.0));
+        g.end_frame();
+        // A motion without deltas after a kept frame: the release takes it, and the next
+        // frame with deltas does not count the kept ones again.
+        let mut g = GrabPos::new((116.0, 316.0), (100, 300));
+        g.relative((4.0, 0.0));
+        assert_eq!(g.motion((20.0, 16.0), (100, 300)), (120.0, 316.0));
+        g.end_frame();
+        g.relative((4.0, 0.0));
+        g.held_frame((104, 300));
+        assert_eq!(g.motion((30.0, 16.0), (104, 300)), (134.0, 316.0));
+        g.end_frame();
+        assert_eq!(g.release(), (134.0, 316.0));
+        g.relative((4.0, 0.0));
+        assert_eq!(g.motion((20.0, 16.0), (118, 300)), (138.0, 316.0));
+        g.end_frame();
     }
 
     #[test]
