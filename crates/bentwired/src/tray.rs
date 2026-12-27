@@ -3,7 +3,7 @@
 
 use bentwire_core::api::{MenuAction, MenuEntry, TrayInput, TrayScene};
 use ksni::blocking::{Handle, TrayMethods};
-use ksni::menu::{CheckmarkItem, RadioGroup, RadioItem, StandardItem, SubMenu};
+use ksni::menu::{CheckmarkItem, RadioGroup, RadioItem, StandardItem, Submenu};
 
 pub struct BwTray {
     tx: calloop::channel::Sender<TrayInput>,
@@ -90,10 +90,10 @@ impl ksni::Tray for BwTray {
             ..Default::default()
         }
     }
-    fn activate(&mut self, x: i32, y: i32) {
+    fn activate(&mut self, x: i32, y: i32, _: Option<String>) {
         let _ = self.tx.send(TrayInput::Activate { x, y });
     }
-    fn secondary_activate(&mut self, x: i32, y: i32) {
+    fn secondary_activate(&mut self, x: i32, y: i32, _: Option<String>) {
         let _ = self.tx.send(TrayInput::SecondaryActivate { x, y });
     }
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
@@ -111,7 +111,7 @@ fn menu_items(entries: &[MenuEntry]) -> Vec<ksni::MenuItem<BwTray>> {
         match &entries[i] {
             MenuEntry::Separator => out.push(ksni::MenuItem::Separator),
             MenuEntry::Submenu { label: l, entries } => out.push(
-                SubMenu {
+                Submenu {
                     label: label(l),
                     submenu: menu_items(entries),
                     ..Default::default()
@@ -128,7 +128,7 @@ fn menu_items(entries: &[MenuEntry]) -> Vec<ksni::MenuItem<BwTray>> {
                     checked: checked.unwrap_or(false),
                     activate: Box::new({
                         let a = *a;
-                        move |t: &mut BwTray| {
+                        move |t: &mut BwTray, _: Option<String>| {
                             let _ = t.tx.send(TrayInput::Menu(a));
                         }
                     }),
@@ -160,7 +160,7 @@ fn menu_items(entries: &[MenuEntry]) -> Vec<ksni::MenuItem<BwTray>> {
                 out.push(
                     RadioGroup {
                         selected,
-                        select: Box::new(move |t: &mut BwTray, n: usize| {
+                        select: Box::new(move |t: &mut BwTray, n: usize, _: Option<String>| {
                             let _ = t.tx.send(TrayInput::Menu(actions[n]));
                         }),
                         options,
@@ -176,7 +176,7 @@ fn menu_items(entries: &[MenuEntry]) -> Vec<ksni::MenuItem<BwTray>> {
                 out.push(
                     StandardItem {
                         label: label(l),
-                        activate: Box::new(move |t: &mut BwTray| {
+                        activate: Box::new(move |t: &mut BwTray, _: Option<String>| {
                             let _ = t.tx.send(TrayInput::Menu(action));
                         }),
                         ..Default::default()
@@ -294,7 +294,7 @@ mod tests {
         ];
         let items = menu_items(&entries);
         assert!(matches!(&items[0], ksni::MenuItem::Standard(s) if s.label == "_Hide"));
-        let ksni::MenuItem::SubMenu(sub) = &items[1] else {
+        let ksni::MenuItem::Submenu(sub) = &items[1] else {
             panic!("{items:?}");
         };
         assert_eq!(sub.label, "_Size");

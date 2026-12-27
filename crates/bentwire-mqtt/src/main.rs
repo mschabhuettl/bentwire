@@ -1,5 +1,6 @@
 //! `bentwire-mqtt`: MQTT bridge for bentwired with Home Assistant discovery (spec B-MQTT-1).
 
+use futures_util::StreamExt;
 use rumqttc::{Client, Event, LastWill, MqttOptions, Outgoing, Packet, QoS};
 use serde::Deserialize;
 use serde_json::json;
@@ -9,9 +10,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
-use zbus::blocking::{Connection, MessageIterator};
+use zbus::Connection;
 use zbus::message::{Message, Type};
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 const BUS_NAME: &str = "org.bentwire.Agent";
 const CHAR_PATH: &str = "/org/bentwire/Character";
@@ -300,7 +301,7 @@ fn signal_event(m: &Message) -> Option<Ev> {
     }
 }
 
-fn add_match(conn: &Connection, rule: &str) -> zbus::Result<()> {
+async fn add_match(conn: &Connection, rule: &str) -> zbus::Result<()> {
     conn.call_method(
         Some("org.freedesktop.DBus"),
         "/org/freedesktop/DBus",
@@ -308,36 +309,46 @@ fn add_match(conn: &Connection, rule: &str) -> zbus::Result<()> {
         "AddMatch",
         &(rule,),
     )
+    .await
     .map(|_| ())
 }
 
+async fn connect() -> zbus::Result<(Connection, zbus::MessageStream)> {
+    let conn = zbus::connection::Builder::session()
+        .method_timeout(Duration::from_secs(25))
+        .build()
+        .await?;
+    // Before any call, so that no unicast AskComplete is missed.
+    let it = zbus::MessageStream::from(&conn);
+    add_match(
+        &conn,
+        &format!(
+            "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='{BUS_NAME}'"
+        ),
+    )
+    .await?;
+    add_match(&conn, &format!("type='signal',interface='{CHAR_IFACE}'")).await?;
+    Ok((conn, it))
+}
+
 /// Connects to the session bus and forwards its signals; reconnects when it goes away.
+/// zbus runs a connection's work only inside zbus::block_on on the thread that built it, so
+/// this thread stays in one for good; the bridge's calls run in a block_on of their own.
 fn dbus_thread(tx: Sender<Ev>) {
+    zbus::block_on(dbus_loop(tx))
+}
+
+async fn dbus_loop(tx: Sender<Ev>) {
     let mut logged = false;
     loop {
-        let r = zbus::blocking::connection::Builder::session()
-            .map(|b| b.method_timeout(Duration::from_secs(25)))
-            .and_then(|b| b.build())
-            .and_then(|conn| {
-            // Before any call, so that no unicast AskComplete is missed.
-            let it = MessageIterator::from(&conn);
-            add_match(
-                &conn,
-                &format!(
-                    "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='{BUS_NAME}'"
-                ),
-            )?;
-            add_match(&conn, &format!("type='signal',interface='{CHAR_IFACE}'"))?;
-            Ok((conn, it))
-        });
-        match r {
-            Ok((conn, it)) => {
+        match connect().await {
+            Ok((conn, mut it)) => {
                 logged = false;
                 eprintln!("bentwire-mqtt: connected to the session bus");
                 if tx.send(Ev::Bus(Some(conn))).is_err() {
                     return;
                 }
-                for m in it {
+                while let Some(m) = it.next().await {
                     let Ok(m) = m else { break };
                     if let Some(ev) = signal_event(&m)
                         && tx.send(ev).is_err()
@@ -462,27 +473,26 @@ impl Bridge {
     /// Reads the daemon's Visible property (false when it does not run).
     fn sync_visible(&mut self) {
         self.visible = self.bus.as_ref().is_some_and(|c| {
-            let owned = c
-                .call_method(
-                    Some("org.freedesktop.DBus"),
-                    "/org/freedesktop/DBus",
-                    Some("org.freedesktop.DBus"),
-                    "NameHasOwner",
-                    &(BUS_NAME,),
-                )
-                .ok()
-                .and_then(|m| m.body().deserialize::<bool>().ok())
-                .unwrap_or(false);
+            let owned = zbus::block_on(c.call_method(
+                Some("org.freedesktop.DBus"),
+                "/org/freedesktop/DBus",
+                Some("org.freedesktop.DBus"),
+                "NameHasOwner",
+                &(BUS_NAME,),
+            ))
+            .ok()
+            .and_then(|m| m.body().deserialize::<bool>().ok())
+            .unwrap_or(false);
             owned
-                && c.call_method(
+                && zbus::block_on(c.call_method(
                     Some(BUS_NAME),
                     CHAR_PATH,
                     Some("org.freedesktop.DBus.Properties"),
                     "Get",
                     &(CHAR_IFACE, "Visible"),
-                )
+                ))
                 .ok()
-                .and_then(|m| m.body().deserialize::<OwnedValue>().ok())
+                .and_then(|m| m.body().deserialize::<OwnedVariant>().ok())
                 .and_then(|v| bool::try_from(v).ok())
                 .unwrap_or(false)
         });
@@ -515,17 +525,27 @@ impl Bridge {
     fn call(
         &self,
         method: &str,
-        body: &(impl serde::Serialize + zbus::zvariant::DynamicType),
+        body: &(impl serde::Serialize + zbus::DynamicType),
     ) -> Result<u32, String> {
         let c = self.bus.as_ref().ok_or("no session bus")?;
-        let reply = c
-            .call_method(Some(BUS_NAME), CHAR_PATH, Some(CHAR_IFACE), method, body)
-            .map_err(|e| match e {
-                zbus::Error::MethodError(name, msg, _) => {
-                    format!("{name}: {}", msg.unwrap_or_default())
-                }
-                e => e.to_string(),
-            })?;
+        let reply = zbus::block_on(c.call_method(
+            Some(BUS_NAME),
+            CHAR_PATH,
+            Some(CHAR_IFACE),
+            method,
+            body,
+        ))
+        .map_err(|e| match e {
+            zbus::Error::MethodError(name, msg, _) => {
+                format!("{name}: {}", msg.unwrap_or_default())
+            }
+            // zbus 6 gives the org.freedesktop.DBus.Error replies as Error::FDO.
+            zbus::Error::FDO(f) => {
+                use zbus::DBusError;
+                format!("{}: {}", f.name(), f.description().unwrap_or_default())
+            }
+            e => e.to_string(),
+        })?;
         reply.body().deserialize::<u32>().map_err(|e| e.to_string())
     }
 
@@ -537,12 +557,12 @@ impl Bridge {
             Cmd::Hide => self.call("Hide", &(false,)),
             Cmd::Ask(spec) => {
                 let checkboxes = spec.contains_key("checkboxes");
-                let spec: HashMap<&str, Value> = spec
+                let spec: HashMap<&str, Variant> = spec
                     .iter()
                     .map(|(k, v)| {
                         let v = match v {
-                            AskValue::S(s) => Value::from(s.clone()),
-                            AskValue::L(l) => Value::from(l.clone()),
+                            AskValue::S(s) => Variant::from(s.clone()),
+                            AskValue::L(l) => Variant::from(l.clone()),
                         };
                         (k.as_str(), v)
                     })

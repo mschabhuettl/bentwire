@@ -1,11 +1,12 @@
 //! `bentwire`: command line client of bentwired (spec 5.5).
 
+use futures_util::StreamExt;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
-use zbus::blocking::{Connection, MessageIterator};
 use zbus::message::Type;
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{Connection, MessageStream};
+use zbus::{OwnedVariant, Variant};
 
 /// `println!` that ends quietly when stdout is closed (`bentwire characters | head -1`)
 /// instead of panicking on the broken pipe.
@@ -82,9 +83,15 @@ enum Fail {
 
 impl From<zbus::Error> for Fail {
     fn from(e: zbus::Error) -> Self {
-        match e {
-            zbus::Error::MethodError(name, msg, _) => {
-                let name = name.to_string();
+        use zbus::DBusError;
+        // zbus 6 gives the org.freedesktop.DBus.Error replies as Error::FDO.
+        let named = match e {
+            zbus::Error::MethodError(name, msg, _) => Ok((name.to_string(), msg)),
+            zbus::Error::FDO(f) => Ok((f.name().to_string(), f.description().map(String::from))),
+            other => Err(other),
+        };
+        match named {
+            Ok((name, msg)) => {
                 if name == "org.freedesktop.DBus.Error.ServiceUnknown"
                     || name == "org.freedesktop.DBus.Error.Spawn.ChildExited"
                     || name.starts_with("org.freedesktop.DBus.Error.Spawn")
@@ -95,7 +102,7 @@ impl From<zbus::Error> for Fail {
                     Fail::Dbus(name, msg.unwrap_or_default())
                 }
             }
-            other => Fail::Dbus("bentwire.Error.DBus".into(), other.to_string()),
+            Err(other) => Fail::Dbus("bentwire.Error.DBus".into(), other.to_string()),
         }
     }
 }
@@ -193,16 +200,17 @@ type Completion = (u32, String, Option<(i32, Vec<bool>)>);
 struct Client {
     conn: Connection,
     /// Created before the method call so that no unicast signal is missed.
-    signals: Option<MessageIterator>,
+    signals: Option<MessageStream>,
 }
 
 impl Client {
     fn new(wait: bool) -> Result<Client, Fail> {
-        let conn = Connection::session()
+        // The connection does its work inside zbus::block_on on this thread: in each call.
+        let conn = zbus::block_on(Connection::session())
             .map_err(|e| Fail::Exit(1, Some(format!("bentwired is not running ({e})"))))?;
         let signals = if wait {
             // Notice the daemon going away while we wait for its signals.
-            conn.call_method(
+            zbus::block_on(conn.call_method(
                 Some("org.freedesktop.DBus"),
                 "/org/freedesktop/DBus",
                 Some("org.freedesktop.DBus"),
@@ -210,11 +218,11 @@ impl Client {
                 &(format!(
                     "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='{BUS_NAME}'"
                 ),),
-            )?;
+            ))?;
             // The request's signals are unicast, except from a daemon in a Flatpak sandbox,
             // which broadcasts them (docs/flatpak.md).
             for member in ["AskComplete", "RequestComplete"] {
-                conn.call_method(
+                zbus::block_on(conn.call_method(
                     Some("org.freedesktop.DBus"),
                     "/org/freedesktop/DBus",
                     Some("org.freedesktop.DBus"),
@@ -222,9 +230,9 @@ impl Client {
                     &(format!(
                         "type='signal',sender='{BUS_NAME}',interface='{CHAR_IFACE}',member='{member}'"
                     ),),
-                )?;
+                ))?;
             }
-            Some(MessageIterator::from(&conn))
+            Some(MessageStream::from(&conn))
         } else {
             None
         };
@@ -233,20 +241,22 @@ impl Client {
 
     fn call<B, R>(&self, path: &str, iface: &str, method: &str, body: &B) -> Result<R, Fail>
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
-        R: for<'d> serde::Deserialize<'d> + zbus::zvariant::Type,
+        B: serde::Serialize + zbus::DynamicType,
+        R: for<'d> serde::Deserialize<'d> + zbus::Type,
     {
-        let reply = self
-            .conn
-            .call_method(Some(BUS_NAME), path, Some(iface), method, body)?;
+        let reply =
+            zbus::block_on(
+                self.conn
+                    .call_method(Some(BUS_NAME), path, Some(iface), method, body),
+            )?;
         reply
             .body()
             .deserialize::<R>()
             .map_err(|e| Fail::Dbus("bentwire.Error.Reply".into(), e.to_string()))
     }
 
-    fn prop(&self, path: &str, iface: &str, name: &str) -> Result<OwnedValue, Fail> {
-        let (v,): (OwnedValue,) = self.call(
+    fn prop(&self, path: &str, iface: &str, name: &str) -> Result<OwnedVariant, Fail> {
+        let (v,): (OwnedVariant,) = self.call(
             path,
             "org.freedesktop.DBus.Properties",
             "Get",
@@ -259,7 +269,7 @@ impl Client {
     fn wait(&mut self, id: u32) -> Result<Completion, Fail> {
         let mut ask = None;
         let it = self.signals.as_mut().expect("created with wait");
-        for msg in it {
+        while let Some(msg) = zbus::block_on(it.next()) {
             let msg = msg?;
             let h = msg.header();
             if h.message_type() != Type::Signal {
@@ -312,7 +322,7 @@ fn status_exit(status: u32, reason: &str) -> Result<(), Fail> {
 
 fn request<B>(method: &str, body: &B, wait: bool) -> Result<(), Fail>
 where
-    B: serde::Serialize + zbus::zvariant::DynamicType,
+    B: serde::Serialize + zbus::DynamicType,
 {
     let mut c = Client::new(wait)?;
     let (id,): (u32,) = c.call(CHAR_PATH, CHAR_IFACE, method, body)?;
@@ -345,9 +355,9 @@ fn ask(args: &[String]) -> Result<(), Fail> {
     if o.positional.len() > 1 {
         return Err(Fail::Usage("ask takes at most one text argument".into()));
     }
-    let mut spec: HashMap<&str, Value> = HashMap::new();
+    let mut spec: HashMap<&str, Variant> = HashMap::new();
     if let Some(t) = o.positional.first() {
-        spec.insert("text", Value::from(t.clone()));
+        spec.insert("text", Variant::from(t.clone()));
     }
     for (flag, key) in [
         ("--heading", "heading"),
@@ -357,24 +367,24 @@ fn ask(args: &[String]) -> Result<(), Fail> {
         ("--animation", "animation"),
     ] {
         if let Some(v) = o.value(flag) {
-            spec.insert(key, Value::from(v.to_string()));
+            spec.insert(key, Variant::from(v.to_string()));
         }
     }
     let custom = o.all("--button");
     match (o.value("--buttons"), custom.is_empty()) {
         (Some(_), false) => return Err(Fail::Usage("use either --buttons or --button".into())),
         (Some(set), true) => {
-            spec.insert("buttons", Value::from(set.to_string()));
+            spec.insert("buttons", Variant::from(set.to_string()));
         }
         (None, false) => {
-            spec.insert("buttons", Value::from(custom));
+            spec.insert("buttons", Variant::from(custom));
         }
         (None, true) => {}
     }
     for (flag, key) in [("--label", "labels"), ("--checkbox", "checkboxes")] {
         let v = o.all(flag);
         if !v.is_empty() {
-            spec.insert(key, Value::from(v));
+            spec.insert(key, Variant::from(v));
         }
     }
     let mut c = Client::new(true)?;
@@ -412,7 +422,7 @@ fn run(args: &[String]) -> Result<(), Fail> {
                 (true, true) => Err(Fail::Usage("use either --speak or --no-speak".into())),
                 (false, false) => request("Speak", &(text,), o.flag("--wait")),
                 (speak, _) => {
-                    let opts = HashMap::from([("speech", Value::from(speak))]);
+                    let opts = HashMap::from([("speech", Variant::from(speak))]);
                     request("SpeakWith", &(text, opts), o.flag("--wait"))
                 }
             }
@@ -539,7 +549,7 @@ fn run(args: &[String]) -> Result<(), Fail> {
                         AGENT_PATH,
                         "org.freedesktop.DBus.Properties",
                         "Set",
-                        &(AGENT_IFACE, "Scale", Value::from(n)),
+                        &(AGENT_IFACE, "Scale", Variant::from(n)),
                     )
                 }
                 _ => Err(Fail::Usage("expected [<1-4>]".into())),
@@ -564,7 +574,7 @@ fn run(args: &[String]) -> Result<(), Fail> {
                 AGENT_PATH,
                 "org.freedesktop.DBus.Properties",
                 "Set",
-                &(AGENT_IFACE, prop, Value::from(on)),
+                &(AGENT_IFACE, prop, Variant::from(on)),
             )
         }
         "status" => {
@@ -576,7 +586,7 @@ fn run(args: &[String]) -> Result<(), Fail> {
             if character.is_empty() {
                 return Ok(());
             }
-            let (all,): (HashMap<String, OwnedValue>,) = c.call(
+            let (all,): (HashMap<String, OwnedVariant>,) = c.call(
                 CHAR_PATH,
                 "org.freedesktop.DBus.Properties",
                 "GetAll",
@@ -584,8 +594,8 @@ fn run(args: &[String]) -> Result<(), Fail> {
             )?;
             let show = |k: &str| -> String {
                 match all.get(k).map(|v| &**v) {
-                    Some(Value::Bool(b)) => b.to_string(),
-                    Some(Value::I32(i)) => i.to_string(),
+                    Some(Variant::Bool(b)) => b.to_string(),
+                    Some(Variant::I32(i)) => i.to_string(),
                     Some(other) => other.to_string(),
                     None => String::new(),
                 }
@@ -741,15 +751,14 @@ fn install_pack(pack: &str) -> Result<(), Fail> {
     outln!("installed bentwire-{pack} {version} in {}", dest.display());
     // A running daemon rescans when it lists its characters; none is started for this.
     let running = |c: &Client| {
-        c.conn
-            .call_method(
-                Some("org.freedesktop.DBus"),
-                "/org/freedesktop/DBus",
-                Some("org.freedesktop.DBus"),
-                "NameHasOwner",
-                &(BUS_NAME,),
-            )
-            .is_ok_and(|m| m.body().deserialize::<bool>().unwrap_or(false))
+        zbus::block_on(c.conn.call_method(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            Some("org.freedesktop.DBus"),
+            "NameHasOwner",
+            &(BUS_NAME,),
+        ))
+        .is_ok_and(|m| m.body().deserialize::<bool>().unwrap_or(false))
     };
     if let Ok(c) = Client::new(false)
         && running(&c)

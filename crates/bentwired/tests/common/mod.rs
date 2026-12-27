@@ -3,6 +3,7 @@
 
 #![allow(dead_code)]
 
+use futures_util::StreamExt;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
@@ -10,9 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
-use zbus::blocking::{Connection, MessageIterator};
 use zbus::message::{Message, Type};
-use zbus::zvariant::{OwnedValue, Value as ZValue};
+use zbus::{OwnedVariant as OwnedValue, Variant as ZValue};
 
 pub const CHAR: &str = "/org/bentwire/Character";
 pub const AGENT: &str = "/org/bentwire/Agent";
@@ -271,7 +271,7 @@ impl Env {
 
     pub fn test<B>(&self, method: &str, body: &B) -> Message
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
         self.conn
             .call_method(
@@ -391,11 +391,82 @@ pub fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
+/// zbus 6 has no blocking API: a connection does its work inside `zbus::block_on` on the
+/// thread that built it, so `connect` builds each one on a thread of its own that drives it
+/// for good, and the tests' calls run to completion in a `block_on` of their own.
+#[derive(Clone)]
+pub struct Connection(pub zbus::Connection);
+
+impl Connection {
+    pub fn call_method<B>(
+        &self,
+        dest: Option<&str>,
+        path: &str,
+        iface: Option<&str>,
+        method: &str,
+        body: &B,
+    ) -> zbus::Result<Message>
+    where
+        B: serde::Serialize + zbus::DynamicType,
+    {
+        zbus::block_on(self.0.call_method(dest, path, iface, method, body))
+    }
+
+    pub fn send(&self, m: &Message) -> zbus::Result<()> {
+        zbus::block_on(self.0.send(m))
+    }
+
+    pub fn unique_name(&self) -> Option<&zbus::names::OwnedUniqueName> {
+        self.0.unique_name()
+    }
+
+    pub fn request_name(&self, name: &str) -> zbus::Result<()> {
+        zbus::block_on(self.0.request_name(name))
+    }
+}
+
 pub fn connect(addr: &str) -> Connection {
-    zbus::blocking::connection::Builder::address(addr)
-        .unwrap()
-        .build()
-        .unwrap()
+    let (tx, rx) = channel();
+    let addr = addr.to_string();
+    std::thread::spawn(move || {
+        zbus::block_on(async move {
+            let c = zbus::connection::Builder::address(addr.as_str())
+                .build()
+                .await
+                .unwrap();
+            tx.send(c).unwrap();
+            std::future::pending::<()>().await
+        })
+    });
+    Connection(rx.recv().unwrap())
+}
+
+/// The messages the connection receives from now on, as zbus 5's blocking iterator gave
+/// them.
+pub fn incoming(conn: &Connection) -> std::sync::mpsc::IntoIter<zbus::Result<Message>> {
+    let mut stream = zbus::MessageStream::from(&conn.0);
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        zbus::block_on(async move {
+            while let Some(m) = stream.next().await {
+                if tx.send(m).is_err() {
+                    break;
+                }
+            }
+        })
+    });
+    rx.into_iter()
+}
+
+/// The name of a D-Bus error reply (zbus 6 gives the org.freedesktop.DBus.Error ones as
+/// `Error::FDO`).
+pub fn err_name(e: &zbus::Error) -> String {
+    use zbus::DBusError;
+    match e {
+        zbus::Error::MethodError(n, _, _) => n.to_string(),
+        zbus::Error::FDO(f) => f.name().to_string(),
+        e => e.to_string(),
+    }
 }
 
 /// A recorded message: kind (`signal`, `return`, `error`), member, reply serial, destination
@@ -458,7 +529,7 @@ impl Client {
             &("type='signal',interface='org.bentwire.Character1'",),
         )
         .unwrap();
-        let it = MessageIterator::from(&conn);
+        let it = incoming(&conn);
         let (tx, rx) = channel();
         std::thread::spawn(move || {
             for m in it.flatten() {
@@ -507,14 +578,11 @@ impl Client {
     /// Send a Character1 call without waiting; returns its serial.
     pub fn send<B>(&self, method: &str, body: &B) -> u32
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
         let m = Message::method_call(CHAR, method)
-            .unwrap()
             .destination("org.bentwire.Agent")
-            .unwrap()
             .interface(CHAR_IF)
-            .unwrap()
             .build(body)
             .unwrap();
         let serial = m.primary_header().serial_num().get();
@@ -525,7 +593,7 @@ impl Client {
     /// A Character1 call returning a request id.
     pub fn call_id<B>(&self, method: &str, body: &B) -> Result<u32, String>
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
         match self.conn.call_method(
             Some("org.bentwire.Agent"),
@@ -535,8 +603,7 @@ impl Client {
             body,
         ) {
             Ok(m) => Ok(m.body().deserialize::<u32>().unwrap()),
-            Err(zbus::Error::MethodError(n, _, _)) => Err(n.to_string()),
-            Err(e) => Err(e.to_string()),
+            Err(e) => Err(err_name(&e)),
         }
     }
 
@@ -548,15 +615,14 @@ impl Client {
         body: &B,
     ) -> Result<(), String>
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
         match self
             .conn
             .call_method(Some("org.bentwire.Agent"), path, Some(iface), method, body)
         {
             Ok(_) => Ok(()),
-            Err(zbus::Error::MethodError(n, _, _)) => Err(n.to_string()),
-            Err(e) => Err(e.to_string()),
+            Err(e) => Err(err_name(&e)),
         }
     }
 

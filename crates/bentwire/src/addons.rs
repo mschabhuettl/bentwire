@@ -184,20 +184,22 @@ fn tell_daemon() {
     let connected = on_bus.clone();
     // zbus has no timeout for calls with flags; the thread ends with the process.
     std::thread::spawn(move || {
-        // No session bus: no daemon either.
-        let Ok(conn) = zbus::blocking::Connection::session() else {
-            let _ = tx.send(Ok(None));
-            return;
-        };
-        connected.store(true, std::sync::atomic::Ordering::Relaxed);
-        let r = zbus::blocking::proxy::Builder::<zbus::blocking::Proxy>::new(&conn)
-            .destination(BUS_NAME)
-            .and_then(|b| b.path(AGENT_PATH))
-            .and_then(|b| b.interface(AGENT_IFACE))
-            .and_then(|b| b.cache_properties(CacheProperties::No).build())
-            .and_then(|p| {
-                p.call_with_flags::<_, _, ()>("Reload", MethodFlags::NoAutoStart.into(), &())
-            });
+        let r = zbus::block_on(async {
+            // No session bus: no daemon either.
+            let Ok(conn) = zbus::Connection::session().await else {
+                return Ok(None);
+            };
+            connected.store(true, std::sync::atomic::Ordering::Relaxed);
+            zbus::proxy::Builder::<zbus::Proxy>::new(&conn)
+                .destination(BUS_NAME)
+                .path(AGENT_PATH)
+                .interface(AGENT_IFACE)
+                .cache_properties(CacheProperties::No)
+                .build()
+                .await?
+                .call_with_flags::<_, _, ()>("Reload", MethodFlags::NO_AUTO_START, &())
+                .await
+        });
         let _ = tx.send(r);
     });
     match rx.recv_timeout(RELOAD_TIMEOUT) {
@@ -210,11 +212,10 @@ fn tell_daemon() {
             RELOAD_TIMEOUT.as_secs()
         ),
         Ok(Ok(_)) => {}
-        Ok(Err(zbus::Error::MethodError(n, ..)))
+        Ok(Err(zbus::Error::FDO(f)))
             if matches!(
-                n.as_str(),
-                "org.freedesktop.DBus.Error.NameHasNoOwner"
-                    | "org.freedesktop.DBus.Error.ServiceUnknown"
+                *f,
+                zbus::fdo::Error::NameHasNoOwner(_) | zbus::fdo::Error::ServiceUnknown(_)
             ) => {}
         Ok(Err(e)) => {
             eprintln!("bentwire: bentwired did not reload ({e}); restart it to apply this")

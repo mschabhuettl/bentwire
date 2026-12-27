@@ -1,12 +1,13 @@
 //! `bentwire-notify`: the character says desktop notifications (spec B-NOTIFY-1).
 
+use futures_util::StreamExt;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
-use zbus::blocking::{Connection, MessageIterator};
+use zbus::Connection;
+use zbus::OwnedVariant;
 use zbus::message::{Message, Type};
-use zbus::zvariant::OwnedValue;
 
 const BUS_NAME: &str = "org.bentwire.Agent";
 const CHAR_PATH: &str = "/org/bentwire/Character";
@@ -31,7 +32,7 @@ type Notify = (
     String,
     String,
     Vec<String>,
-    HashMap<String, OwnedValue>,
+    HashMap<String, OwnedVariant>,
     i32,
 );
 
@@ -201,19 +202,25 @@ extern "C" fn quit(_: libc::c_int) {
 
 /// Watches Notify calls until the bus connection ends.
 fn run(f: &Filter) -> zbus::Result<()> {
+    zbus::block_on(watch(f))
+}
+
+async fn watch(f: &Filter) -> zbus::Result<()> {
     // A monitor may not send anything, so Speak goes out on its own connection.
-    let speaker = Connection::session()?;
-    let monitor = Connection::session()?;
-    let messages = MessageIterator::from(&monitor);
-    monitor.call_method(
-        Some("org.freedesktop.DBus"),
-        "/org/freedesktop/DBus",
-        Some("org.freedesktop.DBus.Monitoring"),
-        "BecomeMonitor",
-        &(&[RULE][..], 0u32),
-    )?;
+    let speaker = Connection::session().await?;
+    let monitor = Connection::session().await?;
+    let mut messages = zbus::MessageStream::from(&monitor);
+    monitor
+        .call_method(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            Some("org.freedesktop.DBus.Monitoring"),
+            "BecomeMonitor",
+            &(&[RULE][..], 0u32),
+        )
+        .await?;
     let mut failing = false;
-    for msg in messages {
+    while let Some(msg) = messages.next().await {
         let Ok(msg) = msg else { break };
         let Some((app, summary, body)) = notification(&msg) else {
             continue;
@@ -225,13 +232,16 @@ fn run(f: &Filter) -> zbus::Result<()> {
             continue;
         };
         // D-Bus activation starts bentwired if it is installed and not running.
-        match speaker.call_method(
-            Some(BUS_NAME),
-            CHAR_PATH,
-            Some(CHAR_IFACE),
-            "Speak",
-            &(text,),
-        ) {
+        match speaker
+            .call_method(
+                Some(BUS_NAME),
+                CHAR_PATH,
+                Some(CHAR_IFACE),
+                "Speak",
+                &(text,),
+            )
+            .await
+        {
             Ok(_) => failing = false,
             Err(e) => {
                 if !failing {
@@ -336,7 +346,7 @@ mod tests {
 
     #[test]
     fn b_notify_1_parse_notify_call() {
-        let hints: HashMap<&str, zbus::zvariant::Value> = HashMap::new();
+        let hints: HashMap<&str, zbus::Variant> = HashMap::new();
         let body = (
             "Mail",
             0u32,
@@ -348,10 +358,7 @@ mod tests {
             -1i32,
         );
         let call = |member: &'static str| {
-            Message::method_call("/org/freedesktop/Notifications", member)
-                .unwrap()
-                .interface(NOTIFY_IFACE)
-                .unwrap()
+            Message::method_call("/org/freedesktop/Notifications", member).interface(NOTIFY_IFACE)
         };
         let m = call("Notify").build(&body).unwrap();
         assert_eq!(

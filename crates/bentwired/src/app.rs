@@ -18,9 +18,9 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
-use zbus::blocking::Connection;
+use zbus::Connection;
+use zbus::Variant;
 use zbus::message::Message;
-use zbus::zvariant::Value;
 
 pub enum Clock {
     Real(Instant),
@@ -438,7 +438,7 @@ impl App {
         .to_string()
     }
 
-    fn prop_map(&self, iface: &str) -> Option<HashMap<&'static str, Value<'static>>> {
+    fn prop_map(&self, iface: &str) -> Option<HashMap<&'static str, Variant<'static>>> {
         let p = self.core.properties();
         match iface {
             dbus::AGENT_IFACE => Some(dbus::agent_props_map(&p)),

@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use zbus::blocking::Connection;
-use zbus::zvariant::OwnedValue;
+use zbus::Connection;
+use zbus::OwnedVariant;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Level {
@@ -470,7 +470,8 @@ fn bus_checks(v: &mut Vec<Check>, cli_version: &str, bus: &Bus) {
 
 /// Ask the session bus without starting anything.
 pub fn bus_info() -> Bus {
-    let conn = match Connection::session() {
+    // The connection does its work inside zbus::block_on on this thread: in each call.
+    let conn = match zbus::block_on(Connection::session()) {
         Ok(c) => c,
         Err(e) => {
             return Bus {
@@ -481,20 +482,20 @@ pub fn bus_info() -> Bus {
     };
     let dbus = |method: &str, arg: Option<&str>| -> Option<zbus::message::Message> {
         let r = match arg {
-            Some(a) => conn.call_method(
+            Some(a) => zbus::block_on(conn.call_method(
                 Some("org.freedesktop.DBus"),
                 "/org/freedesktop/DBus",
                 Some("org.freedesktop.DBus"),
                 method,
                 &(a,),
-            ),
-            None => conn.call_method(
+            )),
+            None => zbus::block_on(conn.call_method(
                 Some("org.freedesktop.DBus"),
                 "/org/freedesktop/DBus",
                 Some("org.freedesktop.DBus"),
                 method,
                 &(),
-            ),
+            )),
         };
         r.ok()
     };
@@ -511,16 +512,16 @@ pub fn bus_info() -> Bus {
     b.activatable = dbus("ListActivatableNames", None)
         .and_then(|m| m.body().deserialize::<Vec<String>>().ok())
         .is_some_and(|v| v.iter().any(|n| n == "org.bentwire.Agent"));
-    let get_all = |dest: &str, path: &str, iface: &str| -> HashMap<String, OwnedValue> {
-        conn.call_method(
+    let get_all = |dest: &str, path: &str, iface: &str| -> HashMap<String, OwnedVariant> {
+        zbus::block_on(conn.call_method(
             Some(dest),
             path,
             Some("org.freedesktop.DBus.Properties"),
             "GetAll",
             &(iface,),
-        )
+        ))
         .ok()
-        .and_then(|m| m.body().deserialize::<HashMap<String, OwnedValue>>().ok())
+        .and_then(|m| m.body().deserialize::<HashMap<String, OwnedVariant>>().ok())
         .unwrap_or_default()
     };
     if b.watcher {
@@ -557,7 +558,7 @@ pub fn bus_info() -> Bus {
             ("/org/bentwire/Character", "org.bentwire.Character1"),
         ] {
             for (k, v) in get_all("org.bentwire.Agent", path, iface) {
-                use zbus::zvariant::Value as V;
+                use zbus::Variant as V;
                 let s = match &*v {
                     V::Str(s) => s.to_string(),
                     V::Bool(x) => x.to_string(),

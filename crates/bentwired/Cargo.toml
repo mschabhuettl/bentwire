@@ -18,7 +18,8 @@ png.workspace = true
 sha2.workspace = true
 crc32fast = "1"
 memmap2 = "0.9"
-zbus = "5"
+zbus = "6"
+futures-util = { version = "0.3", default-features = false }
 calloop = { version = "0.14", features = ["signals"] }
 log = "0.4"
 libc = "0.2"
@@ -26,7 +27,7 @@ env_logger = { version = "0.11", default-features = false, features = ["auto-col
 zip = { version = "2", default-features = false, features = ["deflate"] }
 rodio = { version = "0.21", default-features = false, features = ["playback"] }
 smithay-client-toolkit = "0.21"
-ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
+ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
 wayland-protocols-plasma = { version = "0.3", features = ["client"] }

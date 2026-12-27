@@ -7,14 +7,14 @@
 //! `source_thread` with your own (a socket, a broker, a file watch). End of input exits.
 //!
 //! Built in this workspace as `cargo run -p bentwire --example bridge-template`; on its
-//! own it needs `zbus = "5"` and `serde`.
+//! own it needs `zbus = "6"`, `futures-util` and `serde`.
 
+use futures_util::StreamExt;
 use std::collections::HashMap;
 use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
-use zbus::blocking::{Connection, MessageIterator};
 use zbus::message::{Message, Type};
-use zbus::zvariant::Value;
+use zbus::{Connection, MessageStream, Variant};
 
 const BUS_NAME: &str = "org.bentwire.Agent";
 const CHAR_PATH: &str = "/org/bentwire/Character";
@@ -42,7 +42,7 @@ fn source_thread(tx: Sender<Ev>) {
     let _ = tx.send(Ev::Line(None));
 }
 
-fn add_match(conn: &Connection, rule: &str) -> zbus::Result<()> {
+async fn add_match(conn: &Connection, rule: &str) -> zbus::Result<()> {
     conn.call_method(
         Some("org.freedesktop.DBus"),
         "/org/freedesktop/DBus",
@@ -50,6 +50,7 @@ fn add_match(conn: &Connection, rule: &str) -> zbus::Result<()> {
         "AddMatch",
         &(rule,),
     )
+    .await
     .map(|_| ())
 }
 
@@ -76,61 +77,73 @@ fn signal_event(m: &Message) -> Option<Ev> {
     }
 }
 
-/// Owns the session bus connection: forwards signals, reconnects every RETRY.
+async fn connect() -> zbus::Result<(Connection, MessageStream)> {
+    let conn = Connection::session().await?;
+    // Before any call, so that no unicast RequestComplete or AskComplete is missed.
+    let it = MessageStream::from(&conn);
+    add_match(
+        &conn,
+        &format!(
+            "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='{BUS_NAME}'"
+        ),
+    )
+    .await?;
+    // Only needed for broadcast signals (Click, Shown, ...); unicast ones arrive anyway.
+    add_match(&conn, &format!("type='signal',interface='{CHAR_IFACE}'")).await?;
+    Ok((conn, it))
+}
+
+/// Owns the session bus connection: forwards signals, reconnects every RETRY. zbus runs a
+/// connection's work only inside zbus::block_on on the thread that built it, so this
+/// thread stays in one for good; `call` from the main loop runs in a block_on of its own.
 fn dbus_thread(tx: Sender<Ev>) {
-    loop {
-        let r = Connection::session().and_then(|conn| {
-            // Before any call, so that no unicast RequestComplete or AskComplete is missed.
-            let it = MessageIterator::from(&conn);
-            add_match(
-                &conn,
-                &format!(
-                    "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='{BUS_NAME}'"
-                ),
-            )?;
-            // Only needed for broadcast signals (Click, Shown, ...); unicast ones arrive anyway.
-            add_match(&conn, &format!("type='signal',interface='{CHAR_IFACE}'"))?;
-            Ok((conn, it))
-        });
-        match r {
-            Ok((conn, it)) => {
-                if tx.send(Ev::Bus(Some(conn))).is_err() {
-                    return;
-                }
-                for m in it {
-                    let Ok(m) = m else { break };
-                    if let Some(ev) = signal_event(&m)
-                        && tx.send(ev).is_err()
-                    {
+    zbus::block_on(async move {
+        loop {
+            match connect().await {
+                Ok((conn, mut it)) => {
+                    if tx.send(Ev::Bus(Some(conn))).is_err() {
+                        return;
+                    }
+                    while let Some(m) = it.next().await {
+                        let Ok(m) = m else { break };
+                        if let Some(ev) = signal_event(&m)
+                            && tx.send(ev).is_err()
+                        {
+                            return;
+                        }
+                    }
+                    if tx.send(Ev::Bus(None)).is_err() {
                         return;
                     }
                 }
-                if tx.send(Ev::Bus(None)).is_err() {
-                    return;
-                }
+                Err(e) => eprintln!("bridge: session bus: {e}; retrying"),
             }
-            Err(e) => eprintln!("bridge: session bus: {e}; retrying"),
+            std::thread::sleep(RETRY);
         }
-        std::thread::sleep(RETRY);
-    }
+    })
 }
 
 /// A Character1 call. A call while bentwired does not run starts it (D-Bus activation).
 fn call(
     bus: Option<&Connection>,
     method: &str,
-    body: &(impl serde::Serialize + zbus::zvariant::DynamicType),
+    body: &(impl serde::Serialize + zbus::DynamicType),
 ) -> Result<u32, String> {
-    let reply = bus
-        .ok_or("no session bus")?
-        .call_method(Some(BUS_NAME), CHAR_PATH, Some(CHAR_IFACE), method, body)
-        .map_err(|e| match e {
-            // The D-Bus error name, e.g. org.bentwire.Error.UnknownAnimation.
-            zbus::Error::MethodError(name, msg, _) => {
-                format!("{name}: {}", msg.unwrap_or_default())
-            }
-            e => e.to_string(),
-        })?;
+    let bus = bus.ok_or("no session bus")?;
+    let reply =
+        zbus::block_on(bus.call_method(Some(BUS_NAME), CHAR_PATH, Some(CHAR_IFACE), method, body))
+            .map_err(|e| match e {
+                // The D-Bus error name, e.g. org.bentwire.Error.UnknownAnimation.
+                zbus::Error::MethodError(name, msg, _) => {
+                    format!("{name}: {}", msg.unwrap_or_default())
+                }
+                // org.freedesktop.DBus.Error.*, e.g. InvalidArgs.
+                zbus::Error::FDO(f) => {
+                    use zbus::DBusError;
+                    format!("{}: {}", f.name(), f.description().unwrap_or_default())
+                }
+                e => e.to_string(),
+            })?;
     reply.body().deserialize::<u32>().map_err(|e| e.to_string())
 }
 
@@ -161,8 +174,8 @@ fn main() {
                     "play" => call(bus.as_ref(), "Play", &(arg.trim(),)),
                     "ask" => {
                         let spec = HashMap::from([
-                            ("text", Value::from(arg)),
-                            ("buttons", Value::from("yes-no")),
+                            ("text", Variant::from(arg)),
+                            ("buttons", Variant::from("yes-no")),
                         ]);
                         let r = call(bus.as_ref(), "Ask", &(spec,));
                         if let Ok(id) = r {

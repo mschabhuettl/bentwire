@@ -7,8 +7,7 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
-use zbus::blocking::Connection;
-use zbus::zvariant::Value;
+use zbus::{Connection, Variant as Value};
 
 struct Character(Sender<String>);
 
@@ -33,7 +32,7 @@ impl Notifications {
         _summary: String,
         _body: String,
         _actions: Vec<String>,
-        _hints: HashMap<String, zbus::zvariant::OwnedValue>,
+        _hints: HashMap<String, zbus::OwnedVariant>,
         _timeout: i32,
     ) -> u32 {
         7
@@ -97,39 +96,43 @@ fn bus(tag: &str) -> Bus {
     }
 }
 
+/// zbus runs a connection's work only inside zbus::block_on on the thread that built it:
+/// each connection gets a thread that builds it and stays in block_on for good.
+fn driven(b: zbus::connection::Builder<'static>) -> Connection {
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        zbus::block_on(async move {
+            tx.send(b.build().await.unwrap()).unwrap();
+            std::future::pending::<()>().await
+        })
+    });
+    rx.recv().unwrap()
+}
+
 fn connect(addr: &str) -> Connection {
-    zbus::blocking::connection::Builder::address(addr)
-        .unwrap()
-        .build()
-        .unwrap()
+    driven(zbus::connection::Builder::address(addr))
 }
 
 /// Fake bentwired and notification server; returns their connections (kept alive) and
 /// the Speak texts.
 fn fakes(addr: &str) -> (Vec<Connection>, Receiver<String>) {
     let (tx, rx) = channel();
-    let agent = zbus::blocking::connection::Builder::address(addr)
-        .unwrap()
-        .name("org.bentwire.Agent")
-        .unwrap()
-        .serve_at("/org/bentwire/Character", Character(tx))
-        .unwrap()
-        .build()
-        .unwrap();
-    let notifications = zbus::blocking::connection::Builder::address(addr)
-        .unwrap()
-        .name("org.freedesktop.Notifications")
-        .unwrap()
-        .serve_at("/org/freedesktop/Notifications", Notifications)
-        .unwrap()
-        .build()
-        .unwrap();
+    let agent = driven(
+        zbus::connection::Builder::address(addr)
+            .name("org.bentwire.Agent")
+            .serve_at("/org/bentwire/Character", Character(tx)),
+    );
+    let notifications = driven(
+        zbus::connection::Builder::address(addr)
+            .name("org.freedesktop.Notifications")
+            .serve_at("/org/freedesktop/Notifications", Notifications),
+    );
     (vec![agent, notifications], rx)
 }
 
 fn notify(c: &Connection, app: &str, summary: &str, body: &str) {
     let hints: HashMap<&str, Value> = HashMap::new();
-    let r = c.call_method(
+    let r = zbus::block_on(c.call_method(
         Some("org.freedesktop.Notifications"),
         "/org/freedesktop/Notifications",
         Some("org.freedesktop.Notifications"),
@@ -144,7 +147,7 @@ fn notify(c: &Connection, app: &str, summary: &str, body: &str) {
             hints,
             -1i32,
         ),
-    );
+    ));
     let (id,): (u32,) = r.unwrap().body().deserialize().unwrap();
     assert_eq!(id, 7);
 }

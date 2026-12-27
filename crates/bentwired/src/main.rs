@@ -20,13 +20,13 @@ use app::{App, Backend, Clock};
 use bentwire_core::Core;
 use bentwire_core::api::{CoreInit, Event, LocaleEnv, OutputInfo, Rect, Scene, StateFile};
 use calloop::signals::{Signal as UnixSignal, Signals};
+use futures_util::StreamExt;
 use present::Rendered;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::time::Instant;
-use zbus::blocking::{Connection, MessageIterator};
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
 
 /// Headless backend (T-4): the app traces the requests; nothing is drawn on screen.
@@ -133,21 +133,43 @@ fn run(args: args::Args) -> Result<(), String> {
     lib.preload(chosen, config.character.as_deref());
     let lib: library::Shared = Rc::new(RefCell::new(lib));
 
-    let conn = Connection::session().map_err(|e| format!("session bus: {e}"))?;
-    let incoming = MessageIterator::from(&conn);
-    match conn.request_name_with_flags(dbus::BUS_NAME, RequestNameFlags::DoNotQueue.into()) {
+    // zbus runs a connection's work only inside zbus::block_on on the thread that built it:
+    // this thread builds it and reads it for as long as it lives; the event loop sends its
+    // replies and signals through it with a block_on of its own.
+    let (tx, rx) = calloop::channel::channel::<zbus::message::Message>();
+    let (conn_tx, conn_rx) = std::sync::mpsc::channel();
+    std::thread::Builder::new()
+        .name("dbus".into())
+        .spawn(move || {
+            zbus::block_on(async move {
+                let conn = match zbus::Connection::session().await {
+                    Ok(c) => c,
+                    Err(e) => return drop(conn_tx.send(Err(e))),
+                };
+                let mut incoming = zbus::MessageStream::from(&conn);
+                let _ = conn_tx.send(Ok(conn));
+                while let Some(m) = incoming.next().await {
+                    if let Ok(m) = m
+                        && m.header().message_type() == zbus::message::Type::MethodCall
+                        && tx.send(m).is_err()
+                    {
+                        break;
+                    }
+                }
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    let conn = conn_rx
+        .recv()
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("session bus: {e}"))?;
+    match zbus::block_on(
+        conn.request_name_with_flags(dbus::BUS_NAME, RequestNameFlags::DO_NOT_QUEUE),
+    ) {
         Ok(RequestNameReply::PrimaryOwner) | Ok(RequestNameReply::AlreadyOwner) => {}
         Ok(_) | Err(zbus::Error::NameTaken) => return Err("already running".into()),
         Err(e) => return Err(format!("requesting {}: {e}", dbus::BUS_NAME)),
     }
-    let (tx, rx) = calloop::channel::channel::<zbus::message::Message>();
-    std::thread::spawn(move || {
-        for m in incoming.flatten() {
-            if m.header().message_type() == zbus::message::Type::MethodCall && tx.send(m).is_err() {
-                break;
-            }
-        }
-    });
     event_loop
         .handle()
         .insert_source(rx, |ev, _, app: &mut App| match ev {
@@ -430,7 +452,7 @@ fn run(args: args::Args) -> Result<(), String> {
     log::debug!("exit: audio and speech closed");
     app.bridges.stop_all();
     log::debug!("exit: bridges stopped");
-    let _ = conn.release_name(dbus::BUS_NAME);
+    let _ = zbus::block_on(conn.release_name(dbus::BUS_NAME));
     log::debug!("exit: bus name released");
     // #50: no temp file of an unfinished sheet cache write is left after a normal exit.
     sheets::SheetCache {

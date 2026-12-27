@@ -245,7 +245,7 @@ until Ctrl+C.
 |---|---|---|
 | [example.sh](dbus/examples/example.sh) | `gdbus` (GLib), `dbus-monitor` (dbus) | `sh docs/dbus/examples/example.sh` |
 | [example.py](dbus/examples/example.py) | PyGObject: `python3-gi` (Debian, Ubuntu), `python-gobject` (Arch), `python3-gobject` (Fedora) | `python3 docs/dbus/examples/example.py` |
-| [example.rs](dbus/examples/example.rs) | `zbus = "5"` | `cargo run -p bentwire --example dbus-client` |
+| [example.rs](dbus/examples/example.rs) | `zbus = "6"`, `futures-util` | `cargo run -p bentwire --example dbus-client` |
 | [example.js](dbus/examples/example.js) | Node.js and `npm install dbus-next` | `node docs/dbus/examples/example.js` |
 
 The Rust example is a cargo example of the `bentwire` crate, so `cargo build --workspace

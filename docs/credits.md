@@ -172,23 +172,11 @@ cargo metadata --format-version 1 \
 | anstyle-query | 1.1.6 | MIT OR Apache-2.0 |
 | anstyle-wincon | 3.0.12 | MIT OR Apache-2.0 |
 | arbitrary | 1.5.0 | MIT OR Apache-2.0 |
-| arc-swap | 1.9.5 | MIT OR Apache-2.0 |
-| async-broadcast | 0.7.2 | MIT OR Apache-2.0 |
-| async-channel | 2.5.0 | Apache-2.0 OR MIT |
-| async-executor | 1.14.1 | Apache-2.0 OR MIT |
-| async-io | 2.7.0 | Apache-2.0 OR MIT |
-| async-lock | 3.5.0 | Apache-2.0 OR MIT |
-| async-process | 2.6.0 | Apache-2.0 OR MIT |
-| async-recursion | 1.2.0 | MIT OR Apache-2.0 |
-| async-signal | 0.2.15 | Apache-2.0 OR MIT |
-| async-task | 4.8.0 | Apache-2.0 OR MIT |
-| async-trait | 0.1.92 | MIT OR Apache-2.0 |
-| atomic-waker | 1.1.2 | Apache-2.0 OR MIT |
+| async-trait | 0.1.95 | MIT OR Apache-2.0 |
 | autocfg | 1.5.2 | Apache-2.0 OR MIT |
 | bitflags | 1.3.2 | MIT/Apache-2.0 |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
-| blocking | 1.7.0 | Apache-2.0 OR MIT |
 | built | 0.7.7 | MIT |
 | bumpalo | 3.20.4 | MIT OR Apache-2.0 |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
@@ -197,7 +185,7 @@ cargo metadata --format-version 1 \
 | bytes | 1.12.2 | MIT |
 | calloop | 0.14.5 | MIT |
 | calloop-wayland-source | 0.4.2 | MIT |
-| cc | 1.15.0 | MIT OR Apache-2.0 |
+| cc | 1.16.0 | MIT OR Apache-2.0 |
 | cesu8 | 1.1.0 | Apache-2.0/MIT |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
 | cfg_aliases | 0.2.2 | MIT |
@@ -223,14 +211,10 @@ cargo metadata --format-version 1 \
 | downcast-rs | 1.2.1 | MIT/Apache-2.0 |
 | encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause |
 | endi | 1.1.1 | MIT |
-| enumflags2 | 0.7.12 | MIT OR Apache-2.0 |
-| enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 |
 | env_filter | 2.1.0 | MIT OR Apache-2.0 |
 | env_logger | 0.11.13 | MIT OR Apache-2.0 |
 | equivalent | 1.0.3 | Apache-2.0 OR MIT |
 | errno | 0.3.15 | MIT OR Apache-2.0 |
-| event-listener | 5.4.2 | Apache-2.0 OR MIT |
-| event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 |
 | filetime | 0.2.30 | MIT/Apache-2.0 |
@@ -242,7 +226,6 @@ cargo metadata --format-version 1 \
 | futures-channel | 0.3.34 | MIT OR Apache-2.0 |
 | futures-core | 0.3.34 | MIT OR Apache-2.0 |
 | futures-io | 0.3.34 | MIT OR Apache-2.0 |
-| futures-lite | 2.7.0 | Apache-2.0 OR MIT |
 | futures-macro | 0.3.34 | MIT OR Apache-2.0 |
 | futures-sink | 0.3.34 | MIT OR Apache-2.0 |
 | futures-task | 0.3.34 | MIT OR Apache-2.0 |
@@ -264,8 +247,8 @@ cargo metadata --format-version 1 \
 | jni-sys | 0.3.1 | MIT OR Apache-2.0 |
 | jni-sys | 0.4.1 | MIT OR Apache-2.0 |
 | jni-sys-macros | 0.4.1 | MIT OR Apache-2.0 |
-| js-sys | 0.3.107 | MIT OR Apache-2.0 |
-| ksni | 0.3.9 | Unlicense |
+| js-sys | 0.3.108 | MIT OR Apache-2.0 |
+| ksni | 0.4.0 | Unlicense |
 | libc | 0.2.192 | MIT OR Apache-2.0 |
 | libdeflate-sys | 1.27.1 | Apache-2.0 |
 | libdeflater | 1.27.1 | Apache-2.0 |
@@ -302,17 +285,15 @@ cargo metadata --format-version 1 \
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
 | once_cell_polyfill | 1.70.2 | MIT OR Apache-2.0 |
 | ordered-stream | 0.2.1 | MIT OR Apache-2.0 |
-| parking | 2.2.1 | Apache-2.0 OR MIT |
-| pastey | 0.2.3 | MIT OR Apache-2.0 |
+| pastey | 0.2.4 | MIT OR Apache-2.0 |
 | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT |
-| piper | 0.2.5 | MIT OR Apache-2.0 |
 | pkg-config | 0.3.34 | MIT OR Apache-2.0 |
 | png | 0.17.16 | MIT OR Apache-2.0 |
 | polling | 3.12.0 | Apache-2.0 OR MIT |
 | portable-atomic | 1.15.0 | Apache-2.0 OR MIT |
 | portable-atomic-util | 0.2.8 | Apache-2.0 OR MIT |
 | proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 |
-| proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
+| proc-macro2 | 1.0.112 | MIT OR Apache-2.0 |
 | quick-xml | 0.41.0 | MIT |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later |
@@ -321,6 +302,7 @@ cargo metadata --format-version 1 \
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 |
 | rodio | 0.21.1 | MIT OR Apache-2.0 |
 | rumqttc | 0.25.1 | Apache-2.0 |
+| rustc-hash | 2.1.5 | Apache-2.0 OR MIT |
 | rustix | 1.1.7 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustversion | 1.0.23 | MIT OR Apache-2.0 |
 | same-file | 1.0.6 | Unlicense/MIT |
@@ -349,9 +331,9 @@ cargo metadata --format-version 1 \
 | task-local | 0.1.1 | MIT OR Apache-2.0 |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 |
 | thiserror | 1.0.69 | MIT OR Apache-2.0 |
-| thiserror | 2.0.21 | MIT OR Apache-2.0 |
+| thiserror | 2.0.24 | MIT OR Apache-2.0 |
 | thiserror-impl | 1.0.69 | MIT OR Apache-2.0 |
-| thiserror-impl | 2.0.21 | MIT OR Apache-2.0 |
+| thiserror-impl | 2.0.24 | MIT OR Apache-2.0 |
 | tokio | 1.55.0 | MIT |
 | tokio-macros | 2.7.2 | MIT |
 | tokio-stream | 0.1.19 | MIT |
@@ -374,11 +356,11 @@ cargo metadata --format-version 1 \
 | version_check | 0.9.5 | MIT/Apache-2.0 |
 | walkdir | 2.5.1 | Unlicense/MIT |
 | wasi | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| wasm-bindgen | 0.2.130 | MIT OR Apache-2.0 |
-| wasm-bindgen-futures | 0.4.80 | MIT OR Apache-2.0 |
-| wasm-bindgen-macro | 0.2.130 | MIT OR Apache-2.0 |
-| wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 |
-| wasm-bindgen-shared | 0.2.130 | MIT OR Apache-2.0 |
+| wasm-bindgen | 0.2.131 | MIT OR Apache-2.0 |
+| wasm-bindgen-futures | 0.4.81 | MIT OR Apache-2.0 |
+| wasm-bindgen-macro | 0.2.131 | MIT OR Apache-2.0 |
+| wasm-bindgen-macro-support | 0.2.131 | MIT OR Apache-2.0 |
+| wasm-bindgen-shared | 0.2.131 | MIT OR Apache-2.0 |
 | wayland-backend | 0.3.17 | MIT |
 | wayland-client | 0.31.15 | MIT |
 | wayland-csd-frame | 0.3.0 | MIT |
@@ -390,7 +372,7 @@ cargo metadata --format-version 1 \
 | wayland-protocols-wlr | 0.3.12 | MIT |
 | wayland-scanner | 0.31.11 | MIT |
 | wayland-sys | 0.31.11 | MIT |
-| web-sys | 0.3.107 | MIT OR Apache-2.0 |
+| web-sys | 0.3.108 | MIT OR Apache-2.0 |
 | winapi-util | 0.1.11 | Unlicense OR MIT |
 | windows | 0.54.0 | MIT OR Apache-2.0 |
 | windows-core | 0.54.0 | MIT OR Apache-2.0 |
@@ -422,14 +404,14 @@ cargo metadata --format-version 1 \
 | xcursor | 0.3.12 | MIT |
 | xkbcommon | 0.8.0 | MIT |
 | xkeysym | 0.2.1 | MIT OR Apache-2.0 OR Zlib |
-| zbus | 5.19.0 | MIT |
-| zbus_macros | 5.19.0 | MIT |
-| zbus_names | 4.3.5 | MIT |
+| zbus | 6.9.0 | MIT |
+| zbus_macros | 6.9.0 | MIT |
+| zbus_utils | 6.2.0 | MIT |
 | zcheapstr | 1.4.0 | MIT |
 | zip | 2.6.1 | MIT |
 | zlib-rs | 0.6.10 | Zlib |
 | zmij | 1.0.23 | MIT |
+| zocket | 0.2.2 | MIT |
 | zopfli | 0.8.4 | Apache-2.0 |
-| zvariant | 5.15.1 | MIT |
-| zvariant_derive | 5.15.1 | MIT |
-| zvariant_utils | 4.2.0 | MIT |
+| zoter | 0.3.0 | MIT |
+| zruntime | 0.2.5 | MIT |

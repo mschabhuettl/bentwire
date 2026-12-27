@@ -5,7 +5,7 @@ mod common;
 
 use common::*;
 use serde_json::json;
-use zbus::zvariant::Value;
+use zbus::Variant as Value;
 
 /// Daemon started and its startup Show (B-CFG-3) finished.
 fn ready(tag: &str) -> Env {
@@ -212,7 +212,7 @@ fn spec_5_2_5_3_properties_and_properties_changed() {
         &("type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'",),
     )
     .unwrap();
-    let it = zbus::blocking::MessageIterator::from(&conn);
+    let it = incoming(&conn);
     let c = e.client();
     c.call_id("MoveTo", &(5i32, 6i32, 0u32)).unwrap();
     e.advance(1000);
@@ -223,7 +223,7 @@ fn spec_5_2_5_3_properties_and_properties_changed() {
         }
         let (iface, changed, _): (
             String,
-            std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
+            std::collections::HashMap<String, zbus::OwnedVariant>,
             Vec<String>,
         ) = m.body().deserialize().unwrap();
         if iface == CHAR_IF && changed.contains_key("Left") {
@@ -246,7 +246,7 @@ fn spec_5_2_5_3_properties_and_properties_changed() {
     assert!(!bool::try_from(e.prop(CHAR, CHAR_IF, "IdleOn")).unwrap());
     // Errors (#46): a read-only, an unknown property, an unknown interface.
     let error = |r: zbus::Result<zbus::Message>| match r {
-        Err(zbus::Error::MethodError(n, _, _)) => n.to_string(),
+        Err(e) => err_name(&e),
         r => panic!("{r:?}"),
     };
     let set = |name: &str| {
@@ -2170,10 +2170,7 @@ fn set_scale(e: &Env, n: u32) -> Result<(), String> {
             &(AGENT_IF, "Scale", Value::from(n)),
         )
         .map(|_| ())
-        .map_err(|err| match err {
-            zbus::Error::MethodError(name, _, _) => name.to_string(),
-            other => other.to_string(),
-        })
+        .map_err(|err| err_name(&err))
 }
 
 fn scale_of(e: &Env) -> u32 {
@@ -2316,7 +2313,7 @@ fn b_scale_1_cli_dbus_round_trip_and_persistence() {
         &("type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'",),
     )
     .unwrap();
-    let it = zbus::blocking::MessageIterator::from(&conn);
+    let it = incoming(&conn);
     assert_eq!(out(&e.cli(&["scale"])), (0, "1\n".into(), String::new()));
     assert_eq!(out(&e.cli(&["scale", "2"])).0, 0);
     assert_eq!(out(&e.cli(&["scale"])).1, "2\n");
@@ -2342,7 +2339,7 @@ fn b_scale_1_cli_dbus_round_trip_and_persistence() {
         }
         let (iface, changed, _): (
             String,
-            std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
+            std::collections::HashMap<String, zbus::OwnedVariant>,
             Vec<String>,
         ) = m.body().deserialize().unwrap();
         if iface == AGENT_IF && changed.contains_key("Scale") {
@@ -2399,7 +2396,7 @@ fn b_smooth_1_property_cli_live_and_persisted() {
         &("type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'",),
     )
     .unwrap();
-    let it = zbus::blocking::MessageIterator::from(&conn);
+    let it = incoming(&conn);
     assert_eq!(out(&e.cli(&["smooth"])), (0, "off\n".into(), String::new()));
     let off = last_frame(&frames);
     assert_eq!(
@@ -2417,7 +2414,7 @@ fn b_smooth_1_property_cli_live_and_persisted() {
         }
         let (iface, changed, _): (
             String,
-            std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
+            std::collections::HashMap<String, zbus::OwnedVariant>,
             Vec<String>,
         ) = m.body().deserialize().unwrap();
         iface == AGENT_IF
@@ -2435,7 +2432,7 @@ fn b_smooth_1_property_cli_live_and_persisted() {
         &(AGENT_IF, "Smooth", Value::from(1u32)),
     );
     assert!(
-        matches!(&bad, Err(zbus::Error::MethodError(n, _, _)) if n.as_str() == "org.freedesktop.DBus.Error.InvalidArgs"),
+        matches!(&bad, Err(e) if err_name(e) == "org.freedesktop.DBus.Error.InvalidArgs"),
         "{bad:?}"
     );
     e.cli(&["smooth", "off"]);
@@ -2631,7 +2628,7 @@ fn b_tts_1_speech_property_cli_say_speak_and_fallback() {
         &(AGENT_IF, "Speech", Value::from(1u32)),
     );
     assert!(
-        matches!(&bad, Err(zbus::Error::MethodError(n, _, _)) if n.as_str() == "org.freedesktop.DBus.Error.InvalidArgs"),
+        matches!(&bad, Err(e) if err_name(e) == "org.freedesktop.DBus.Error.InvalidArgs"),
         "{bad:?}"
     );
     assert_eq!(out(&e.cli(&["say", "--speak", "--no-speak", "x"])).0, 1);

@@ -11,7 +11,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 fn env(name: &str) -> String {
     std::env::var(name).unwrap_or_else(|_| panic!("NOT RUN: set {name} (scripts/mqtt-check.sh)"))
@@ -94,32 +94,30 @@ impl Rig {
     }
 
     fn name_owned(&self) -> bool {
-        self.conn
-            .call_method(
-                Some("org.freedesktop.DBus"),
-                "/org/freedesktop/DBus",
-                Some("org.freedesktop.DBus"),
-                "NameHasOwner",
-                &("org.bentwire.Agent",),
-            )
-            .ok()
-            .and_then(|m| m.body().deserialize::<bool>().ok())
-            .unwrap_or(false)
+        zbus::block_on(self.conn.call_method(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            Some("org.freedesktop.DBus"),
+            "NameHasOwner",
+            &("org.bentwire.Agent",),
+        ))
+        .ok()
+        .and_then(|m| m.body().deserialize::<bool>().ok())
+        .unwrap_or(false)
     }
 
     fn test<B>(&self, method: &str, body: &B) -> zbus::message::Message
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
-        self.conn
-            .call_method(
-                Some("org.bentwire.Agent"),
-                "/org/bentwire/Test",
-                Some("org.bentwire.Test1"),
-                method,
-                body,
-            )
-            .unwrap_or_else(|e| panic!("Test1.{method}: {e}"))
+        zbus::block_on(self.conn.call_method(
+            Some("org.bentwire.Agent"),
+            "/org/bentwire/Test",
+            Some("org.bentwire.Test1"),
+            method,
+            body,
+        ))
+        .unwrap_or_else(|e| panic!("Test1.{method}: {e}"))
     }
 
     fn advance(&self, ms: u32) {
@@ -236,10 +234,8 @@ fn b_mqtt_1_round_trips_with_a_broker() {
         std::fs::create_dir_all(dir.join(d)).unwrap();
     }
     let (bus, addr) = private_bus(&dir);
-    let conn = zbus::blocking::connection::Builder::address(addr.as_str())
-        .unwrap()
-        .build()
-        .unwrap();
+    // Used only on this thread, so its work runs inside each call's zbus::block_on.
+    let conn = zbus::block_on(zbus::connection::Builder::address(addr.as_str()).build()).unwrap();
 
     // Test client: sees everything under the base topic and the discovery prefix.
     let tag = std::process::id();
@@ -304,22 +300,15 @@ fn b_mqtt_1_round_trips_with_a_broker() {
             .unwrap()
     };
     let visible = |r: &Rig| {
-        let m = r
-            .conn
-            .call_method(
-                Some("org.bentwire.Agent"),
-                "/org/bentwire/Character",
-                Some("org.freedesktop.DBus.Properties"),
-                "Get",
-                &("org.bentwire.Character1", "Visible"),
-            )
-            .unwrap();
-        bool::try_from(
-            m.body()
-                .deserialize::<zbus::zvariant::OwnedValue>()
-                .unwrap(),
-        )
-        .unwrap()
+        let m = zbus::block_on(r.conn.call_method(
+            Some("org.bentwire.Agent"),
+            "/org/bentwire/Character",
+            Some("org.freedesktop.DBus.Properties"),
+            "Get",
+            &("org.bentwire.Character1", "Visible"),
+        ))
+        .unwrap();
+        bool::try_from(m.body().deserialize::<zbus::OwnedVariant>().unwrap()).unwrap()
     };
 
     // hide / show

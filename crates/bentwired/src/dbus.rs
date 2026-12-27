@@ -7,9 +7,9 @@ use bentwire_core::api::{
     errors,
 };
 use std::collections::HashMap;
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::message::{Header, Message, Type};
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 pub const BUS_NAME: &str = "org.bentwire.Agent";
 pub const AGENT_PATH: &str = "/org/bentwire/Agent";
@@ -57,7 +57,7 @@ fn invalid(msg: impl Into<String>) -> CallError {
 
 fn body<T>(msg: &Message) -> Result<T, CallError>
 where
-    T: for<'d> serde::Deserialize<'d> + zbus::zvariant::Type,
+    T: for<'d> serde::Deserialize<'d> + zbus::Type,
 {
     msg.body()
         .deserialize::<T>()
@@ -110,7 +110,7 @@ pub fn parse(msg: &Message, test: bool, test_full: bool) -> Option<Result<Call, 
                 Call::GetAll(i)
             }
             (PROPS_IFACE, "Set") => {
-                let (i, n, v): (String, String, OwnedValue) = body(msg)?;
+                let (i, n, v): (String, String, OwnedVariant) = body(msg)?;
                 match (path.as_str(), i.as_str(), n.as_str()) {
                     (CHAR_PATH, CHAR_IFACE, "IdleOn") => {
                         let b =
@@ -167,10 +167,12 @@ pub fn parse(msg: &Message, test: bool, test_full: bool) -> Option<Result<Call, 
                 "Play" => CoreCall::Play(body::<(String,)>(msg)?.0),
                 "Speak" => CoreCall::Speak(body::<(String,)>(msg)?.0),
                 "SpeakWith" => {
-                    let (text, o): (String, HashMap<String, OwnedValue>) = body(msg)?;
+                    let (text, o): (String, HashMap<String, OwnedVariant>) = body(msg)?;
                     parse_speak_with(text, &o)?
                 }
-                "Ask" => CoreCall::Ask(parse_ask(&body::<(HashMap<String, OwnedValue>,)>(msg)?.0)?),
+                "Ask" => CoreCall::Ask(parse_ask(
+                    &body::<(HashMap<String, OwnedVariant>,)>(msg)?.0,
+                )?),
                 "MoveTo" => {
                     let (x, y, s): (i32, i32, u32) = body(msg)?;
                     CoreCall::MoveTo { x, y, speed: s }
@@ -214,24 +216,24 @@ pub fn parse(msg: &Message, test: bool, test_full: bool) -> Option<Result<Call, 
     Some(r)
 }
 
-fn get_str(v: &Value, key: &str) -> Result<String, CallError> {
+fn get_str(v: &Variant, key: &str) -> Result<String, CallError> {
     String::try_from(v.try_clone().map_err(|_| invalid(key.to_string()))?)
         .map_err(|_| invalid(format!("Ask key {key:?} must be a string")))
 }
 
-fn get_strs(v: &Value, key: &str) -> Result<Vec<String>, CallError> {
+fn get_strs(v: &Variant, key: &str) -> Result<Vec<String>, CallError> {
     let v = v.try_clone().map_err(|_| invalid(key.to_string()))?;
     <Vec<String>>::try_from(v)
         .map_err(|_| invalid(format!("Ask key {key:?} must be a string array")))
 }
 
 /// B-ASK-1 keys and types. Unknown keys are InvalidArgs (bentwire decision, spec 3.14).
-pub fn parse_ask(m: &HashMap<String, OwnedValue>) -> Result<AskSpec, CallError> {
+pub fn parse_ask(m: &HashMap<String, OwnedVariant>) -> Result<AskSpec, CallError> {
     let mut a = AskSpec::default();
     for (k, v) in m {
         // Unwrap a nested variant (`v` inside `v`) as some clients send it.
-        let v: &Value = match &**v {
-            Value::Value(inner) => inner,
+        let v: &Variant = match &**v {
+            Variant::Variant(inner) => inner,
             other => other,
         };
         match k.as_str() {
@@ -245,7 +247,7 @@ pub fn parse_ask(m: &HashMap<String, OwnedValue>) -> Result<AskSpec, CallError> 
             "checkboxes" => a.checkboxes = Some(get_strs(v, k)?),
             "buttons" => {
                 a.buttons = Some(match v {
-                    Value::Str(_) => Buttons::Set(get_str(v, k)?),
+                    Variant::Str(_) => Buttons::Set(get_str(v, k)?),
                     _ => Buttons::Custom(get_strs(v, k)?),
                 })
             }
@@ -258,12 +260,12 @@ pub fn parse_ask(m: &HashMap<String, OwnedValue>) -> Result<AskSpec, CallError> 
 /// `SpeakWith` options (B-TTS-1): `speech` (b). Unknown keys are InvalidArgs, as for Ask.
 pub fn parse_speak_with(
     text: String,
-    m: &HashMap<String, OwnedValue>,
+    m: &HashMap<String, OwnedVariant>,
 ) -> Result<CoreCall, CallError> {
     let mut speech = None;
     for (k, v) in m {
-        let v: &Value = match &**v {
-            Value::Value(inner) => inner,
+        let v: &Variant = match &**v {
+            Variant::Variant(inner) => inner,
             other => other,
         };
         match k.as_str() {
@@ -280,17 +282,13 @@ pub fn parse_speak_with(
 }
 
 pub fn reply_error(conn: &Connection, h: &Header<'_>, e: &CallError) {
-    if let Err(err) = conn.reply_error(h, e.name.as_str(), &safe(&e.message)) {
+    if let Err(err) = zbus::block_on(conn.reply_error(h, e.name.as_str(), &safe(&e.message))) {
         log::warn!("D-Bus error reply failed: {err}");
     }
 }
 
-pub fn reply<B: serde::Serialize + zbus::zvariant::DynamicType>(
-    conn: &Connection,
-    h: &Header<'_>,
-    b: &B,
-) {
-    if let Err(err) = conn.reply(h, b) {
+pub fn reply<B: serde::Serialize + zbus::DynamicType>(conn: &Connection, h: &Header<'_>, b: &B) {
+    if let Err(err) = zbus::block_on(conn.reply(h, b)) {
         log::warn!("D-Bus reply failed: {err}");
     }
 }
@@ -371,57 +369,77 @@ static SANDBOXED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
 pub fn emit(conn: &Connection, dest: Option<&str>, s: &Signal) {
     let dest = dest.filter(|_| !*SANDBOXED);
     let m = signal_member(s);
-    let r = match s {
-        Signal::RequestStart { id } => conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(id,)),
-        Signal::RequestComplete { id, status, reason } => {
-            conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(id, status, reason))
+    let r = zbus::block_on(async {
+        match s {
+            Signal::RequestStart { id } => {
+                conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(id,))
+                    .await
+            }
+            Signal::RequestComplete { id, status, reason } => {
+                conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(id, status, reason))
+                    .await
+            }
+            Signal::AskComplete {
+                id,
+                result,
+                checked,
+            } => {
+                conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(id, result, checked))
+                    .await
+            }
+            Signal::Bookmark { n } => {
+                conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(n,))
+                    .await
+            }
+            Signal::Click {
+                button,
+                modifiers,
+                x,
+                y,
+                from_tray,
+            }
+            | Signal::DblClick {
+                button,
+                modifiers,
+                x,
+                y,
+                from_tray,
+            } => {
+                conn.emit_signal(
+                    dest,
+                    CHAR_PATH,
+                    CHAR_IFACE,
+                    m,
+                    &(button, modifiers, x, y, from_tray),
+                )
+                .await
+            }
+            Signal::DragStart {
+                button,
+                modifiers,
+                x,
+                y,
+            }
+            | Signal::DragComplete {
+                button,
+                modifiers,
+                x,
+                y,
+            } => {
+                conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(button, modifiers, x, y))
+                    .await
+            }
+            Signal::Move { x, y, cause } => {
+                conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(x, y, cause))
+                    .await
+            }
+            Signal::Shown { cause } | Signal::Hidden { cause } => {
+                conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(cause,))
+                    .await
+            }
+            _ => conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &()).await,
         }
-        Signal::AskComplete {
-            id,
-            result,
-            checked,
-        } => conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(id, result, checked)),
-        Signal::Bookmark { n } => conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(n,)),
-        Signal::Click {
-            button,
-            modifiers,
-            x,
-            y,
-            from_tray,
-        }
-        | Signal::DblClick {
-            button,
-            modifiers,
-            x,
-            y,
-            from_tray,
-        } => conn.emit_signal(
-            dest,
-            CHAR_PATH,
-            CHAR_IFACE,
-            m,
-            &(button, modifiers, x, y, from_tray),
-        ),
-        Signal::DragStart {
-            button,
-            modifiers,
-            x,
-            y,
-        }
-        | Signal::DragComplete {
-            button,
-            modifiers,
-            x,
-            y,
-        } => conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(button, modifiers, x, y)),
-        Signal::Move { x, y, cause } => {
-            conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(x, y, cause))
-        }
-        Signal::Shown { cause } | Signal::Hidden { cause } => {
-            conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &(cause,))
-        }
-        _ => conn.emit_signal(dest, CHAR_PATH, CHAR_IFACE, m, &()),
-    };
+    });
     if let Err(err) = r {
         log::warn!("emitting {m} failed: {err}");
     }
@@ -434,23 +452,23 @@ pub fn safe(s: &str) -> String {
     s.replace('\0', "")
 }
 
-pub fn char_props_map(p: &Properties) -> HashMap<&'static str, Value<'static>> {
+pub fn char_props_map(p: &Properties) -> HashMap<&'static str, Variant<'static>> {
     let mut m = HashMap::new();
-    m.insert("Id", Value::from(safe(&p.character)));
-    m.insert("Name", Value::from(safe(&p.name)));
-    m.insert("Description", Value::from(safe(&p.description)));
-    m.insert("Visible", Value::from(p.visible));
-    m.insert("Left", Value::from(p.left));
-    m.insert("Top", Value::from(p.top));
-    m.insert("Width", Value::from(p.width));
-    m.insert("Height", Value::from(p.height));
-    m.insert("IdleOn", Value::from(p.idle_on));
-    m.insert("MoveCause", Value::from(p.move_cause));
-    m.insert("VisibilityCause", Value::from(p.visibility_cause));
-    m.insert("BalloonEnabled", Value::from(p.balloon_enabled));
+    m.insert("Id", Variant::from(safe(&p.character)));
+    m.insert("Name", Variant::from(safe(&p.name)));
+    m.insert("Description", Variant::from(safe(&p.description)));
+    m.insert("Visible", Variant::from(p.visible));
+    m.insert("Left", Variant::from(p.left));
+    m.insert("Top", Variant::from(p.top));
+    m.insert("Width", Variant::from(p.width));
+    m.insert("Height", Variant::from(p.height));
+    m.insert("IdleOn", Variant::from(p.idle_on));
+    m.insert("MoveCause", Variant::from(p.move_cause));
+    m.insert("VisibilityCause", Variant::from(p.visibility_cause));
+    m.insert("BalloonEnabled", Variant::from(p.balloon_enabled));
     m.insert(
         "AnimationNames",
-        Value::from(
+        Variant::from(
             p.animation_names
                 .iter()
                 .map(|n| safe(n))
@@ -460,15 +478,15 @@ pub fn char_props_map(p: &Properties) -> HashMap<&'static str, Value<'static>> {
     m
 }
 
-pub fn agent_props_map(p: &Properties) -> HashMap<&'static str, Value<'static>> {
+pub fn agent_props_map(p: &Properties) -> HashMap<&'static str, Variant<'static>> {
     let mut m = HashMap::new();
-    m.insert("Character", Value::from(safe(&p.character)));
-    m.insert("Scale", Value::from(p.scale));
-    m.insert("Speech", Value::from(p.speech));
-    m.insert("Smooth", Value::from(p.smooth));
+    m.insert("Character", Variant::from(safe(&p.character)));
+    m.insert("Scale", Variant::from(p.scale));
+    m.insert("Speech", Variant::from(p.speech));
+    m.insert("Smooth", Variant::from(p.smooth));
     m.insert(
         "Version",
-        Value::from(env!("CARGO_PKG_VERSION").to_string()),
+        Variant::from(env!("CARGO_PKG_VERSION").to_string()),
     );
     m
 }
@@ -478,10 +496,10 @@ pub fn emit_props_changed(
     conn: &Connection,
     path: &str,
     iface: &str,
-    old: &HashMap<&'static str, Value<'static>>,
-    new: &HashMap<&'static str, Value<'static>>,
+    old: &HashMap<&'static str, Variant<'static>>,
+    new: &HashMap<&'static str, Variant<'static>>,
 ) {
-    let changed: HashMap<&str, &Value> = new
+    let changed: HashMap<&str, &Variant> = new
         .iter()
         .filter(|(k, v)| old.get(*k) != Some(*v))
         .map(|(k, v)| (*k, v))
@@ -490,13 +508,13 @@ pub fn emit_props_changed(
         return;
     }
     let invalidated: Vec<&str> = Vec::new();
-    if let Err(e) = conn.emit_signal(
+    if let Err(e) = zbus::block_on(conn.emit_signal(
         None::<&str>,
         path,
         PROPS_IFACE,
         "PropertiesChanged",
         &(iface, changed, invalidated),
-    ) {
+    )) {
         log::warn!("PropertiesChanged failed: {e}");
     }
 }
@@ -651,18 +669,18 @@ mod tests {
 
     #[test]
     fn b_ask_1_parse_types() {
-        let mut m: HashMap<String, OwnedValue> = HashMap::new();
+        let mut m: HashMap<String, OwnedVariant> = HashMap::new();
         m.insert(
             "text".into(),
-            OwnedValue::try_from(Value::from("hi")).unwrap(),
+            OwnedVariant::try_from(Variant::from("hi")).unwrap(),
         );
         m.insert(
             "buttons".into(),
-            OwnedValue::try_from(Value::from("yes-no")).unwrap(),
+            OwnedVariant::try_from(Variant::from("yes-no")).unwrap(),
         );
         m.insert(
             "labels".into(),
-            OwnedValue::try_from(Value::from(vec!["a".to_string()])).unwrap(),
+            OwnedVariant::try_from(Variant::from(vec!["a".to_string()])).unwrap(),
         );
         let a = parse_ask(&m).unwrap();
         assert_eq!(a.text.as_deref(), Some("hi"));
@@ -670,23 +688,23 @@ mod tests {
         assert_eq!(a.labels, Some(vec!["a".to_string()]));
         m.insert(
             "buttons".into(),
-            OwnedValue::try_from(Value::from(vec!["X".to_string(), "Y".to_string()])).unwrap(),
+            OwnedVariant::try_from(Variant::from(vec!["X".to_string(), "Y".to_string()])).unwrap(),
         );
         assert_eq!(
             parse_ask(&m).unwrap().buttons,
             Some(Buttons::Custom(vec!["X".into(), "Y".into()]))
         );
-        m.insert("heading".into(), OwnedValue::from(3u32));
+        m.insert("heading".into(), OwnedVariant::from(3u32));
         assert_eq!(parse_ask(&m).unwrap_err().name, errors::INVALID_ARGS);
         m.remove("heading");
-        m.insert("bogus".into(), OwnedValue::from(3u32));
+        m.insert("bogus".into(), OwnedVariant::from(3u32));
         assert_eq!(parse_ask(&m).unwrap_err().name, errors::INVALID_ARGS);
     }
 
     #[test]
     fn b_tts_1_speak_with_options() {
-        let mut m: HashMap<String, OwnedValue> = HashMap::new();
-        let call = |m: &HashMap<String, OwnedValue>| parse_speak_with("hi".into(), m);
+        let mut m: HashMap<String, OwnedVariant> = HashMap::new();
+        let call = |m: &HashMap<String, OwnedVariant>| parse_speak_with("hi".into(), m);
         assert_eq!(
             call(&m).unwrap(),
             CoreCall::SpeakWith {
@@ -694,7 +712,7 @@ mod tests {
                 speech: None
             }
         );
-        m.insert("speech".into(), OwnedValue::from(true));
+        m.insert("speech".into(), OwnedVariant::from(true));
         assert_eq!(
             call(&m).unwrap(),
             CoreCall::SpeakWith {
@@ -702,10 +720,10 @@ mod tests {
                 speech: Some(true)
             }
         );
-        m.insert("speech".into(), OwnedValue::from(1u32));
+        m.insert("speech".into(), OwnedVariant::from(1u32));
         assert_eq!(call(&m).unwrap_err().name, errors::INVALID_ARGS);
         m.remove("speech");
-        m.insert("voice".into(), OwnedValue::from(true));
+        m.insert("voice".into(), OwnedVariant::from(true));
         assert_eq!(call(&m).unwrap_err().name, errors::INVALID_ARGS);
     }
 }
