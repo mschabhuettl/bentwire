@@ -7,6 +7,28 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Security
+
+- D-Bus through zbus 6 (and the tray through ksni 0.4, which builds on it): zbus 5 took a
+  message with a header field it did not know as an error and stopped reading the
+  connection. A session bus that passes such fields on (dbus-broker does) let any client on
+  it cut bentwired, the CLI and the bridges off the bus. zbus 5 gets no fix.
+
+### Fixed
+
+- KWin: a character dragged with a mouse and released right after the pointer was held
+  (at the edge between two screens or at the screen edge) stays where the pointer is instead
+  of one step further. KWin sends a motion for every cursor move, even one that does not
+  change the position on the character; once bentwire sees one, it drops the movement of
+  frames without a motion.
+
+### Changed
+
+- Compositor matrix: two drag checks that end on a frame without motion, released after it
+  and in it (docs/desktop.md).
+- The real-data tests take `BENTWIRE_ORACLE_THREADS` (default: CPUs, at most 8); their
+  memory grows with it (docs/testing.md).
+
 ## [0.15.0] - 2026-12-27
 
 ### Added

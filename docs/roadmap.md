@@ -141,6 +141,14 @@ track the current state.
 - Hardware test: `--only` runs one issue's checklist; issues #4, #5, #7 and #8 say what is
   checked in nested KWin and what is left for a real Plasma session.
 
+## 0.16 "Unknown fields"
+
+- zbus 6 and ksni 0.4: zbus 5 stopped reading a bus connection at a header field it did
+  not know (a security fix with no 5.x release).
+- KWin: a drag released right after a held frame ends at the pointer (B-WL-7); compositor
+  matrix checks for drags that end on a frame without motion.
+- Real-data tests: memory per thread measured, `BENTWIRE_ORACLE_THREADS` to fit a cap.
+
 ## Next
 
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
