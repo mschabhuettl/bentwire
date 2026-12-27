@@ -60,7 +60,9 @@ it to the issues it concerns, or open a new one when something else failed.
 
 ## aarch64 (Fedora Asahi and others)
 
-There are no aarch64 release binaries yet. Build from source:
+Since 0.14 each release has aarch64 packages (`arm64.deb`, `aarch64.rpm`, a tarball) and
+`bentwire-bin` on the AUR builds for aarch64 too; install one of them as above. To test a
+checkout instead, build from source:
 
 ```sh
 sudo dnf install cargo rust wayland-devel libxkbcommon-devel alsa-lib-devel espeak-ng
