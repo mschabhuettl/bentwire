@@ -153,6 +153,8 @@ struct WlState {
     /// still (`GrabPos::kept`): a grab without relative-pointer deltas (an absolute
     /// pointer) cannot learn it, and the compositor does not change.
     grab_origin: bool,
+    /// A grab saw a motion repeat the last position on the surface (`GrabPos::repeats`).
+    grab_repeats: bool,
     /// B-CFG-3: output names from kde_output_order_v1, primary first (and the list being
     /// received), and the output the compositor chose for an unbound layer surface.
     order: Vec<String>,
@@ -341,6 +343,7 @@ impl Wayland {
             shapes_set: 0,
             grab_pos: None,
             grab_origin: false,
+            grab_repeats: false,
             order: Vec::new(),
             order_pending: Vec::new(),
             chosen: None,
@@ -1409,6 +1412,7 @@ impl PointerHandler for WlState {
                 PointerEventKind::Press { .. } if matches!(kind, SurfKind::Core(_)) => {
                     let mut g = GrabPos::new(pos, origin);
                     g.kept = self.grab_origin;
+                    g.repeats = self.grab_repeats;
                     self.grab_pos = Some(g);
                 }
                 PointerEventKind::Motion { .. } => {
@@ -1417,6 +1421,7 @@ impl PointerHandler for WlState {
                         if g.still >= 2 {
                             self.grab_origin = true;
                         }
+                        self.grab_repeats |= g.repeats;
                         log::debug!(
                             "grab motion delta={:?} local={local:?} applied={origin:?} -> {pos:?}",
                             g.delta
@@ -1552,6 +1557,11 @@ struct GrabPos {
     carried: (f64, f64),
     /// Position on the surface of the last motion.
     local: Option<(f64, f64)>,
+    /// A motion repeated the last one's position on the surface, which wlroots never sends
+    /// (it drops a motion that does not change it): the compositor sends one for every
+    /// cursor move (KWin), so a frame with deltas and no motion held the cursor. Known from
+    /// an earlier grab too.
+    repeats: bool,
     /// Last reported global position (a release reuses it).
     pos: (f64, f64),
     /// Motions without deltas that only the press-time origin mapped to the last position.
@@ -1581,6 +1591,7 @@ impl GrabPos {
             dropped: false,
             carried: (0.0, 0.0),
             local: None,
+            repeats: false,
             pos: press,
             still: 0,
             kept: false,
@@ -1624,7 +1635,7 @@ impl GrabPos {
             let at = (o.0 as f64 + l.0, o.1 as f64 + l.1);
             let near = (at.0 - self.pos.0 - h.0).abs() < GRAB_TOL
                 && (at.1 - self.pos.1 - h.1).abs() < GRAB_TOL;
-            self.dropped |= !near;
+            self.dropped |= !near || self.repeats;
             self.held = (!self.dropped).then_some(h);
             self.held_at = at;
         }
@@ -1666,6 +1677,7 @@ impl GrabPos {
             (q.0 - r.0).abs() < GRAB_TOL && (q.1 - r.1).abs() < GRAB_TOL
         };
         let last = self.pos;
+        self.repeats |= self.local == Some(local);
         self.local = Some(local);
         self.dropped = false;
         self.held = None;
@@ -1883,7 +1895,8 @@ mod tests {
         // what wlroots sends when the surface followed by just the frame's delta, so it is
         // kept, but the character stays; the second one does not match and drops it, and
         // the later ones too. (A release right after the first one would drop the
-        // character 4 px past the cursor: the two cases look the same.)
+        // character 4 px past the cursor: the two cases look the same until a motion
+        // repeats a position, see b_wl_7_repeated_motion_shows_a_held_frame.)
         for _ in 0..25 {
             g.relative((4.0, 0.0));
             g.held_frame((1258, 300));
@@ -1895,6 +1908,35 @@ mod tests {
         assert_eq!(g.motion((24.0, 16.0), (1254, 300)), (1278.0, 316.0));
         g.end_frame();
         assert_eq!(g.pos, (1278.0, 316.0));
+    }
+
+    #[test]
+    fn b_wl_7_repeated_motion_shows_a_held_frame() {
+        // KWin 6.6.7 (matrix log): a mouse step after the surface had followed came as a
+        // motion with the last position on the surface again, which wlroots never sends.
+        // Such a compositor sends a motion for every cursor move, so a frame with deltas
+        // and no motion is a held cursor: a release right after the first one at the
+        // barrier stays at the character.
+        let mut g = GrabPos::new((1266.0, 316.0), (1250, 300));
+        g.relative((4.0, 0.0));
+        assert_eq!(g.motion((20.0, 16.0), (1250, 300)), (1270.0, 316.0));
+        g.end_frame();
+        g.relative((4.0, 0.0));
+        assert_eq!(g.motion((20.0, 16.0), (1254, 300)), (1274.0, 316.0));
+        g.end_frame();
+        assert!(g.repeats);
+        g.relative((4.0, 0.0));
+        g.held_frame((1258, 300));
+        assert_eq!(g.release(), (1274.0, 316.0));
+        // Known from an earlier grab: the first held frame of this one is dropped too.
+        let mut g = GrabPos::new((1270.0, 316.0), (1254, 300));
+        g.repeats = true;
+        g.relative((4.0, 0.0));
+        assert_eq!(g.motion((20.0, 16.0), (1254, 300)), (1274.0, 316.0));
+        g.end_frame();
+        g.relative((4.0, 0.0));
+        g.held_frame((1258, 300));
+        assert_eq!(g.release(), (1274.0, 316.0));
     }
 
     #[test]

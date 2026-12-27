@@ -2272,9 +2272,12 @@ the menu. `--dump-frames DIR` writes
   A frame without motion that does not match drops its deltas, and so do the frames
   without motion after it until the next motion: the cursor did not move (KWin's edge
   barrier holds it at the edge between two outputs, the layout edge holds it too), and
-  counting them made the character run ahead of the cursor by the barrier width. The one
-  case the two cannot be told apart: KWin holds the cursor right after a frame that moved
-  it by exactly one delta, and the button is released after the first held frame; the
+  counting them made the character run ahead of the cursor by the barrier width. A
+  compositor that sends a motion for every cursor move (KWin) shows itself by a motion
+  with the last one's position on the surface, which wlroots never sends; once one was
+  seen (in any grab of the run), every frame with deltas and no motion drops them. Before
+  that the two cases look alike: KWin holds the cursor right after a frame that moved it
+  by exactly one delta, and the button is released after the first held frame; the
   character then lands one delta past the cursor. Otherwise a release keeps the last grab
   position. A
   pointer entering a menu popup counts as a motion there (sway sends no motion for a
