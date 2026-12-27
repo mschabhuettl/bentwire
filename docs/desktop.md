@@ -136,13 +136,6 @@ What this means:
   niri's motions are the same as a nested KWin's, so the first drag of a session before
   any mouse drag drifts away from the cursor. Reproduction: `scripts/desktop/matrix.sh
   niri`, checks "pointer drag" (fails) and "pointer drag abs again" (passes).
-- **labwc, mouse drag**: during a drag labwc sends a `wl_pointer.motion` only for every
-  other relative motion (with `zwlr_virtual_pointer_v1` here: 10 `relative_motion`, 5
-  motions). bentwire drops the deltas of a frame without a motion (B-WL-7: that is how
-  KWin's edge barrier between outputs holds the cursor), so the character moves half as
-  far as the cursor. Seen since 0.14 adds the end point to the check; older versions did
-  the same. Reproduction: `scripts/desktop/matrix.sh labwc`, check "pointer drag rel".
-  Open.
 - **cosmic-comp** nested has no virtual pointer protocol (no pointer checks) and one
   output; **niri** nested has one output.
 - **KWin** `--virtual` cannot take screenshots here (no render node); it is checked through

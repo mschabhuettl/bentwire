@@ -237,11 +237,12 @@ impl Dispatch2<wl_pointer::WlPointer, WlState> for FrameWatch {
     ) {
         match event {
             wl_pointer::Event::Motion { .. } => state.frame_motion = true,
-            wl_pointer::Event::Frame => {
-                if !std::mem::take(&mut state.frame_motion)
-                    && let Some(g) = &mut state.grab_pos
-                {
-                    g.end_frame();
+            wl_pointer::Event::Frame if !std::mem::take(&mut state.frame_motion) => {
+                let grab = state.grab.as_ref();
+                let applied = grab.and_then(|g| state.surface_info(&g.0)).map(|i| i.1);
+                if let (Some(g), Some(a)) = (&mut state.grab_pos, applied) {
+                    g.held_frame(a);
+                    log::debug!("grab frame without motion applied={a:?} held={:?}", g.held);
                 }
             }
             _ => {}
@@ -1423,7 +1424,7 @@ impl PointerHandler for WlState {
                 }
                 PointerEventKind::Release { .. } => {
                     if let (Some(g), Some(_)) = (&self.grab_pos, &self.grab) {
-                        pos = g.pos;
+                        pos = g.release();
                     }
                 }
                 _ => {}
@@ -1532,6 +1533,15 @@ struct GrabPos {
     delta: Option<(f64, f64)>,
     /// Relative deltas of the current frame not yet used by its wl_pointer.motion events.
     pending: Option<(f64, f64)>,
+    /// Deltas of the frames without wl_pointer.motion since the last frame with deltas
+    /// and motion, if kept (see `held_frame`): added to the next frame with deltas.
+    held: Option<(f64, f64)>,
+    /// Where the cursor is after them.
+    held_at: (f64, f64),
+    /// Deltas of a frame without motion were dropped since the last motion.
+    dropped: bool,
+    /// Position on the surface of the last motion.
+    local: Option<(f64, f64)>,
     /// Last reported global position (a release reuses it).
     pos: (f64, f64),
     /// Motions without deltas that only the press-time origin mapped to the last position.
@@ -1556,6 +1566,10 @@ impl GrabPos {
             matched: None,
             delta: None,
             pending: None,
+            held: None,
+            held_at: press,
+            dropped: false,
+            local: None,
             pos: press,
             still: 0,
             kept: false,
@@ -1563,16 +1577,55 @@ impl GrabPos {
     }
 
     fn relative(&mut self, d: (f64, f64)) {
-        let p = self.pending.get_or_insert((0.0, 0.0));
+        let held = &mut self.held;
+        let p = self
+            .pending
+            .get_or_insert_with(|| held.take().unwrap_or((0.0, 0.0)));
         p.0 += d.0;
         p.1 += d.1;
     }
 
-    /// The end of a frame: deltas its motions did not use are dropped. In a frame without
-    /// wl_pointer.motion the compositor held the cursor (KWin's edge barrier between
-    /// outputs, the layout edge), so its deltas did not move the pointer.
+    /// The end of a frame: deltas its motions did not use are dropped.
     fn end_frame(&mut self) {
         self.pending = None;
+    }
+
+    /// The end of a frame without wl_pointer.motion. With deltas, either the compositor
+    /// held the cursor (KWin's edge barrier between outputs, the layout edge) or it moved
+    /// the cursor but the position on the surface did not change, so it sent no motion
+    /// (wlroots, labwc: the surface had followed the cursor by just that step). It is the
+    /// latter only if the last motion's position on the surface, with the surface where it
+    /// is now, puts the cursor exactly these deltas (and those of such frames right
+    /// before) from the character; else they are dropped, and so are those of later
+    /// frames without motion until the next motion. The character stays either way:
+    /// moved, it would move the surface and could match again at KWin's barrier. The kept
+    /// deltas widen what the next frame with deltas may move, so a motion that shows the
+    /// cursor moved by both is taken in full, and a release takes their position.
+    fn held_frame(&mut self, applied: (i32, i32)) {
+        // Without a motion, the frame's deltas plus those kept before are all pending.
+        if let (Some(h), Some(l)) = (self.pending, self.local) {
+            let o = if self.press_time == Some(true) {
+                self.origin
+            } else {
+                applied
+            };
+            let at = (o.0 as f64 + l.0, o.1 as f64 + l.1);
+            let near = (at.0 - self.pos.0 - h.0).abs() < GRAB_TOL
+                && (at.1 - self.pos.1 - h.1).abs() < GRAB_TOL;
+            self.dropped |= !near;
+            self.held = (!self.dropped).then_some(h);
+            self.held_at = at;
+        }
+        self.end_frame();
+    }
+
+    /// The position at the release (after kept deltas, see `held_frame`).
+    fn release(&self) -> (f64, f64) {
+        if self.held.is_some() {
+            self.held_at
+        } else {
+            self.pos
+        }
     }
 
     /// B-WL-7: global position for a motion during a grab. The motion maps with the
@@ -1601,6 +1654,8 @@ impl GrabPos {
             (q.0 - r.0).abs() < GRAB_TOL && (q.1 - r.1).abs() < GRAB_TOL
         };
         let last = self.pos;
+        self.local = Some(local);
+        self.dropped = false;
         if d.is_none()
             && self.press_time.is_none()
             && self.delta.is_some()
@@ -1807,10 +1862,17 @@ mod tests {
         g.relative((4.0, 0.0));
         assert_eq!(g.motion((20.0, 16.0), (1254, 300)), (1274.0, 316.0));
         g.end_frame();
+        // The surface has followed the character to 1258. The first held frame matches
+        // what wlroots sends when the surface followed by just the frame's delta, so it is
+        // kept, but the character stays; the second one does not match and drops it, and
+        // the later ones too. (A release right after the first one would drop the
+        // character 4 px past the cursor: the two cases look the same.)
         for _ in 0..25 {
             g.relative((4.0, 0.0));
-            g.end_frame();
+            g.held_frame((1258, 300));
+            assert_eq!(g.pos, (1274.0, 316.0));
         }
+        assert_eq!(g.release(), (1274.0, 316.0));
         // The cursor crosses: one delta with its motion.
         g.relative((4.0, 0.0));
         assert_eq!(g.motion((24.0, 16.0), (1254, 300)), (1278.0, 316.0));
@@ -1845,8 +1907,9 @@ mod tests {
         }
         for _ in 0..6 {
             g.relative((-16.0, 0.0));
-            g.end_frame();
+            g.held_frame((1008, 300));
         }
+        assert_eq!(g.release(), (1024.0, 316.0));
         g.relative((-16.0, 0.0));
         assert_eq!(g.motion((8.0, 16.0), (1008, 300)), (1016.0, 316.0));
         g.end_frame();
@@ -2026,10 +2089,60 @@ mod tests {
         assert_eq!(g.motion((35.0, 16.0), (113, 100)), (148.0, 116.0));
     }
 
+    /// A mouse drag from (216, 166) on a surface at (200, 150) under a wlroots compositor
+    /// (labwc): it sends wl_pointer.motion only when the local position changed since the
+    /// last one it sent, and the surface follows the character `lag` frames later.
+    fn wlroots_drag(steps: &[(f64, f64)], lag: usize) -> GrabPos {
+        let mut g = GrabPos::new((216.0, 166.0), (200, 150));
+        let (mut cursor, mut sent) = ((216.0, 166.0), (16.0, 16.0));
+        let mut surface = vec![(200, 150); lag + 1];
+        for &d in steps {
+            cursor = (cursor.0 + d.0, cursor.1 + d.1);
+            let s = surface[0];
+            let local = (cursor.0 - s.0 as f64, cursor.1 - s.1 as f64);
+            g.relative(d);
+            if local != sent {
+                sent = local;
+                g.motion(local, s);
+            } else {
+                g.held_frame(s);
+            }
+            g.end_frame();
+            surface.remove(0);
+            surface.push(((g.pos.0 - 16.0) as i32, (g.pos.1 - 16.0) as i32));
+        }
+        g.pos = g.release();
+        g
+    }
+
     #[test]
     fn b_wl_7_labwc_mouse_then_absolute_drag() {
         // labwc 0.20.3 (matrix log): a mouse drag of ten (-5, -3) steps from (216, 166) on
-        // a surface at (200, 150); the motions as logged.
+        // a surface at (200, 150). Every other frame carried only the relative event: labwc
+        // sends no motion when the local position did not change. Modelled, the drag ends
+        // under the cursor.
+        for (lag, steps) in [(0, 9), (0, 10), (0, 11), (1, 9), (1, 10), (1, 11)] {
+            let g = wlroots_drag(&vec![(-5.0, -3.0); steps], lag);
+            let n = steps as f64;
+            assert_eq!(
+                g.pos,
+                (216.0 - 5.0 * n, 166.0 - 3.0 * n),
+                "lag {lag}, {steps} steps"
+            );
+            assert_ne!(g.press_time, Some(true));
+        }
+        let uneven = [
+            (-5.0, -3.0),
+            (-2.0, -1.0),
+            (-7.0, -4.0),
+            (-1.0, 0.0),
+            (-3.0, -3.0),
+        ];
+        for lag in [0, 1] {
+            let g = wlroots_drag(&uneven, lag);
+            assert_eq!(g.pos, (198.0, 155.0), "lag {lag}");
+        }
+        // The motions as logged (before the fix, the character half way).
         let mut g = GrabPos::new((216.0, 166.0), (200, 150));
         let mouse = [
             ((11.0, 13.0), (200, 150)),

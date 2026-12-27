@@ -7,6 +7,12 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Fixed
+
+- labwc: a character dragged with a mouse stays under the pointer instead of moving half as
+  far. labwc (like other wlroots compositors) sends no motion when the pointer's position
+  on the character did not change, and bentwire dropped the movement of those frames.
+
 ## [0.14.0] - 2026-12-23
 
 ### Fixed

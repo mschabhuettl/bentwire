@@ -2261,10 +2261,21 @@ the menu. `--dump-frames DIR` writes
   between maps one margin change too far (seen once in about 100 motions at mouse rate).
   Relative deltas count only when their wl_pointer frame also carries a wl_pointer.motion
   (a second wl_pointer object marks the frame ends, SCTK reports no frame without
-  wl_pointer events); deltas in frames without one did not move the cursor (KWin's edge
+  wl_pointer events), or when a frame without one is what wlroots sends for a cursor that
+  moved while its position on the surface stayed the same (labwc: the surface followed the
+  cursor by just that step): the last motion's position on the surface, with the surface
+  where it is now, puts the cursor exactly the frame's deltas (plus those of such frames
+  right before) from the character. Such deltas are added to the next frame with deltas,
+  and a release then takes that position; the character does not move at the frame
+  itself, since that moves the surface and could match again while KWin holds the cursor.
+  A frame without motion that does not match drops its deltas, and so do the frames
+  without motion after it until the next motion: the cursor did not move (KWin's edge
   barrier holds it at the edge between two outputs, the layout edge holds it too), and
-  counting them made the character run ahead of the cursor by the barrier width. A release
-  keeps the last grab position. A
+  counting them made the character run ahead of the cursor by the barrier width. The one
+  case the two cannot be told apart: KWin holds the cursor right after a frame that moved
+  it by exactly one delta, and the button is released after the first held frame; the
+  character then lands one delta past the cursor. Otherwise a release keeps the last grab
+  position. A
   pointer entering a menu popup counts as a motion there (sway sends no motion for a
   pointer that stops where it entered). A fractional output scale is the current mode width
   over the xdg-output logical width (no fractional-scale protocol). The Agent and the

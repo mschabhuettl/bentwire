@@ -135,7 +135,6 @@ track the current state.
 ## Next
 
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
-- labwc: the character under the pointer during a mouse drag (docs/desktop.md).
 
 ## Own characters (after 0.2)
 
