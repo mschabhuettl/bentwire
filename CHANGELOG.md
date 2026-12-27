@@ -7,6 +7,8 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-27
+
 ### Added
 
 - Hardware test: `--only STEP,...` runs just the steps for one issue in about ten minutes
@@ -566,7 +568,8 @@ First release.
 - Configuration file `~/.config/bentwire/config.toml`, reloaded on `SIGHUP`.
 - Documentation: behaviour spec, format research, sources, credits, decisions, roadmap.
 
-[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/mschabhuettl/bentwire/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/mschabhuettl/bentwire/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/mschabhuettl/bentwire/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/mschabhuettl/bentwire/compare/v0.11.0...v0.12.0

@@ -132,9 +132,19 @@ track the current state.
   after a mouse drag; the first tablet drag of a session stays open (docs/desktop.md).
 - A removed chosen character stays the choice (#50).
 
+## 0.15 "Held frames"
+
+- labwc: the character stays under the pointer during a mouse drag (wlroots sends no motion
+  when the position on the character did not change; B-WL-7).
+- The daemon exit that once did not end in time (0.13, `b_char_6`): not reproduced in a
+  4-hour soak under memory pressure (12,501 daemon exits); the diagnosis hook stays.
+- Hardware test: `--only` runs one issue's checklist; issues #4, #5, #7 and #8 say what is
+  checked in nested KWin and what is left for a real Plasma session.
+
 ## Next
 
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
+- niri: the first tablet drag of a session (docs/desktop.md).
 
 ## Own characters (after 0.2)
 
