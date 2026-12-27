@@ -75,13 +75,13 @@ step() { # step <id> <title>: false when before --from or not in --only
     fi
     printf '\n== %s: %s\n' "$1" "$2" >&2
 }
-# wait_signal <member> <python condition over args> : waits up to WAIT s for that signal
-# in the monitor log since the mark; prints its line.
+# wait_signal <member> [first argument line] : waits up to WAIT s for that signal in the
+# monitor log since the mark (with that first argument, e.g. 'uint32 4').
 mark() { MARK=$(wc -l <"$W/signals.log"); }
 wait_signal() {
     local i
     for i in $(seq $((WAIT * 4))); do
-        if tail -n +"$((MARK + 1))" "$W/signals.log" | grep -q "member=$1"; then return 0; fi
+        if tail -n +"$((MARK + 1))" "$W/signals.log" | grep -A1 "member=$1" | grep -q -- "${2:-member=$1}"; then return 0; fi
         sleep 0.25
     done
     return 1
@@ -122,6 +122,9 @@ finish() {
 trap 'finish; rm -rf "${W:?}"' EXIT
 B() { timeout 120 "$BW" "$@" >/dev/null 2>>"$W/cli.log"; }
 NOUT=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["probe"]["wayland"].get("outputs", [])))' "$W/doctor.json" 2>/dev/null || echo 0)
+
+# Without the compositor step (--only, --from) the later steps still need Wire shown.
+case "$FROM,$ONLY," in ,, | compositor* | *,compositor,*) ;; *) B select wire; B show --wait ;; esac
 
 # --- compositor ------------------------------------------------------------------------
 if step compositor "the character appears"; then
@@ -201,10 +204,10 @@ if step tray "tray icon"; then
     fi
     mark
     echo "  Middle-click the tray icon (if your panel passes middle clicks on)." >&2
-    if wait_signal Click; then
-        record tray-5 "tray middle click reaches bentwire" y "Click signal"
+    if wait_signal Click 'uint32 4$'; then
+        record tray-5 "tray middle click reaches bentwire" y "Click signal, button 4"
     else
-        record tray-5 "tray middle click reaches bentwire" n "no Click within $WAIT s"
+        record tray-5 "tray middle click reaches bentwire" n "no Click with button 4 within $WAIT s"
     fi
 fi
 
