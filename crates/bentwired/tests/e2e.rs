@@ -15,6 +15,27 @@ fn ready(tag: &str) -> Env {
     e
 }
 
+/// The harness's bus connections end with their private bus: no thread is left behind.
+#[test]
+fn harness_connections_end_with_the_bus() {
+    let threads = || std::fs::read_dir("/proc/self/task").unwrap().count();
+    // Other tests run in parallel threads of this process: retry until it settles.
+    let ok = (0..5).any(|_| {
+        let before = threads();
+        {
+            let e = Env::new("conns");
+            let _c = e.client();
+            let _d = connect(&e.addr);
+        }
+        let t = std::time::Instant::now();
+        while threads() > before && t.elapsed() < std::time::Duration::from_secs(2) {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        threads() <= before
+    });
+    assert!(ok, "connection threads outlive their bus");
+}
+
 #[test]
 fn b_run_1_second_instance_exits_already_running() {
     let e = ready("run1");

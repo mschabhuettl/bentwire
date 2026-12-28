@@ -1,6 +1,7 @@
 //! B-NOTIFY-1 end to end: a private dbus-daemon, a fake org.bentwire.Agent that records
 //! Speak, a fake notification server, and bentwire-notify watching the bus.
 
+use futures_util::StreamExt;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
@@ -97,13 +98,16 @@ fn bus(tag: &str) -> Bus {
 }
 
 /// zbus runs a connection's work only inside zbus::block_on on the thread that built it:
-/// each connection gets a thread that builds it and stays in block_on for good.
+/// each connection gets a thread that builds it and stays in block_on until its bus goes
+/// away.
 fn driven(b: zbus::connection::Builder<'static>) -> Connection {
     let (tx, rx) = channel();
     std::thread::spawn(move || {
         zbus::block_on(async move {
-            tx.send(b.build().await.unwrap()).unwrap();
-            std::future::pending::<()>().await
+            let c = b.build().await.unwrap();
+            let mut drive = zbus::MessageStream::from(&c);
+            tx.send(c).unwrap();
+            while drive.next().await.is_some() {}
         })
     });
     rx.recv().unwrap()

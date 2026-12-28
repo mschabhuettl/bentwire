@@ -393,7 +393,8 @@ pub fn copy_dir(from: &Path, to: &Path) {
 
 /// zbus 6 has no blocking API: a connection does its work inside `zbus::block_on` on the
 /// thread that built it, so `connect` builds each one on a thread of its own that drives it
-/// for good, and the tests' calls run to completion in a `block_on` of their own.
+/// until its bus goes away, and the tests' calls run to completion in a `block_on` of their
+/// own.
 #[derive(Clone)]
 pub struct Connection(pub zbus::Connection);
 
@@ -434,8 +435,9 @@ pub fn connect(addr: &str) -> Connection {
                 .build()
                 .await
                 .unwrap();
+            let mut drive = zbus::MessageStream::from(&c);
             tx.send(c).unwrap();
-            std::future::pending::<()>().await
+            while drive.next().await.is_some() {}
         })
     });
     Connection(rx.recv().unwrap())
