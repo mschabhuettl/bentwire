@@ -7,6 +7,13 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Added
+
+- `bentwire doctor` shows how the daemon reads drags on this compositor and why (a line
+  `drag`, from the new Agent1 property `DragMode`): whether a motion repeated a position on
+  the character, which decides how frames without a motion count. A report from a
+  compositor that is not in the matrix then says what bentwire inferred.
+
 ## [0.16.0] - 2026-12-28
 
 ### Security

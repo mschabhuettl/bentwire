@@ -534,6 +534,7 @@ pub fn introspect(path: &str, test: bool, test_full: bool) -> String {
 <property name="Scale" type="u" access="readwrite"/>
 <property name="Speech" type="b" access="readwrite"/>
 <property name="Smooth" type="b" access="readwrite"/>
+<property name="DragMode" type="s" access="read"><annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="false"/></property>
 </interface>"#
             .to_string(),
         CHAR_PATH => {

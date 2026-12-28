@@ -43,6 +43,10 @@ pub trait Backend {
     fn poll(&mut self) -> Vec<Event>;
     /// Send buffered requests before the loop sleeps.
     fn flush(&mut self) {}
+    /// B-WL-7: how drags are read (Agent1 `DragMode`).
+    fn drag_mode(&self) -> String {
+        "headless: no compositor drags".into()
+    }
     /// What the backend has actually requested from the compositor (Test1.Snapshot).
     fn snapshot(&self) -> serde_json::Value {
         serde_json::Value::Null
@@ -441,7 +445,11 @@ impl App {
     fn prop_map(&self, iface: &str) -> Option<HashMap<&'static str, Variant<'static>>> {
         let p = self.core.properties();
         match iface {
-            dbus::AGENT_IFACE => Some(dbus::agent_props_map(&p)),
+            dbus::AGENT_IFACE => {
+                let mut m = dbus::agent_props_map(&p);
+                m.insert("DragMode", Variant::from(self.backend.drag_mode()));
+                Some(m)
+            }
             dbus::CHAR_IFACE => Some(dbus::char_props_map(&p)),
             _ => None,
         }

@@ -216,6 +216,11 @@ fn spec_5_2_5_3_properties_and_properties_changed() {
     assert_eq!(e.character(), "pebble");
     let v = String::try_from(e.prop(AGENT, AGENT_IF, "Version")).unwrap();
     assert_eq!(v, env!("CARGO_PKG_VERSION"));
+    // B-WL-7: the drag mode for `bentwire doctor`; the headless backend has none.
+    assert_eq!(
+        String::try_from(e.prop(AGENT, AGENT_IF, "DragMode")).unwrap(),
+        "headless: no compositor drags"
+    );
     assert_eq!(
         String::try_from(e.prop(CHAR, CHAR_IF, "Name")).unwrap(),
         "Pebble"

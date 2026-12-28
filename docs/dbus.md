@@ -84,6 +84,7 @@ signals.
 | `Scale` | `u` | read, write | size factor 1 to 4 (B-SCALE-1); a write is persisted; other values give `InvalidArgs` |
 | `Speech` | `b` | read, write | speech output with espeak-ng (B-TTS-1); a write is persisted and wins over the config key `speech` |
 | `Smooth` | `b` | read, write | smooth edges of vector characters (B-SMOOTH-1); a write is persisted and wins over the config key `smooth` |
+| `DragMode` | `s` | read | how the daemon reads drags on this compositor and why (B-WL-7), for `bentwire doctor` and bug reports; not announced in `PropertiesChanged` |
 
 ## `org.bentwire.Character1` at `/org/bentwire/Character`
 

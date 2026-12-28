@@ -234,6 +234,7 @@ status() { "$BIN/bentwire" status | sed -n "s/^$1=//p"; }
 
 "$BIN/bentwire" doctor >"$T/doctor2.txt" 2>&1 || true
 check "doctor: the running daemon and its character" grep -Eq '^ok +daemon +daemon [0-9.]+ running, character "pebble"' "$T/doctor2.txt"
+check "doctor: the drag mode before a drag (B-WL-7)" grep -Eq '^ok +drag +no drag yet' "$T/doctor2.txt"
 if [ "$TRAY" = 1 ]; then
     check "doctor: bentwire's tray item registered" wait_for 5 sh -c "\"$BIN/bentwire\" doctor | grep -Eq \"^ok +tray +tray host answers, bentwire's item registered\""
 fi
@@ -283,6 +284,7 @@ sys.exit(0 if re.search(r"member=Click\n\s*uint32 1\n\s*uint32 0\n\s*int32 " + s
     STEPS+=("release 1")
     vp "${STEPS[@]}"
     check "relative drag into the layout edge and back keeps the character under the cursor (B-WL-7)" wait_for 5 sh -c "\"$BIN/bentwire\" status | grep -qx 'left=99'"
+    check "doctor: drag mode on sway, no repeated motion (B-WL-7)" sh -c "\"$BIN/bentwire\" doctor | grep -Eq '^ok +drag +frames without motion count .*no motion repeated.*drags: [1-9]'"
     timeout 60 "$BIN/bentwire" moveto "$X" "$Y" --speed 0 --wait >/dev/null
     sleep 0.6
     vp "move $CX $CY" "press 2" "release 2"
@@ -342,6 +344,7 @@ elif [ "$COMP" = kwin ] && [ -x "$BIN/examples/kwptr" ]; then
     kw_drag $((LW + 100)) 92 -13 0 1
     check "cursor crossed onto the left output at mouse rate" test "${CUX%.*}" -lt "$LW"
     check "drag at mouse rate keeps the character under the cursor (B-WL-7)" under_cursor
+    check "doctor: drag mode on KWin, a repeated motion seen (B-WL-7)" sh -c "\"$BIN/bentwire\" doctor | grep -Eq '^ok +drag +frames without motion are dropped: a motion repeated'"
     # A drag that starts on the fractional output, with pebble-big (128 x 128) at size 3, at
     # mouse rate (1 ms apart): the character must have caught up 1 s after the last motion.
     # Each motion used to draw the 768 x 768 buffer again (buffer scale 2), and the drag

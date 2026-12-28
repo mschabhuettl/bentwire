@@ -2279,7 +2279,9 @@ the menu. `--dump-frames DIR` writes
   that the two cases look alike: KWin holds the cursor right after a frame that moved it
   by exactly one delta, and the button is released after the first held frame; the
   character then lands one delta past the cursor. Otherwise a release keeps the last grab
-  position. A
+  position. Which way the run settled and why (no drag yet, a repeat seen or not, drags
+  and kept frames) is the Agent1 property `DragMode`, shown by `bentwire doctor`, so a
+  report from a compositor outside the matrix says what was inferred. A
   pointer entering a menu popup counts as a motion there (sway sends no motion for a
   pointer that stops where it entered). A fractional output scale is the current mode width
   over the xdg-output logical width (no fractional-scale protocol). The Agent and the
@@ -2380,6 +2382,7 @@ the menu. `--dump-frames DIR` writes
 | property `Scale` | `u`, read and write | size factor 1 to 4 (B-SCALE-1); a write is the user's choice and is persisted; other values: `InvalidArgs` |
 | property `Speech` | `b`, read and write | speech output on (B-TTS-1); a write is the user's choice and is persisted |
 | property `Smooth` | `b`, read and write | smooth edges on (B-SMOOTH-1); a write is the user's choice and is persisted |
+| property `DragMode` | `s`, read | how frames with relative deltas and no motion are taken during a drag, and why (B-WL-7): `no drag yet`, then whether a motion repeated a position on the character, with the drag and frame counts; a diagnostic for `bentwire doctor`, not announced in PropertiesChanged |
 
 ### 5.3 `org.bentwire.Character1`
 
@@ -2544,7 +2547,8 @@ Exit status:
   session bus, no bentwired); `warning` when it runs with less (no sound backend, no
   espeak-ng, no viewporter, xdg-output or relative pointer, a fractional output without
   viewporter, a version mismatch, no tray host, a daemon that is neither running nor
-  activatable, a configured character that is not installed); else `ok`. Globals
+  activatable, a configured character that is not installed); else `ok`. A running
+  daemon's Agent1 `DragMode` is an `ok` line `drag` (B-WL-7). Globals
   bentwired would like but does not use yet (fractional-scale) and cursor-shape (B-WL-10,
   cosmetic) are always `ok` lines. Exit status 1 when there is a problem, else 0.
 - Privacy: the output names no home path, user or host: `$HOME` becomes `~`, and `$USER`

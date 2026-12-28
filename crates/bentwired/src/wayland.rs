@@ -155,6 +155,9 @@ struct WlState {
     grab_origin: bool,
     /// A grab saw a motion repeat the last position on the surface (`GrabPos::repeats`).
     grab_repeats: bool,
+    /// Grabs so far, and frames without motion whose deltas were kept (`drag_mode`).
+    grab_count: u32,
+    grab_kept: u32,
     /// B-CFG-3: output names from kde_output_order_v1, primary first (and the list being
     /// received), and the output the compositor chose for an unbound layer surface.
     order: Vec<String>,
@@ -244,6 +247,7 @@ impl Dispatch2<wl_pointer::WlPointer, WlState> for FrameWatch {
                 let applied = grab.and_then(|g| state.surface_info(&g.0)).map(|i| i.1);
                 if let (Some(g), Some(a)) = (&mut state.grab_pos, applied) {
                     g.held_frame(a);
+                    state.grab_kept += u32::from(g.held.is_some());
                     log::debug!(
                         "grab frame without motion applied={a:?} held={:?} repeats={}",
                         g.held,
@@ -348,6 +352,8 @@ impl Wayland {
             grab_pos: None,
             grab_origin: false,
             grab_repeats: false,
+            grab_count: 0,
+            grab_kept: 0,
             order: Vec::new(),
             order_pending: Vec::new(),
             chosen: None,
@@ -477,6 +483,11 @@ impl Backend for Wayland {
             .refused
             .filter(|_| self.state.ch.is_none())
             .map(|t| t + REFUSED_RETRY)
+    }
+
+    fn drag_mode(&self) -> String {
+        let s = &self.state;
+        drag_mode(s.grab_count, s.grab_repeats, s.grab_kept)
     }
 
     fn snapshot(&self) -> serde_json::Value {
@@ -1418,6 +1429,7 @@ impl PointerHandler for WlState {
                     g.kept = self.grab_origin;
                     g.repeats = self.grab_repeats;
                     self.grab_pos = Some(g);
+                    self.grab_count += 1;
                 }
                 PointerEventKind::Motion { .. } => {
                     if let (Some(g), Some(_)) = (&mut self.grab_pos, &self.grab) {
@@ -1581,6 +1593,27 @@ const REFUSED_RETRY: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Sub-pixel tolerance of the grab position checks (wl_fixed rounding, fractional deltas).
 const GRAB_TOL: f64 = 0.125;
+
+/// B-WL-7: which way the daemon takes frames with deltas and no motion, and why (Agent1
+/// `DragMode`, shown by `bentwire doctor`): the repeat signal is an inference about the
+/// compositor, so a report from an unknown one says what was inferred.
+fn drag_mode(drags: u32, repeats: bool, kept: u32) -> String {
+    if drags == 0 {
+        "no drag yet".into()
+    } else if repeats {
+        format!(
+            "frames without motion are dropped: a motion repeated the last position on the \
+             character, which wlroots never sends (KWin, niri do); drags: {drags}, frames \
+             counted before: {kept}"
+        )
+    } else {
+        format!(
+            "frames without motion count when the cursor moved by their deltas: no motion \
+             repeated a position on the character (as wlroots does); drags: {drags}, frames \
+             counted: {kept}"
+        )
+    }
+}
 
 impl GrabPos {
     fn new(press: (f64, f64), origin: (i32, i32)) -> Self {
@@ -1912,6 +1945,22 @@ mod tests {
         assert_eq!(g.motion((24.0, 16.0), (1254, 300)), (1278.0, 316.0));
         g.end_frame();
         assert_eq!(g.pos, (1278.0, 316.0));
+    }
+
+    #[test]
+    fn b_wl_7_drag_mode_says_what_was_inferred() {
+        assert_eq!(drag_mode(0, false, 0), "no drag yet");
+        assert_eq!(
+            drag_mode(3, false, 2),
+            "frames without motion count when the cursor moved by their deltas: no motion \
+             repeated a position on the character (as wlroots does); drags: 3, frames counted: 2"
+        );
+        assert_eq!(
+            drag_mode(4, true, 1),
+            "frames without motion are dropped: a motion repeated the last position on the \
+             character, which wlroots never sends (KWin, niri do); drags: 4, frames counted \
+             before: 1"
+        );
     }
 
     #[test]

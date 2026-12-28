@@ -446,6 +446,10 @@ fn bus_checks(v: &mut Vec<Check>, cli_version: &str, bus: &Bus) {
         } else {
             check("daemon", Warning, sum, Some("A daemon of another version is running; run `bentwire quit` so the next command starts the installed one."))
         });
+        // B-WL-7: how the daemon reads drags here, inferred from the compositor's events.
+        if !d("DragMode").is_empty() {
+            v.push(check("drag", Ok, d("DragMode"), None));
+        }
     } else if bus.activatable {
         v.push(check(
             "daemon",
