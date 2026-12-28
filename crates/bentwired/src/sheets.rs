@@ -124,6 +124,9 @@ impl SheetCache {
         let path = self.entry(key);
         match write(&self.dir, &path, key, img) {
             Ok(()) => trim(&self.dir, &path, LIMIT),
+            Err(e) if !unwritable(&e) => {
+                log::debug!("sheet cache {}: {e}; entry not kept", self.dir.display());
+            }
             Err(e) => {
                 if !WARNED.swap(true, Ordering::Relaxed) {
                     log::warn!("sheet cache {}: {e}; not caching", self.dir.display());
@@ -241,6 +244,13 @@ fn write(dir: &Path, path: &Path, key: &[u8; 32], img: &Image) -> std::io::Resul
     r
 }
 
+/// Whether a failed write means the cache cannot be written (worth one warning). Not when
+/// a file went away under the write: the exit sweep removed the temp file of a write still
+/// in progress (the daemon quit right after showing a character), or the cache was cleared.
+fn unwritable(e: &std::io::Error) -> bool {
+    e.kind() != ErrorKind::NotFound
+}
+
 /// Remove the least recently used entries of `dir` (oldest modification time) until at most
 /// `limit` bytes remain; never `keep`, nor the temp files of writes in progress.
 fn trim(dir: &Path, keep: &Path, limit: u64) {
@@ -353,6 +363,15 @@ mod tests {
         SheetCache {
             dir: crate::config::tests::tempdir().join("sheets"),
         }
+    }
+
+    #[test]
+    fn b_char_7_a_write_cut_off_by_the_exit_sweep_is_no_warning() {
+        use std::io::Error as E;
+        assert!(!unwritable(&E::from(ErrorKind::NotFound)));
+        assert!(unwritable(&E::from(ErrorKind::PermissionDenied)));
+        assert!(unwritable(&E::from(ErrorKind::NotADirectory)));
+        assert!(unwritable(&E::from(ErrorKind::StorageFull)));
     }
 
     #[test]

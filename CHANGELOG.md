@@ -13,6 +13,15 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   `drag`, from the new Agent1 property `DragMode`): whether a motion repeated a position on
   the character, which decides how frames without a motion count. A report from a
   compositor that is not in the matrix then says what bentwire inferred.
+- The desktop matrix runs Hyprland (on a `vkms` card with software rendering, no GPU
+  needed); its scale changes other than 1.25 stay NOT RUN there (no answer from the
+  compositor).
+
+### Fixed
+
+- A daemon that quit while it was still writing a sheet cache entry (right after showing
+  a character) logged the warning "sheet cache ...: No such file or directory"; the
+  unfinished entry is now dropped silently, as intended.
 
 ## [0.16.0] - 2026-12-28
 
