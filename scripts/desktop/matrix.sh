@@ -194,10 +194,9 @@ hyprland)
     fi
     # Its IPC socket lies four levels below the runtime directory: $T/run is too long.
     COMP_RUNTIME=$(mktemp -d /tmp/bwh.XXXXXX)
-    POD_EXTRA=(--device "$CARD" -v /run/udev:/run/udev:ro -v "$COMP_RUNTIME:$COMP_RUNTIME"
-        -e AQ_DRM_DEVICES="$CARD" -e LIBSEAT_BACKEND=noop)
+    POD_EXTRA=(--device "$CARD" -v /run/udev:/run/udev:ro -v "$COMP_RUNTIME:$COMP_RUNTIME")
     printf 'hl.monitor({ output = "", mode = "%dx%d", position = "0x0", scale = "1" })\n' $W $H >"$T/ccfg/hypr.lua"
-    start_comp "Hyprland -c '$T/ccfg/hypr.lua'"
+    start_comp "env AQ_DRM_DEVICES=$CARD LIBSEAT_BACKEND=noop XDG_RUNTIME_DIR=$COMP_RUNTIME Hyprland -c '$T/ccfg/hypr.lua'"
     SCALER=wlr-randr
     ;;
 *)
