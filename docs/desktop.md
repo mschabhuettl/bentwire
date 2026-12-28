@@ -76,8 +76,10 @@ normal window over the character's spot (the character stays above it) and a ful
 window (it covers the character), hide, and a clean exit. sway and KWin run on the host;
 labwc, wayfire, niri, river, cosmic-comp and Hyprland in a rootless podman container
 with current Arch packages (`scripts/desktop/Containerfile`); niri and cosmic-comp run
-nested in headless sway (they have no headless backend). All of them, one after another,
-and the table below:
+nested in headless sway (they have no headless backend). Hyprland renders only on a DRM
+device; without a GPU it runs on a `vkms` card the user can open (`sudo modprobe vkms`,
+`sudo setfacl -m u:$USER:rw /dev/dri/cardN`; the check finds it, else its column says NOT
+RUN). All of them, one after another, and the table below:
 
 ```sh
 cargo build -p bentwired -p bentwire && cargo build -p bentwired --examples
@@ -97,7 +99,7 @@ CI runs the sway column on every push (Ubuntu's sway). Tested versions and resul
 | niri 26.04 | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | ok | ok | ok | ok | - | - | ok | covers | ok |
 | cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | - | - | - | ok | ok | ok | ok | - | - | ok | covers | ok |
 | river 0.5.2 | ok | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| hyprland 0.57.2 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| hyprland 0.57.2 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | - | - | ok | covers | ok |
 
 `ok` passed, `-` not run, **FAIL** failed; fullscreen: `covers` means the fullscreen
 window is drawn over the character (the B-WL-3 expectation), `under` that the character
@@ -117,7 +119,11 @@ stays above it. Why a check did not run or failed:
 - cosmic 1.12.0, two outputs: not run, one output only (nested in one window)
 - cosmic 1.12.0, move across: not run, one output only
 - river 0.5.2, show: not run, river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retries every 5 s (3 in 16 s, B-WL-2)
-- hyprland 0.57.2, start: not run, the compositor did not start: what():  CBackend::create() failed!
+- hyprland 0.57.2, scale 1.5: not run, the compositor did not answer the output configuration within 10 s
+- hyprland 0.57.2, scale 2: not run, the compositor did not answer the output configuration within 10 s
+- hyprland 0.57.2, scale 1: not run, the compositor did not answer the output configuration within 10 s
+- hyprland 0.57.2, two outputs: not run, one output only (nested in one window)
+- hyprland 0.57.2, move across: not run, one output only
 <!-- matrix:end -->
 
 What this means:
@@ -128,9 +134,12 @@ What this means:
   to recreate it in a busy loop (tens of thousands of times a minute); it now retries
   every 5 s with one warning (B-WL-2). Reproduction: start `river` with no `-c` command
   and run `bentwired`.
-- **Hyprland** (0.53 on Ubuntu, 0.57 on Arch) needs a GPU render node for both its
-  headless and its nested backend (aquamarine: `CBackend::create() failed!`); the build
-  machine has none (also not with the `vgem` module). Untested.
+- **Hyprland** (0.57 on Arch) needs a DRM device for both its headless and its nested
+  backend (aquamarine: `CBackend::create() failed!` without one; `vgem` is not enough). The
+  matrix runs it on `vkms` with Mesa's software renderer on the primary node, in its own
+  short runtime directory (its IPC socket lies four levels below it) and with libseat's
+  `noop` backend. There it does not answer an output configuration to scale 1.5, 2 or back
+  to 1 (wlr-randr waits for good; bounded to 10 s, NOT RUN), and vkms has one output.
 - **niri, first absolute pointer drag**: niri reports the pointer during a drag relative
   to the surface position at the press (like sway) and, after each move of the surface,
   sends a motion of its own with the same surface-local position. With relative motion

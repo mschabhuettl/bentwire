@@ -53,10 +53,16 @@ pod() {
 }
 PIDS=()
 CNAME=
+# Runtime directory of a compositor that needs a shorter one than $XDG_RUNTIME_DIR, and
+# extra podman flags for its container (Hyprland).
+COMP_RUNTIME=
+POD_EXTRA=()
 cleanup() {
     for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done
     [ -n "$CNAME" ] && pod rm -f -t 1 "$CNAME" >/dev/null 2>&1 || true
     wait 2>/dev/null || true
+    [ -n "$COMP_RUNTIME" ] && rm -rf "${COMP_RUNTIME:?}"
+    return 0
 }
 trap cleanup EXIT
 
@@ -90,7 +96,7 @@ esac
 # wlr-randr, niri msg).
 in_comp() {
     if [ "$WHERE" = container ]; then
-        pod exec -e XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+        pod exec -e XDG_RUNTIME_DIR="${COMP_RUNTIME:-$XDG_RUNTIME_DIR}" \
             -e WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" -e NIRI_SOCKET="${NIRI_SOCKET:-}" "$CNAME" "$@"
     else
         "$@"
@@ -101,7 +107,8 @@ start_comp() {
     if [ "$WHERE" = container ]; then
         CNAME=bw-matrix-$COMP-$$
         pod run -d --rm --name "$CNAME" --userns=keep-id --memory "${BENTWIRE_MATRIX_MEMORY:-2g}" \
-            --network=none --cap-add=SYS_NICE -v "$T:$T" -e XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" -e HOME="$T/chome" \
+            --network=none --cap-add=SYS_NICE -v "$T:$T" "${POD_EXTRA[@]}" \
+            -e XDG_RUNTIME_DIR="${COMP_RUNTIME:-$XDG_RUNTIME_DIR}" -e HOME="$T/chome" \
             -e XDG_CONFIG_HOME="$T/ccfg" -e WLR_BACKENDS -e WLR_RENDERER -e WLR_LIBINPUT_NO_DEVICES \
             -e WLR_HEADLESS_OUTPUTS -e WAYLAND_DISPLAY -e LIBGL_ALWAYS_SOFTWARE=1 \
             "$IMAGE" sh -c "$1 >'$T/compositor.log' 2>&1" >/dev/null
@@ -169,10 +176,29 @@ niri | cosmic)
     fi
     ;;
 hyprland)
+    # Hyprland renders only on a DRM device, also headless or nested (aquamarine); without
+    # a GPU, a vkms card the user can open does (Mesa's software renderer on its primary
+    # node), opened directly (libseat's noop backend, no seat in the container). The host
+    # loads vkms and grants access: sudo modprobe vkms; sudo setfacl -m u:$USER:rw
+    # /dev/dri/cardN.
     version_of "Hyprland --version"
-    printf 'monitor=,%dx%d,0x0,1\n' $W $H >"$T/ccfg/hypr.conf"
-    start_comp "Hyprland -c '$T/ccfg/hypr.conf'"
-    SCALER=hyprctl
+    CARD=
+    for c in /sys/class/drm/card[0-9]*; do
+        case "$c" in *-*) continue ;; esac
+        if [ "$(basename "$(readlink -f "$c/device")")" = vkms ] && [ -r "/dev/dri/${c##*/}" ] &&
+            [ -w "/dev/dri/${c##*/}" ]; then CARD=/dev/dri/${c##*/}; fi
+    done
+    if [ -z "$CARD" ]; then
+        result start "NOT RUN" "no vkms DRM device this user can open (Hyprland renders only on a DRM device; sudo modprobe vkms and access to its /dev/dri/cardN)"
+        exit 77
+    fi
+    # Its IPC socket lies four levels below the runtime directory: $T/run is too long.
+    COMP_RUNTIME=$(mktemp -d /tmp/bwh.XXXXXX)
+    POD_EXTRA=(--device "$CARD" -v /run/udev:/run/udev:ro -v "$COMP_RUNTIME:$COMP_RUNTIME"
+        -e AQ_DRM_DEVICES="$CARD" -e LIBSEAT_BACKEND=noop)
+    printf 'hl.monitor({ output = "", mode = "%dx%d", position = "0x0", scale = "1" })\n' $W $H >"$T/ccfg/hypr.lua"
+    start_comp "Hyprland -c '$T/ccfg/hypr.lua'"
+    SCALER=wlr-randr
     ;;
 *)
     echo "unknown compositor $COMP"
@@ -180,6 +206,9 @@ hyprland)
     ;;
 esac
 
+if [ -n "$COMP_RUNTIME" ] && wait_for 20 sh -c "ls '$COMP_RUNTIME' | grep -Eq '^wayland-[0-9]+\$'"; then
+    ln -s "$COMP_RUNTIME/$(ls "$COMP_RUNTIME" | grep -E '^wayland-[0-9]+$' | head -1)" "$XDG_RUNTIME_DIR/"
+fi
 if [ "$COMP" = kwin ]; then
     wait_for 15 test -S "$XDG_RUNTIME_DIR/kw0" && WAYLAND_DISPLAY=kw0 || WAYLAND_DISPLAY=
 else
@@ -451,13 +480,13 @@ else
 fi
 
 # --- output scales ---------------------------------------------------------------------
-set_scale() { # set_scale <output name> <scale>
+set_scale() { # set_scale <output name> <scale>; 124 when the compositor does not answer
     case "$SCALER" in
     sway) swaymsg -q output "$1" scale "$2" ;;
-    wlr-randr) in_comp wlr-randr --output "$1" --scale "$2" ;;
+    # Hyprland 0.57 on vkms never answers some configurations (wlr-randr waits for good).
+    wlr-randr) in_comp timeout 10 wlr-randr --output "$1" --scale "$2" ;;
     kscreen) kscreen-doctor "output.$1.scale.$2" ;;
     niri) in_comp niri msg output "$1" scale "$2" ;;
-    hyprctl) in_comp hyprctl keyword monitor "$1,preferred,auto,$2" ;;
     esac >>"$T/scaler.log" 2>&1
 }
 # buffer expectation per scale: 1 -> buffer 1; 2 -> buffer 2; fractional -> buffer 2 + viewport.
@@ -474,7 +503,12 @@ CID=$(snapval 's["backend"]["character"]["output"]')
 # outputs when a scale changes).
 origin() { snapval "(lambda o: '%d %d' % (o['x'], o['y']))([o for o in s['outputs'] if o['id'] == $1][0])"; }
 for S in 1.25 1.5 2 1; do
-    if [ -z "$NAME1" ] || ! set_scale "$NAME1" "$S"; then
+    src=0
+    [ -n "$NAME1" ] && { set_scale "$NAME1" "$S" || src=$?; }
+    if [ "$src" = 124 ]; then
+        result "scale $S" "NOT RUN" "the compositor did not answer the output configuration within 10 s"
+        continue
+    elif [ -z "$NAME1" ] || [ "$src" != 0 ]; then
         result "scale $S" "NOT RUN" "no way to set the output scale ($(tail -1 "$T/scaler.log" 2>/dev/null))"
         continue
     fi
