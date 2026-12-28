@@ -149,6 +149,13 @@ track the current state.
   matrix checks for drags that end on a frame without motion.
 - Real-data tests: memory per thread measured, `BENTWIRE_ORACLE_THREADS` to fit a cap.
 
+## 0.17 "Read the report"
+
+- `bentwire doctor` says how the daemon reads drags on this compositor and why (Agent1
+  `DragMode`), so a report from a compositor outside the matrix can be read.
+- The compositor matrix runs Hyprland on a `vkms` card with software rendering.
+- The sheet cache no longer warns when the daemon quits during a write.
+
 ## Next
 
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
