@@ -63,6 +63,15 @@ Headless mode for tests: `bentwired --headless [--outputs WxH+X+Y[@S],...] [--se
   (`workspace.windowList()`), and balloons and menu through the backend's own record
   (`Test1.Snapshot`). The scale steps run under sway only; for hot-plug, KWin disables one
   output with `kscreen-doctor` (when installed) and enables it again.
+- `scripts/desktop/plasma-check.sh`: the tray icon in a real Plasma panel (#5).
+  plasmashell 6, kded6 (the StatusNotifierWatcher) and kactivitymanagerd run on KWin's DRM
+  backend on the vkms device of `scripts/desktop/matrix-setup.sh`. Checked: the item
+  registers with Plasma's watcher, the panel draws an icon for it (a screenshot before and
+  after bentwired starts), a left click on that icon calls `Activate` (bentwired emits
+  `Click` with `from_tray`), a right click makes Plasma read the dbusmenu (`GetLayout`) and
+  report it opened (`Event "opened"`). Not checked: how the menu looks; it does not show
+  in KWin's screenshot of this session. plasmashell needs software rendering there
+  (`QT_QUICK_BACKEND=software`, `LIBGL_ALWAYS_SOFTWARE=1`; otherwise it crashes).
 
 ## Compositor matrix
 
