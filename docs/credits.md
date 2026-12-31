@@ -414,7 +414,6 @@ cargo metadata --format-version 1 \
 | zlib-rs | 0.6.10 | Zlib |
 | zmij | 1.0.23 | MIT |
 | zocket | 0.3.0 | MIT |
-| zopfli | 0.8.4 | Apache-2.0 |
 | zoter | 0.3.1 | MIT |
 | zruntime | 0.2.5 | MIT |
 | zruntime | 0.3.1 | MIT |

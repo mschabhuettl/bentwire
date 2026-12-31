@@ -78,10 +78,6 @@ Files: vendor/rumqttc/*
 Copyright: tekjar <raviteja@bytebeam.io> and the rumqtt authors
 License: Apache-2.0
 
-Files: vendor/zopfli/*
-Copyright: Google Inc. and the zopfli-rs authors (https://github.com/zopfli-rs/zopfli)
-License: Apache-2.0
-
 Files: vendor/constant_time_eq/*
 Copyright: Cesar Eduardo Barros <cesarb@cesarb.eti.br>
 License: Apache-2.0
