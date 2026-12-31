@@ -102,6 +102,26 @@ in_comp() {
         "$@"
     fi
 }
+# The module's own device is faux/vkms; one made through configfs is named after its directory.
+is_vkms() {
+    local d
+    d=$(readlink -f "$1/device")
+    [ "$d" = /sys/devices/faux/vkms ] || [ -d "/sys/kernel/config/vkms/${d#/sys/devices/faux/}" ]
+}
+# vkms_card <outputs>: a vkms DRM device with at least that many outputs that this user can
+# open (docs/desktop.md: scripts/desktop/vkms-setup.sh), else nothing.
+vkms_card() {
+    local c n
+    for c in /sys/class/drm/card[0-9]*; do
+        case "$c" in *-*) continue ;; esac
+        n=$(find /sys/class/drm -maxdepth 1 -name "${c##*/}-Virtual-*" | wc -l)
+        if is_vkms "$c" && [ "$n" -ge "$1" ] &&
+            [ -r "/dev/dri/${c##*/}" ] && [ -w "/dev/dri/${c##*/}" ]; then
+            echo "/dev/dri/${c##*/}"
+            return
+        fi
+    done
+}
 # start_comp <command line>: in the container (sh -c) or on the host (eval).
 start_comp() {
     if [ "$WHERE" = container ]; then
@@ -118,6 +138,7 @@ start_comp() {
     fi
 }
 VCMD=
+SHOTTER=grim
 version_of() { VCMD=$1; } # the command line printing the version, run once it started
 
 # Parent for nested compositors (niri, cosmic-comp): headless sway on the host.
@@ -141,8 +162,17 @@ sway)
     ;;
 kwin)
     version_of "kwin_wayland --version"
-    export KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 KWIN_COMPOSE=Q
-    start_comp "kwin_wayland --virtual --output-count 2 --socket kw0 --width $W --height $H --no-lockscreen --no-global-shortcuts"
+    export KWIN_WAYLAND_NO_PERMISSION_CHECKS=1
+    # On a vkms device with two outputs KWin renders through DRM (OpenGL in software), so
+    # screenshots work; else its virtual backend, which cannot take any here.
+    CARD=$(vkms_card 2)
+    if [ -n "$CARD" ]; then
+        start_comp "env LIBSEAT_BACKEND=noop KWIN_DRM_DEVICES=$CARD KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 kwin_wayland --drm --socket kw0 --no-lockscreen --no-global-shortcuts"
+        SHOTTER=kwin
+    else
+        export KWIN_COMPOSE=Q
+        start_comp "kwin_wayland --virtual --output-count 2 --socket kw0 --width $W --height $H --no-lockscreen --no-global-shortcuts"
+    fi
     SCALER=kscreen
     ;;
 labwc)
@@ -182,12 +212,7 @@ hyprland)
     # loads vkms and grants access: sudo modprobe vkms; sudo setfacl -m u:$USER:rw
     # /dev/dri/cardN.
     version_of "Hyprland --version"
-    CARD=
-    for c in /sys/class/drm/card[0-9]*; do
-        case "$c" in *-*) continue ;; esac
-        if [ "$(basename "$(readlink -f "$c/device")")" = vkms ] && [ -r "/dev/dri/${c##*/}" ] &&
-            [ -w "/dev/dri/${c##*/}" ]; then CARD=/dev/dri/${c##*/}; fi
-    done
+    CARD=$(vkms_card 1)
     if [ -z "$CARD" ]; then
         result start "NOT RUN" "no vkms DRM device this user can open (Hyprland renders only on a DRM device; sudo modprobe vkms and access to its /dev/dri/cardN)"
         exit 77
@@ -313,7 +338,9 @@ SHOT=0
 shot() {
     SHOT=$((SHOT + 1))
     local f="$T/$SHOT-$1.ppm"
-    if [ -n "${2:-}" ]; then in_comp grim -t ppm -o "$2" "$f"; else in_comp grim -t ppm "$f"; fi >"$T/grim.log" 2>&1
+    if [ "$SHOTTER" = kwin ]; then
+        python3 -I "$REPO/scripts/desktop/kwin-shot.py" "$f" ${2:+"$2"}
+    elif [ -n "${2:-}" ]; then in_comp grim -t ppm -o "$2" "$f"; else in_comp grim -t ppm "$f"; fi >"$T/grim.log" 2>&1
 }
 bbox_near() { # bbox_near <file> <x0> <y0> <x1> <y1>: within 2 px
     python3 -I "$REPO/scripts/desktop/bbox.py" "$1" --near "$2,$3,$4,$5"
