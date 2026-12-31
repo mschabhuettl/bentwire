@@ -1415,6 +1415,9 @@ belongs to the original menu.
 - SNI hosts show the menu themselves, so a right click on the tray emits no `Click`, and
   tray double-click is not available. These are documented deviations.
 - The 0x1000 / 0x2000 flag is replaced by `from_tray` (section 4, item 6).
+- When the item cannot register at start (a watcher name whose object is not served yet,
+  as kded6 at the start of a Plasma session), bentwired tries again every 2 s for 60 s.
+  **bentwire decision.**
 
 ### 3.11 Window behaviour on Wayland
 

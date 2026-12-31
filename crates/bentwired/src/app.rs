@@ -638,7 +638,7 @@ impl App {
     }
 
     /// PropertiesChanged and the scene, after every batch of outputs.
-    fn update(&mut self) {
+    pub(crate) fn update(&mut self) {
         let p = self.core.properties();
         if let Some(old) = &self.last_props
             && old != &p

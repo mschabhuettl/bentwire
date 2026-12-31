@@ -26,7 +26,10 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::process::ExitCode;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+/// How long the tray item keeps trying to register when the first attempt failed.
+const TRAY_RETRY_S: u32 = 60;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
 
 /// Headless backend (T-4): the app traces the requests; nothing is drawn on screen.
@@ -345,20 +348,7 @@ fn run(args: args::Args) -> Result<(), String> {
         },
         speech_pending: None,
         silent: headless || args.no_audio,
-        tray: if headless || args.no_tray {
-            None
-        } else {
-            let (tx, rx) = calloop::channel::channel();
-            event_loop
-                .handle()
-                .insert_source(rx, |ev, _, app: &mut App| {
-                    if let calloop::channel::Event::Msg(t) = ev {
-                        app.event(Event::Tray(t));
-                    }
-                })
-                .map_err(|e| e.to_string())?;
-            tray::Tray::spawn(tx)
-        },
+        tray: None,
         fonts: fonts(),
         theme,
         theme_dir,
@@ -410,6 +400,50 @@ fn run(args: args::Args) -> Result<(), String> {
     }
     if install_hint {
         app.event(Event::InstallHint);
+    }
+    if !headless && !args.no_tray {
+        let (tx, rx) = calloop::channel::channel();
+        event_loop
+            .handle()
+            .insert_source(rx, |ev, _, app: &mut App| {
+                if let calloop::channel::Event::Msg(t) = ev {
+                    app.event(Event::Tray(t));
+                }
+            })
+            .map_err(|e| e.to_string())?;
+        match tray::Tray::spawn(tx.clone()) {
+            Ok(t) => app.tray = Some(t),
+            Err(e) => {
+                // At the start of a Plasma session kded6 owns the watcher's name before it
+                // serves the object (UnknownObject): try again for a minute.
+                log::warn!("no tray icon yet: {e}; trying again for {TRAY_RETRY_S} s");
+                let mut tries = TRAY_RETRY_S / 2;
+                event_loop
+                    .handle()
+                    .insert_source(
+                        calloop::timer::Timer::from_duration(Duration::from_secs(2)),
+                        move |_, _, app: &mut App| match tray::Tray::spawn(tx.clone()) {
+                            Ok(t) => {
+                                log::info!("tray icon registered");
+                                app.tray = Some(t);
+                                app.update(); // the menu and title of the scene
+
+                                calloop::timer::TimeoutAction::Drop
+                            }
+                            Err(e) => {
+                                tries -= 1;
+                                if tries == 0 {
+                                    log::warn!("no tray icon: {e}");
+                                    return calloop::timer::TimeoutAction::Drop;
+                                }
+                                log::debug!("no tray icon yet: {e}");
+                                calloop::timer::TimeoutAction::ToDuration(Duration::from_secs(2))
+                            }
+                        },
+                    )
+                    .map_err(|e| e.to_string())?;
+            }
+        }
     }
     if !headless {
         // B-O97-1 daypart: follow the local hour (the fake clock keeps the start hour).

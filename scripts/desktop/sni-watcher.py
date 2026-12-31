@@ -1,7 +1,10 @@
 """Minimal org.kde.StatusNotifierWatcher for tests: accepts item registrations and
 prints each registered service (one line per item) on stdout.
 
-usage: python3 -I sni-watcher.py   (runs until killed; needs python3-gi)
+usage: python3 -I sni-watcher.py [--late SECONDS]   (runs until killed; needs python3-gi)
+
+--late owns the name at once but serves the watcher object only after SECONDS, as kded6
+does until Plasma has loaded its StatusNotifierWatcher module.
 """
 import sys
 
@@ -44,9 +47,13 @@ def prop(conn, sender, path, iface, name):
     }[name]
 
 
+LATE = int(sys.argv[2]) if sys.argv[1:2] == ["--late"] else 0
+
+
 def acquired(conn, name):
     info = Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0]
-    conn.register_object("/StatusNotifierWatcher", info, call, prop, None)
+    GLib.timeout_add_seconds(LATE, lambda: conn.register_object(
+        "/StatusNotifierWatcher", info, call, prop, None) and False)
 
 
 Gio.bus_own_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher",

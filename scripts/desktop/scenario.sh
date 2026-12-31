@@ -122,7 +122,8 @@ export WAYLAND_DISPLAY
 TRAY=0
 if python3 -I -c 'import gi' 2>/dev/null; then
     python3 -I -W ignore "$REPO/scripts/desktop/sni-watcher.py" >"$T/sni.log" 2>"$T/sni.err" &
-    PIDS+=($!)
+    SNIPID=$!
+    PIDS+=($SNIPID)
     wait_for 5 busctl --user status org.kde.StatusNotifierWatcher && TRAY=1
 fi
 TRAYARG=--no-tray
@@ -162,6 +163,15 @@ check "doctor: no home path, user or host name" sh -c "! grep -qF -e '$HOME' -e 
 mkdir -p "$T/extra/characters"
 cp -r "$FIXTURES/pebble" "$T/extra/characters/pebble-big"
 sed -i 's/^canvas = \[32, 32\]$/canvas = [32, 32]\ndisplay = [128, 128]/' "$T/extra/characters/pebble-big/character.toml"
+if [ "$TRAY" = 1 ]; then
+    # For the daemon, a watcher that owns its name 3 s before it serves the object, as kded6
+    # does at the start of a Plasma session until its watcher module is loaded.
+    kill "$SNIPID"
+    wait_for 5 sh -c '! busctl --user status org.kde.StatusNotifierWatcher'
+    python3 -I -W ignore "$REPO/scripts/desktop/sni-watcher.py" --late 3 >"$T/sni.log" 2>"$T/sni.err" &
+    PIDS+=($!)
+    wait_for 5 busctl --user status org.kde.StatusNotifierWatcher
+fi
 daemon --test-interface $TRAYARG --no-audio --characters "$FIXTURES" \
     --characters "$T/extra" >"$T/bentwired.log" 2>&1 &
 BW=$!

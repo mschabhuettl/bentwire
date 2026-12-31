@@ -7,6 +7,21 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Fixed
+
+- No tray icon for the whole session when bentwired started while kded6 already owned the
+  StatusNotifierWatcher name but had not loaded its watcher module yet (start of a Plasma
+  session): the registration failed with `UnknownObject` once and was not tried again. It
+  is now tried again every 2 s for a minute.
+
+### Added
+
+- Compositor matrix: KWin runs on its DRM backend on a virtual `vkms` device
+  (`scripts/desktop/matrix-setup.sh`), so its screen and scale checks use screenshots; a
+  kernel mouse and keyboard (uinput through libinput) drag, open the menu and answer an ask
+  balloon; the output under the character is unplugged and plugged back.
+- `scripts/desktop/plasma-check.sh`: the tray icon in a real Plasma panel.
+
 ## [0.17.0] - 2026-12-28
 
 ### Added

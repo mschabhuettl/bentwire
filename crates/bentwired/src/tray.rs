@@ -196,8 +196,9 @@ pub struct Tray {
 }
 
 impl Tray {
-    /// Starts the item; None (logged) when there is no session bus or SNI host.
-    pub fn spawn(tx: calloop::channel::Sender<TrayInput>) -> Option<Tray> {
+    /// Starts the item. An error (no session bus, or a watcher name whose object is not
+    /// served yet) is returned for the caller to log and retry.
+    pub fn spawn(tx: calloop::channel::Sender<TrayInput>) -> Result<Tray, String> {
         let t = BwTray {
             tx,
             title: String::new(),
@@ -213,11 +214,8 @@ impl Tray {
             .disable_dbus_name(sandboxed)
             .spawn()
         {
-            Ok(handle) => Some(Tray { handle, last: None }),
-            Err(e) => {
-                log::warn!("no tray icon: {e}");
-                None
-            }
+            Ok(handle) => Ok(Tray { handle, last: None }),
+            Err(e) => Err(e.to_string()),
         }
     }
 
