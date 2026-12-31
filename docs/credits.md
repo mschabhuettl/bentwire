@@ -171,7 +171,6 @@ cargo metadata --format-version 1 \
 | anstyle-parse | 1.0.1 | MIT OR Apache-2.0 |
 | anstyle-query | 1.1.6 | MIT OR Apache-2.0 |
 | anstyle-wincon | 3.0.12 | MIT OR Apache-2.0 |
-| arbitrary | 1.5.0 | MIT OR Apache-2.0 |
 | async-trait | 0.1.95 | MIT OR Apache-2.0 |
 | autocfg | 1.5.2 | Apache-2.0 OR MIT |
 | bitflags | 1.3.2 | MIT/Apache-2.0 |
@@ -193,6 +192,7 @@ cargo metadata --format-version 1 \
 | colorchoice | 1.0.6 | MIT OR Apache-2.0 |
 | combine | 4.6.10 | MIT |
 | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | core_detect | 1.0.0 | MIT/Apache-2.0 |
 | coreaudio-rs | 0.13.0 | MIT/Apache-2.0 |
 | cpal | 0.16.0 | Apache-2.0 |
@@ -205,7 +205,6 @@ cargo metadata --format-version 1 \
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 |
 | cursor-icon | 1.2.0 | MIT OR Apache-2.0 OR Zlib |
 | dasp_sample | 0.11.0 | MIT OR Apache-2.0 |
-| derive_arbitrary | 1.5.0 | MIT OR Apache-2.0 |
 | digest | 0.10.7 | MIT OR Apache-2.0 |
 | dispatch2 | 0.3.1 | Zlib OR Apache-2.0 OR MIT |
 | downcast-rs | 1.2.1 | MIT/Apache-2.0 |
@@ -348,6 +347,7 @@ cargo metadata --format-version 1 \
 | tracing-attributes | 0.1.32 | MIT |
 | tracing-core | 0.1.37 | MIT |
 | ttf-parser | 0.25.1 | MIT OR Apache-2.0 |
+| typed-path | 0.13.0 | MIT OR Apache-2.0 |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
 | uds_windows | 1.2.1 | MIT |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
@@ -404,14 +404,17 @@ cargo metadata --format-version 1 \
 | xcursor | 0.3.12 | MIT |
 | xkbcommon | 0.8.0 | MIT |
 | xkeysym | 0.2.1 | MIT OR Apache-2.0 OR Zlib |
-| zbus | 6.9.0 | MIT |
-| zbus_macros | 6.9.0 | MIT |
-| zbus_utils | 6.2.0 | MIT |
+| zbus | 6.12.0 | MIT |
+| zbus_macros | 6.12.0 | MIT |
+| zbus_utils | 6.3.0 | MIT |
 | zcheapstr | 1.4.0 | MIT |
-| zip | 2.6.1 | MIT |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT |
+| zip | 9.10.1 | MIT |
 | zlib-rs | 0.6.10 | Zlib |
 | zmij | 1.0.23 | MIT |
-| zocket | 0.2.2 | MIT |
+| zocket | 0.3.0 | MIT |
 | zopfli | 0.8.4 | Apache-2.0 |
-| zoter | 0.3.0 | MIT |
+| zoter | 0.3.1 | MIT |
 | zruntime | 0.2.5 | MIT |
+| zruntime | 0.3.1 | MIT |

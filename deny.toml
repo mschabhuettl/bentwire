@@ -1,0 +1,20 @@
+# cargo deny check (CI job "deny", also weekly): known vulnerabilities and unmaintained
+# crates (RustSec), licences, sources.
+[advisories]
+yanked = "deny"
+ignore = [
+    # ttf-parser is unmaintained with no safe upgrade (no known vulnerability); it reads the
+    # bundled fonts and installed fonts found through fontconfig. Revisit when a successor
+    # exists.
+    { id = "RUSTSEC-2026-0192", reason = "unmaintained, no safe upgrade; no known vulnerability" },
+]
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "Unicode-3.0", "Unlicense", "Zlib"]
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

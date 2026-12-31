@@ -421,7 +421,7 @@ fn extract(file: &Path, to: &Path, limits: &Limits) -> Result<(), String> {
         let mut left = limits.unpacked;
         for i in 0..z.len() {
             let e = z.by_index(i).map_err(|e| e.to_string())?;
-            let name = PathBuf::from(e.name());
+            let name = PathBuf::from(e.name().map_err(|e| e.to_string())?.as_ref());
             // Only the type bits of a regular file or a folder, if any.
             let mode = e.unix_mode().unwrap_or(0);
             if !matches!(mode & 0o170000, 0 | 0o100000 | 0o040000) {

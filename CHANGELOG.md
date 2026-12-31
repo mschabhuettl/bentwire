@@ -13,6 +13,17 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
   drifted away from the cursor until a mouse drag had taught bentwired how niri maps grab
   motion. bentwired now knows it from the compositor's process name.
 
+### Security
+
+- zbus 6.12 (RUSTSEC-2026-0740: one D-Bus message could cut a program off from the bus or
+  use up its memory). zip 9: its advisories concern `extract()`, the stream reader and AES,
+  none of which bentwire uses; it unpacks entry by entry with its own checks.
+
+### Added
+
+- CI job `Dependencies`: `cargo deny check` (RustSec advisories, licences, sources;
+  `deny.toml`) on dependency changes and every Monday.
+
 ## [0.18.0] - 2026-12-31
 
 ### Fixed
