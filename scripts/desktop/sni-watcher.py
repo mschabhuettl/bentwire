@@ -52,8 +52,11 @@ LATE = int(sys.argv[2]) if sys.argv[1:2] == ["--late"] else 0
 
 def acquired(conn, name):
     info = Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0]
-    GLib.timeout_add_seconds(LATE, lambda: conn.register_object(
-        "/StatusNotifierWatcher", info, call, prop, None) and False)
+    serve = lambda: conn.register_object("/StatusNotifierWatcher", info, call, prop, None) and False
+    if LATE:
+        GLib.timeout_add_seconds(LATE, serve)
+    else:
+        serve()
 
 
 Gio.bus_own_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher",
