@@ -77,12 +77,15 @@ window (it covers the character), hide, and a clean exit. sway and KWin run on t
 labwc, wayfire, niri, river, cosmic-comp and Hyprland in a rootless podman container
 with current Arch packages (`scripts/desktop/Containerfile`); niri and cosmic-comp run
 nested in headless sway (they have no headless backend). KWin and Hyprland render on a
-virtual DRM device without a GPU: `sudo scripts/desktop/vkms-setup.sh` creates a `vkms`
+virtual DRM device without a GPU: `sudo scripts/desktop/matrix-setup.sh` creates a `vkms`
 device with two outputs and gives the user access to it and to its hot-plug switch. There
 KWin runs on its DRM backend (OpenGL in software; screenshots through
 `org.kde.KWin.ScreenShot2`, `scripts/desktop/kwin-shot.py`); without it KWin falls back to
-`--virtual` (no screenshots) and Hyprland says NOT RUN. All of them, one after another,
-and the table below:
+`--virtual` (no screenshots) and Hyprland says NOT RUN. KWin on DRM also reads a kernel
+mouse and keyboard (`scripts/desktop/uinput.py`, through sudo; the setup's udev rule hands
+their nodes to the user): "real mouse drag" drags at 1000 Hz through libinput with its
+pointer acceleration, "real keyboard menu" opens the menu with a right click and closes it
+with Esc from the keyboard (#4). All of them, one after another, and the table below:
 
 ```sh
 cargo build -p bentwired -p bentwire && cargo build -p bentwired --examples
@@ -108,8 +111,16 @@ CI runs the sway column on every push (Ubuntu's sway). Tested versions and resul
 window is drawn over the character (the B-WL-3 expectation), `under` that the character
 stays above it. Why a check did not run or failed:
 
+- sway 1.11, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
+- sway 1.11, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
 - kwin 6.6.7, drag release frame: not run, needs zwlr_virtual_pointer_v1 (frames under the test's control)
-- niri 26.04, pointer drag: fail, released at -69,-5, the cursor was at 166,136; character at -85,-21
+- labwc 0.20.3, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
+- labwc 0.20.3, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
+- wayfire 0.11.0, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
+- wayfire 0.11.0, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
+- niri 26.04, pointer drag: fail, released at -74,-8, the cursor was at 166,136; character at -90,-24
+- niri 26.04, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
+- niri 26.04, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
 - niri 26.04, two outputs: not run, one output only (nested in one window)
 - niri 26.04, move across: not run, one output only
 - cosmic 1.12.0, pointer drag rel: not run, no virtual pointer or fake input protocol
@@ -118,9 +129,13 @@ stays above it. Why a check did not run or failed:
 - cosmic 1.12.0, drag release frame: not run, no virtual pointer or fake input protocol
 - cosmic 1.12.0, pointer click: not run, no virtual pointer or fake input protocol
 - cosmic 1.12.0, pointer drag: not run, no virtual pointer or fake input protocol
+- cosmic 1.12.0, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
+- cosmic 1.12.0, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
 - cosmic 1.12.0, two outputs: not run, one output only (nested in one window)
 - cosmic 1.12.0, move across: not run, one output only
 - river 0.5.2, show: not run, river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retries every 5 s (3 in 16 s, B-WL-2)
+- hyprland 0.57.2, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
+- hyprland 0.57.2, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
 - hyprland 0.57.2, scale 1.5: not run, the compositor did not answer the output configuration within 10 s
 - hyprland 0.57.2, scale 2: not run, the compositor did not answer the output configuration within 10 s
 - hyprland 0.57.2, scale 1: not run, the compositor did not answer the output configuration within 10 s

@@ -109,7 +109,7 @@ is_vkms() {
     [ "$d" = /sys/devices/faux/vkms ] || [ -d "/sys/kernel/config/vkms/${d#/sys/devices/faux/}" ]
 }
 # vkms_card <outputs>: a vkms DRM device with at least that many outputs that this user can
-# open (docs/desktop.md: scripts/desktop/vkms-setup.sh), else nothing.
+# open (docs/desktop.md: scripts/desktop/matrix-setup.sh), else nothing.
 vkms_card() {
     local c n
     for c in /sys/class/drm/card[0-9]*; do
@@ -503,6 +503,46 @@ else
     result "drag release frame" "NOT RUN" "no virtual pointer or fake input protocol"
     result "pointer click" "NOT RUN" "no virtual pointer or fake input protocol"
     result "pointer drag" "NOT RUN" "no virtual pointer or fake input protocol"
+fi
+
+# --- real mouse and keyboard (#4) -----------------------------------------------------
+# Kernel input devices (uinput, needs sudo) take the path of real hardware through udev and
+# libinput, with pointer acceleration, into a compositor that reads them: KWin on DRM.
+if [ "$SHOTTER" = kwin ] && [ -n "$PTR" ] && sudo -n true 2>/dev/null; then
+    mkfifo "$T/ui"
+    sudo -n python3 -I "$REPO/scripts/desktop/uinput.py" <"$T/ui" >"$T/ui.log" 2>&1 &
+    exec 8>"$T/ui"
+    ui() { printf '%s\n' "$@" >&8; }
+    if wait_for 10 grep -q ready "$T/ui.log"; then
+        sleep 1
+        # A drag at 1000 Hz, one count per event (accelerated by libinput).
+        vp "move $CX $CY"
+        ui "press 1" "sleep 100" "burst 80 -1 -1 1000" "sleep 200" "release 1"
+        drag_check "real mouse drag"
+        sleep 1
+        mv_to "$X" "$Y"
+        sleep 0.6
+        # The menu from a real right click, closed with Esc from a real keyboard.
+        vp "move $CX $CY"
+        ui "press 3" "release 3"
+        if ! wait_for 5 snap 's["backend"]["menu"] is not None and s["backend"]["menu"]["configured"]'; then
+            result "real keyboard menu" FAIL "no menu after a right click"
+        else
+            ui "key esc"
+            if wait_for 5 snap 's["backend"]["menu"] is None'; then
+                result "real keyboard menu" ok "opened by a click, closed by Esc"
+            else
+                result "real keyboard menu" FAIL "Esc did not close the menu"
+            fi
+        fi
+    else
+        result "real mouse drag" "NOT RUN" "no uinput devices: $(tail -1 "$T/ui.log")"
+        result "real keyboard menu" "NOT RUN" "no uinput devices"
+    fi
+    exec 8>&- # end of input: the helper removes its devices
+else
+    result "real mouse drag" "NOT RUN" "needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)"
+    result "real keyboard menu" "NOT RUN" "needs KWin on DRM (vkms) and sudo for uinput"
 fi
 
 # --- output scales ---------------------------------------------------------------------
