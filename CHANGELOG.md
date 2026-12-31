@@ -12,6 +12,9 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 - niri: the first drag of a session with only absolute motion (a tablet, a touch screen)
   drifted away from the cursor until a mouse drag had taught bentwired how niri maps grab
   motion. bentwired now knows it from the compositor's process name.
+- `bentwire characters install` without curl said only "downloading ... failed"; it now
+  says that curl cannot be run (#54). The .deb and .rpm recommend curl, the AUR packages
+  depend on it.
 
 ### Security
 
