@@ -340,7 +340,7 @@ shot() {
     SHOT=$((SHOT + 1))
     local f="$T/$SHOT-$1.ppm"
     if [ "$SHOTTER" = kwin ]; then
-        python3 -I "$REPO/scripts/desktop/kwin-shot.py" "$f" ${2:+"$2"}
+        timeout 30 python3 -I "$REPO/scripts/desktop/kwin-shot.py" "$f" ${2:+"$2"}
     elif [ -n "${2:-}" ]; then in_comp grim -t ppm -o "$2" "$f"; else in_comp grim -t ppm "$f"; fi >"$T/grim.log" 2>&1
 }
 bbox_near() { # bbox_near <file> <x0> <y0> <x1> <y1>: within 2 px

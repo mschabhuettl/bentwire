@@ -24,6 +24,8 @@ else:
 res, _ = bus.call_with_unix_fd_list_sync(
     "org.kde.KWin", "/org/kde/KWin/ScreenShot2", "org.kde.KWin.ScreenShot2", method, args,
     GLib.VariantType("(a{sv})"), Gio.DBusCallFlags.NONE, 10000, fds, None)
+for fd in fds.steal_fds():  # our copy of the write end: EOF once KWin closes its own
+    os.close(fd)
 meta = res.unpack()[0]
 width, height, stride = meta["width"], meta["height"], meta["stride"]
 data = bytearray()

@@ -637,8 +637,15 @@ impl App {
         Event::SpeechFailed { serial }
     }
 
+    /// Use a tray item that registered after the start, with the current scene's menu.
+    pub fn set_tray(&mut self, t: crate::tray::Tray) {
+        self.tray = Some(t);
+        self.last_scene = None;
+        self.update();
+    }
+
     /// PropertiesChanged and the scene, after every batch of outputs.
-    pub(crate) fn update(&mut self) {
+    fn update(&mut self) {
         let p = self.core.properties();
         if let Some(old) = &self.last_props
             && old != &p

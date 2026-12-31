@@ -14,7 +14,7 @@
 # in the printed directory on failure (BENTWIRE_SCENARIO_KEEP=1 keeps them always).
 set -u
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-BIN=$(cd "${1:-$REPO/target/debug}" && pwd)
+[ -n "${BW_PLASMA_INNER:-}" ] || BIN=$(cd "${1:-$REPO/target/debug}" && pwd)
 KA=/usr/lib/x86_64-linux-gnu/libexec/kactivitymanagerd
 [ -x "$KA" ] || KA=/usr/libexec/kactivitymanagerd
 
@@ -106,14 +106,22 @@ def ppm(p):
     return w, h, head[3]
 w, h, a = ppm(sys.argv[1])
 _, _, b = ppm(sys.argv[2])
-# The panel: the bottom 60 rows.
+# The panel: the bottom 60 rows. The leftmost group of changed columns (the clock to the
+# right of the tray may change its minute in between).
 pts = [(x, y) for y in range(h - 60, h) for x in range(w)
        if a[3 * (y * w + x):3 * (y * w + x) + 3] != b[3 * (y * w + x):3 * (y * w + x) + 3]]
 if not pts:
     print("x x")
 else:
-    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-    print((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+    x0 = min(p[0] for p in pts)
+    cols = sorted({p[0] for p in pts})
+    x1 = x0
+    for c in cols:
+        if c > x1 + 8:
+            break
+        x1 = c
+    ys = [p[1] for p in pts if p[0] <= x1]
+    print((x0 + x1) // 2, (min(ys) + max(ys)) // 2)
 PY
 )
 if [ "$IX" = x ]; then

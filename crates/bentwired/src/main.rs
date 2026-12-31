@@ -29,7 +29,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 /// How long the tray item keeps trying to register when the first attempt failed.
-const TRAY_RETRY_S: u32 = 60;
+const TRAY_RETRY_S: u64 = 60;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
 
 /// Headless backend (T-4): the app traces the requests; nothing is drawn on screen.
@@ -412,12 +412,12 @@ fn run(args: args::Args) -> Result<(), String> {
             })
             .map_err(|e| e.to_string())?;
         match tray::Tray::spawn(tx.clone()) {
-            Ok(t) => app.tray = Some(t),
+            Ok(t) => app.set_tray(t),
             Err(e) => {
                 // At the start of a Plasma session kded6 owns the watcher's name before it
                 // serves the object (UnknownObject): try again for a minute.
                 log::warn!("no tray icon yet: {e}; trying again for {TRAY_RETRY_S} s");
-                let mut tries = TRAY_RETRY_S / 2;
+                let until = Instant::now() + Duration::from_secs(TRAY_RETRY_S);
                 event_loop
                     .handle()
                     .insert_source(
@@ -425,14 +425,12 @@ fn run(args: args::Args) -> Result<(), String> {
                         move |_, _, app: &mut App| match tray::Tray::spawn(tx.clone()) {
                             Ok(t) => {
                                 log::info!("tray icon registered");
-                                app.tray = Some(t);
-                                app.update(); // the menu and title of the scene
-
+                                app.set_tray(t);
                                 calloop::timer::TimeoutAction::Drop
                             }
                             Err(e) => {
-                                tries -= 1;
-                                if tries == 0 {
+                                // Wall time: a call to an unresponsive watcher can take long.
+                                if Instant::now() >= until {
                                     log::warn!("no tray icon: {e}");
                                     return calloop::timer::TimeoutAction::Drop;
                                 }
