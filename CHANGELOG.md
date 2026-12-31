@@ -7,6 +7,8 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-31
+
 ### Fixed
 
 - No tray icon for the whole session when bentwired started while kded6 already owned the
@@ -625,7 +627,8 @@ First release.
 - Configuration file `~/.config/bentwire/config.toml`, reloaded on `SIGHUP`.
 - Documentation: behaviour spec, format research, sources, credits, decisions, roadmap.
 
-[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/mschabhuettl/bentwire/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/mschabhuettl/bentwire/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/mschabhuettl/bentwire/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/mschabhuettl/bentwire/compare/v0.14.0...v0.15.0

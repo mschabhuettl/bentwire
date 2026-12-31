@@ -156,6 +156,14 @@ track the current state.
 - The compositor matrix runs Hyprland on a `vkms` card with software rendering.
 - The sheet cache no longer warns when the daemon quits during a write.
 
+## 0.18 "Plasma without a screen"
+
+- Compositor matrix: KWin on its DRM backend on a virtual `vkms` device (screenshots),
+  a kernel mouse and keyboard through libinput, output hot-plug (#4, #7, #8).
+- A real plasmashell panel: the tray icon registers, is drawn, clicked and its menu read
+  (#5).
+- The tray item tries again when kded6 owns the watcher name before it serves it.
+
 ## Next
 
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
