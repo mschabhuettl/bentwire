@@ -7,6 +7,12 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Fixed
+
+- niri: the first drag of a session with only absolute motion (a tablet, a touch screen)
+  drifted away from the cursor until a mouse drag had taught bentwired how niri maps grab
+  motion. bentwired now knows it from the compositor's process name.
+
 ## [0.18.0] - 2026-12-31
 
 ### Fixed

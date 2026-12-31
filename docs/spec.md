@@ -2254,7 +2254,9 @@ the menu. `--dump-frames DIR` writes
   origin is known (one can be an absolute motion that matches by chance). Once a grab
   learned it that way, later grabs of the connection map with the press-time origin while
   they have no deltas: a grab without any deltas (an absolute pointer, a tablet) cannot
-  tell the two apart, since niri and a nested KWin send the same motions there. Reasons:
+  tell the two apart, since niri and a nested KWin send the same motions there; so when the
+  compositor's process (SO_PEERCRED of the Wayland socket) is named `niri`, the press-time
+  origin is known from the start. Reasons:
   the deltas are not the cursor's motion, since a frame in which the compositor holds the
   cursor for part of its delta (KWin's edge barrier in the frames that reach and leave the
   edge between two outputs, and while it holds x as y moves; the layout edge) carries a

@@ -114,7 +114,7 @@ CI runs the sway column on every push (Ubuntu's sway). Tested versions and resul
 | kwin 6.6.7 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
 | labwc 0.20.3 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | ok | ok | - | ok | covers | ok |
 | wayfire 0.11.0 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | ok | ok | - | ok | covers | ok |
-| niri 26.04 | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | - | - | - | ok | covers | ok |
+| niri 26.04 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | - | - | - | ok | covers | ok |
 | cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | - | - | - | - | - | - | ok | ok | ok | ok | - | - | - | ok | covers | ok |
 | river 0.5.2 | ok | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
 | hyprland 0.57.2 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | - | - | - | - | - | - | ok | covers | ok |
@@ -124,7 +124,6 @@ window is drawn over the character (the B-WL-3 expectation), `under` that the ch
 stays above it. Why a check did not run or failed:
 
 - kwin 6.6.7, drag release frame: not run, needs zwlr_virtual_pointer_v1 (frames under the test's control)
-- niri 26.04, pointer drag: fail, released at -59,1, the cursor was at 166,136; character at -75,-15
 - niri 26.04, two outputs: not run, one output only (nested in one window)
 - niri 26.04, move across: not run, one output only
 - cosmic 1.12.0, pointer drag rel: not run, no virtual pointer or fake input protocol
@@ -157,15 +156,6 @@ What this means:
   short runtime directory (its IPC socket lies four levels below it) and with libseat's
   `noop` backend. There it does not answer an output configuration to scale 1.5, 2 or back
   to 1 (wlr-randr waits for good; bounded to 10 s, NOT RUN), and vkms has one output.
-- **niri, first absolute pointer drag**: niri reports the pointer during a drag relative
-  to the surface position at the press (like sway) and, after each move of the surface,
-  sends a motion of its own with the same surface-local position. With relative motion
-  (a mouse, a touchpad) bentwire learns that from the first such motion, and keeps it for
-  later drags (B-WL-7, since 0.14; before, mouse drags drifted too, unseen by the check).
-  With only absolute motion (a tablet; `zwlr_virtual_pointer_v1.motion_absolute` here)
-  niri's motions are the same as a nested KWin's, so the first drag of a session before
-  any mouse drag drifts away from the cursor. Reproduction: `scripts/desktop/matrix.sh
-  niri`, checks "pointer drag" (fails) and "pointer drag abs again" (passes).
 - **cosmic-comp** nested has no virtual pointer protocol (no pointer checks) and one
   output; **niri** nested has one output.
 - **KWin** on `--virtual` (no vkms device) cannot take screenshots (no render node); the

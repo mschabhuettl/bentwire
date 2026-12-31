@@ -151,7 +151,8 @@ struct WlState {
     grab_pos: Option<GrabPos>,
     /// A grab learned the press-time origin from motions niri sends while the cursor stands
     /// still (`GrabPos::kept`): a grab without relative-pointer deltas (an absolute
-    /// pointer) cannot learn it, and the compositor does not change.
+    /// pointer) cannot learn it, and the compositor does not change. Set at the start for
+    /// niri.
     grab_origin: bool,
     /// A grab saw a motion repeat the last position on the surface (`GrabPos::repeats`).
     grab_repeats: bool,
@@ -351,7 +352,11 @@ impl Wayland {
             shape_device: None,
             shapes_set: 0,
             grab_pos: None,
-            grab_origin: false,
+            // niri maps grab motion with the press-time origin; a first grab without deltas
+            // (an absolute pointer, a tablet) cannot learn that, so it is known by name.
+            grab_origin: peer_pid(conn.as_fd().as_raw_fd())
+                .and_then(|p| std::fs::read_to_string(format!("/proc/{p}/comm")).ok())
+                .is_some_and(|c| c.trim() == "niri"),
             grab_repeats: false,
             grab_count: 0,
             grab_kept: 0,
