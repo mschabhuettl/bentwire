@@ -8,7 +8,7 @@ compositor running as the user (libseat noop) opens them.
 
 Commands, one per line: "rel DX DY", "burst N DX DY US" (N relative steps US microseconds
 apart, a 1000 Hz mouse at 1000), "press B" / "release B" (B: 1 left, 2 middle, 3 right),
-"wheel N", "key esc", "sleep MS". Prints "ready" once both devices exist.
+"wheel N", "key esc|tab|enter", "sleep MS". Prints "ready" once both devices exist.
 """
 
 import fcntl
@@ -23,7 +23,7 @@ UI_DEV_SETUP, UI_DEV_CREATE, UI_DEV_DESTROY = 0x405C5503, 0x5501, 0x5502
 EV_SYN, EV_KEY, EV_REL = 0, 1, 2
 REL_X, REL_Y, REL_WHEEL = 0, 1, 8
 BUTTONS = {"1": 0x110, "2": 0x112, "3": 0x111}
-KEYS = {"esc": 1}
+KEYS = {"esc": 1, "tab": 15, "enter": 28}
 
 
 def create(name, evbits, keys=(), rels=()):

@@ -85,7 +85,10 @@ KWin runs on its DRM backend (OpenGL in software; screenshots through
 mouse and keyboard (`scripts/desktop/uinput.py`, through sudo; the setup's udev rule hands
 their nodes to the user): "real mouse drag" drags at 1000 Hz through libinput with its
 pointer acceleration, "real keyboard menu" opens the menu with a right click and closes it
-with Esc from the keyboard (#4). All of them, one after another, and the table below:
+with Esc from the keyboard (#4), "real keyboard ask" clicks into an ask balloon and answers
+it with Tab and Enter (#8). "hot-plug" unplugs the vkms output under the character through
+the connector's `status` in configfs, as a cable pulled, and plugs it back (#8). These four
+columns run only under KWin. All of them, one after another, and the table below:
 
 ```sh
 cargo build -p bentwired -p bentwire && cargo build -p bentwired --examples
@@ -96,31 +99,23 @@ CI runs the sway column on every push (Ubuntu's sway). Tested versions and resul
 (2026-12):
 
 <!-- matrix:begin -->
-| Compositor | start | show | screen | balloon | ask | menu | pointer click | pointer drag | pointer drag rel | pointer drag abs again | drag held end | drag release frame | scale 1.25 | scale 1.5 | scale 2 | scale 1 | two outputs | move across | normal window | fullscreen | hide |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| sway 1.11 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| kwin 6.6.7 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| labwc 0.20.3 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| wayfire 0.11.0 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
-| niri 26.04 | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | ok | ok | ok | ok | - | - | ok | covers | ok |
-| cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | - | - | - | ok | ok | ok | ok | - | - | ok | covers | ok |
-| river 0.5.2 | ok | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| hyprland 0.57.2 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | - | - | ok | covers | ok |
+| Compositor | start | show | screen | balloon | ask | menu | pointer click | pointer drag | pointer drag rel | pointer drag abs again | drag held end | drag release frame | real mouse drag | real keyboard menu | real keyboard ask | scale 1.25 | scale 1.5 | scale 2 | scale 1 | two outputs | move across | hot-plug | normal window | fullscreen | hide |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| sway 1.11 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | ok | ok | - | ok | covers | ok |
+| kwin 6.6.7 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | covers | ok |
+| labwc 0.20.3 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | ok | ok | - | ok | covers | ok |
+| wayfire 0.11.0 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | ok | ok | - | ok | covers | ok |
+| niri 26.04 | ok | ok | ok | ok | ok | ok | ok | **FAIL** | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | - | - | - | ok | covers | ok |
+| cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | - | - | - | - | - | - | ok | ok | ok | ok | - | - | - | ok | covers | ok |
+| river 0.5.2 | ok | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| hyprland 0.57.2 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | - | - | - | - | - | - | ok | covers | ok |
 
 `ok` passed, `-` not run, **FAIL** failed; fullscreen: `covers` means the fullscreen
 window is drawn over the character (the B-WL-3 expectation), `under` that the character
 stays above it. Why a check did not run or failed:
 
-- sway 1.11, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
-- sway 1.11, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
 - kwin 6.6.7, drag release frame: not run, needs zwlr_virtual_pointer_v1 (frames under the test's control)
-- labwc 0.20.3, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
-- labwc 0.20.3, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
-- wayfire 0.11.0, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
-- wayfire 0.11.0, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
-- niri 26.04, pointer drag: fail, released at -74,-8, the cursor was at 166,136; character at -90,-24
-- niri 26.04, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
-- niri 26.04, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
+- niri 26.04, pointer drag: fail, released at -59,1, the cursor was at 166,136; character at -75,-15
 - niri 26.04, two outputs: not run, one output only (nested in one window)
 - niri 26.04, move across: not run, one output only
 - cosmic 1.12.0, pointer drag rel: not run, no virtual pointer or fake input protocol
@@ -129,13 +124,9 @@ stays above it. Why a check did not run or failed:
 - cosmic 1.12.0, drag release frame: not run, no virtual pointer or fake input protocol
 - cosmic 1.12.0, pointer click: not run, no virtual pointer or fake input protocol
 - cosmic 1.12.0, pointer drag: not run, no virtual pointer or fake input protocol
-- cosmic 1.12.0, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
-- cosmic 1.12.0, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
 - cosmic 1.12.0, two outputs: not run, one output only (nested in one window)
 - cosmic 1.12.0, move across: not run, one output only
 - river 0.5.2, show: not run, river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retries every 5 s (3 in 16 s, B-WL-2)
-- hyprland 0.57.2, real mouse drag: not run, needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)
-- hyprland 0.57.2, real keyboard menu: not run, needs KWin on DRM (vkms) and sudo for uinput
 - hyprland 0.57.2, scale 1.5: not run, the compositor did not answer the output configuration within 10 s
 - hyprland 0.57.2, scale 2: not run, the compositor did not answer the output configuration within 10 s
 - hyprland 0.57.2, scale 1: not run, the compositor did not answer the output configuration within 10 s

@@ -7,9 +7,10 @@ import sys
 
 CHECKS = ["start", "show", "screen", "balloon", "ask", "menu", "pointer click",
           "pointer drag", "pointer drag rel", "pointer drag abs again", "drag held end",
-          "drag release frame", "scale 1.25",
+          "drag release frame", "real mouse drag", "real keyboard menu", "real keyboard ask",
+          "scale 1.25",
           "scale 1.5", "scale 2", "scale 1",
-          "two outputs", "move across", "normal window", "fullscreen", "hide"]
+          "two outputs", "move across", "hot-plug", "normal window", "fullscreen", "hide"]
 CELL = {"ok": "ok", "FAIL": "**FAIL**", "NOT RUN": "-"}
 
 rows, notes = {}, []

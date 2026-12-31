@@ -58,6 +58,7 @@ CNAME=
 COMP_RUNTIME=
 POD_EXTRA=()
 cleanup() {
+    exec 8>&- # end of input for the uinput helper (it runs as root, kill cannot reach it)
     for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done
     [ -n "$CNAME" ] && pod rm -f -t 1 "$CNAME" >/dev/null 2>&1 || true
     wait 2>/dev/null || true
@@ -535,14 +536,32 @@ if [ "$SHOTTER" = kwin ] && [ -n "$PTR" ] && sudo -n true 2>/dev/null; then
                 result "real keyboard menu" FAIL "Esc did not close the menu"
             fi
         fi
+        # The ask balloon gets the keyboard after a real click on it (on_demand, #8): the
+        # first button has the focus, Tab moves it to the second, Enter presses that.
+        "$BIN/bentwire" ask "Build failed." --button "Show log" --button "Ignore" >"$T/ask2.out" 2>&1 &
+        ASK=$!
+        if wait_for 10 snap 's["office_balloon"] is not None and any(b["office"] and b["buffer_attached"] for b in s["backend"]["balloons"])'; then
+            read -r BX BY < <(snapval '(lambda r: "%d %d" % (r["x"] + 2, r["y"] - 4))(s["office_balloon"]["buttons"][0]["rect"])')
+            # Just above the first button: inside the balloon, on no control.
+            vp "move $BX $BY"
+            ui "press 1" "release 1" "sleep 300" "key tab" "key enter"
+        fi
+        if timeout 10 tail --pid="$ASK" -f /dev/null && grep -qx 'button:2' "$T/ask2.out"; then
+            result "real keyboard ask" ok "click, Tab, Enter: the second button"
+        else
+            kill "$ASK" 2>/dev/null || true
+            result "real keyboard ask" FAIL "$(head -1 "$T/ask2.out")"
+        fi
     else
         result "real mouse drag" "NOT RUN" "no uinput devices: $(tail -1 "$T/ui.log")"
         result "real keyboard menu" "NOT RUN" "no uinput devices"
+        result "real keyboard ask" "NOT RUN" "no uinput devices"
     fi
     exec 8>&- # end of input: the helper removes its devices
-else
+elif [ "$COMP" = kwin ]; then # other compositors: no such columns (docs/desktop.md)
     result "real mouse drag" "NOT RUN" "needs KWin on DRM (vkms) and sudo for uinput (matrix-setup.sh)"
     result "real keyboard menu" "NOT RUN" "needs KWin on DRM (vkms) and sudo for uinput"
+    result "real keyboard ask" "NOT RUN" "needs KWin on DRM (vkms) and sudo for uinput"
 fi
 
 # --- output scales ---------------------------------------------------------------------
@@ -603,6 +622,32 @@ for S in 1.25 1.5 2 1; do
 done
 
 # --- two outputs -----------------------------------------------------------------------
+# hotplug <x> <y of the second output>: on the vkms device of matrix-setup.sh, unplug the
+# second connector with the character on it, as a cable pulled (#8), then plug it back.
+HP=/sys/kernel/config/vkms/bentwire/connectors/n1/status
+hotplug() {
+    [ "$COMP" = kwin ] || return 0
+    if [ "$SHOTTER" != kwin ] || [ ! -w "$HP" ]; then
+        result "hot-plug" "NOT RUN" "needs KWin on the vkms device of matrix-setup.sh"
+        return
+    fi
+    mv_to $(($1 + 100)) $(($2 + 100)) --speed 300
+    wait_for 5 snap "s['backend']['character']['output'] != $CID" || true
+    echo 2 >"$HP"
+    if ! wait_for 10 snap "len(s['outputs']) == 1 and s['backend']['character']['output'] == $CID and s['backend']['character']['buffer_attached']"; then
+        result "hot-plug" FAIL "after the unplug: $(snapval '(len(s["outputs"]), s["backend"]["character"]["output"], s["left"], s["top"])')"
+    elif ! snap "(lambda o: o['x'] <= s['left'] < o['x'] + o['w'] and o['y'] <= s['top'] < o['y'] + o['h'])(s['outputs'][0])"; then
+        result "hot-plug" FAIL "character left beyond the remaining output: $(snapval '(s["left"], s["top"], s["outputs"])')"
+    else
+        echo 1 >"$HP"
+        if wait_for 10 snap "len(s['outputs']) == 2"; then
+            result "hot-plug" ok "unplugged under the character: on the remaining output; plugged back"
+        else
+            result "hot-plug" FAIL "the output did not come back"
+        fi
+    fi
+    echo 1 >"$HP"
+}
 if [ "$COMP" = sway ]; then
     swaymsg -q create_output && swaymsg -q output HEADLESS-2 resolution ${W}x${H} position $W 0
     sleep 0.5
@@ -630,6 +675,7 @@ print([o["name"] for o in json.load(open(sys.argv[1]))["probe"]["wayland"]["outp
             else
                 result "move across" FAIL "not back at scale 1"
             fi
+            hotplug "$X2" "$Y2"
         else
             result "move across" FAIL "not on the scale-2 output: $(snapval 's["backend"]["character"]')"
         fi
