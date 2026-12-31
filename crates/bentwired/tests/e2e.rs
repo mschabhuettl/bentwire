@@ -1466,6 +1466,21 @@ fn b_cli_1_install_mascots() {
     assert!(se.contains("classics or mascots"), "{se}");
 }
 
+/// #54: without curl the install says that curl cannot be run, not only that the download
+/// failed.
+#[test]
+fn b_cli_1_install_without_curl_names_curl() {
+    let e = Env::new("nocurl");
+    let empty = e.dir.join("empty-path");
+    std::fs::create_dir_all(&empty).unwrap();
+    let (code, _, se) = out(&e.cli_env(
+        &["characters", "install", "classics"],
+        &[("PATH", empty.to_str().unwrap().to_string())],
+    ));
+    assert_eq!(code, 1, "{se}");
+    assert!(se.contains("cannot run \"curl\""), "{se}");
+}
+
 /// B-CLI-1: on a terminal (a pty from script(1)) the install prints no curl progress bars,
 /// only its own line for the archive and the result.
 #[test]

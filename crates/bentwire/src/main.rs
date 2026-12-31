@@ -716,7 +716,11 @@ fn curl(url: &str) -> Command {
 }
 
 fn download(url: &str, to: &Path) -> Result<(), Fail> {
-    run_tool(curl(url).arg("-o").arg(to)).map_err(|_| fail(format!("downloading {url} failed")))
+    match curl(url).arg("-o").arg(to).status() {
+        Ok(s) if s.success() => Ok(()),
+        Ok(_) => Err(fail(format!("downloading {url} failed"))),
+        Err(e) => Err(fail(format!("cannot run \"curl\": {e}"))),
+    }
 }
 
 fn sha256_hex(p: &Path) -> Result<String, Fail> {

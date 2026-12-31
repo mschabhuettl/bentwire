@@ -10,6 +10,7 @@ pkgbase = bentwire
 	makedepends = cargo
 	makedepends = pkgconf
 	depends = alsa-lib
+	depends = curl
 	depends = glibc
 	depends = libgcc
 	depends = libxkbcommon

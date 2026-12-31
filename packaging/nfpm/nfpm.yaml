@@ -33,6 +33,8 @@ overrides:
       - libasound2t64 | libasound2
     recommends:
       - libespeak-ng1
+      # bentwire characters install / addons install download with curl.
+      - curl
   rpm:
     depends:
       - libc.so.6(GLIBC_2.39)(64bit)
@@ -41,6 +43,7 @@ overrides:
       - libasound.so.2(ALSA_0.9.0rc8)(64bit)
     recommends:
       - espeak-ng
+      - curl
 
 contents:
   - src: usr/bin/

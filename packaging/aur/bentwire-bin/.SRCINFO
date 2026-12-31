@@ -8,6 +8,7 @@ pkgbase = bentwire-bin
 	license = MIT OR Apache-2.0
 	license = LGPL-2.1-or-later
 	depends = alsa-lib
+	depends = curl
 	depends = glibc
 	depends = libgcc
 	depends = libxkbcommon
