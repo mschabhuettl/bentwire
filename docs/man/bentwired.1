@@ -44,7 +44,11 @@ on the Wayland backend (tests).
 Seed for the random source.
 .TP
 .B \-\-headless
-Use the headless backend with a fake clock (tests). The following options apply to it.
+Use the headless backend with a fake clock (tests). The clock stands still until
+.B org.bentwire.Test1.Advance
+moves it on, so animations, balloons and
+.B bentwire ... \-\-wait
+finish only then. The following options apply to it.
 .TP
 .BI \-\-outputs " WxH+X+Y[@S],..."
 Virtual outputs, comma\-separated, with an optional scale (default 1920x1080+0+0).

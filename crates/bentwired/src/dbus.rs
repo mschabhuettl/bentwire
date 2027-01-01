@@ -656,6 +656,14 @@ fn sig_parts(s: &str) -> Vec<&str> {
 mod tests {
     use super::*;
 
+    /// `bentwire --wait` recognises the headless fake clock by this element (spec 5.5).
+    #[test]
+    fn test1_advance_only_headless() {
+        let adv = r#"<method name="Advance">"#;
+        assert!(introspect(TEST_PATH, true, true).contains(adv));
+        assert!(!introspect(TEST_PATH, true, false).contains(adv));
+    }
+
     #[test]
     fn spec_5_2_strings_without_nul() {
         assert_eq!(safe("a\0b\0"), "ab");

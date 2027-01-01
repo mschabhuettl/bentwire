@@ -341,12 +341,43 @@ where
     let (id,): (u32,) = c.call(CHAR_PATH, CHAR_IFACE, method, body)?;
     outln!("{id}");
     if wait {
+        fake_clock_notice(&c);
         use std::io::Write;
         std::io::stdout().flush().ok();
         let (status, reason, _) = c.wait(id)?;
         status_exit(status, &reason)?;
     }
     Ok(())
+}
+
+/// `bentwired --headless` runs on a fake clock that only org.bentwire.Test1.Advance moves
+/// on, so a wait there lasts until a test advances it. Said on a terminal only, so scripts
+/// and tests that read stderr see nothing new.
+fn fake_clock_notice(c: &Client) {
+    use std::io::IsTerminal;
+    if !std::io::stderr().is_terminal() {
+        return;
+    }
+    let xml: Result<(String,), Fail> = c.call(
+        "/org/bentwire/Test",
+        "org.freedesktop.DBus.Introspectable",
+        "Introspect",
+        &(),
+    );
+    if let Ok((xml,)) = xml
+        && let Some(note) = fake_clock_note(&xml)
+    {
+        eprintln!("{note}");
+    }
+}
+
+fn fake_clock_note(test_introspection: &str) -> Option<&'static str> {
+    test_introspection
+        .contains(r#"<method name="Advance">"#)
+        .then_some(
+            "bentwire: bentwired runs --headless on a fake clock; this waits until \
+             org.bentwire.Test1.Advance moves it on",
+        )
 }
 
 fn ask(args: &[String]) -> Result<(), Fail> {
@@ -402,6 +433,7 @@ fn ask(args: &[String]) -> Result<(), Fail> {
     }
     let mut c = Client::new(true)?;
     let (id,): (u32,) = c.call(CHAR_PATH, CHAR_IFACE, "Ask", &(spec,))?;
+    fake_clock_notice(&c);
     let (status, reason, result) = c.wait(id)?;
     let (result, checked) = result.unwrap_or((0, vec![]));
     if status == 1 {
@@ -900,6 +932,16 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spec_5_5_wait_on_the_fake_clock_is_named() {
+        // Test1 of `bentwired --headless` has Advance; with --test-interface on Wayland not.
+        let headless = r#"<interface name="org.bentwire.Test1"><method name="Snapshot"><arg type="s" direction="out"/></method><method name="Advance"><arg type="u" direction="in"/></method></interface>"#;
+        let wayland = r#"<interface name="org.bentwire.Test1"><method name="Snapshot"><arg type="s" direction="out"/></method></interface>"#;
+        assert!(fake_clock_note(headless).unwrap().contains("fake clock"));
+        assert_eq!(fake_clock_note(wayland), None);
+        assert_eq!(fake_clock_note(""), None);
+    }
 
     #[test]
     fn spec_5_5_no_reply_tells_exit_from_timeout() {
