@@ -4,7 +4,7 @@
   <name>bentwire</name>
   <summary>Animated desktop characters for Wayland</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>(MIT OR Apache-2.0) AND LGPL-2.1-or-later AND CC0-1.0 AND GPL-3.0-or-later</project_license>
+  <project_license>(MIT OR Apache-2.0) AND LGPL-2.1-or-later AND OFL-1.1 AND CC0-1.0 AND GPL-3.0-or-later</project_license>
   <developer id="io.github.mschabhuettl">
     <name>Matthias Schabhüttl</name>
   </developer>

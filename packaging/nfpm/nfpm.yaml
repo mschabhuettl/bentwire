@@ -20,7 +20,7 @@ description: |-
   layer-shell, with a CLI, D-Bus activation, a notification bridge and an MQTT
   bridge.
 homepage: https://github.com/mschabhuettl/bentwire
-license: (MIT OR Apache-2.0) AND LGPL-2.1-or-later
+license: (MIT OR Apache-2.0) AND LGPL-2.1-or-later AND OFL-1.1
 # Written by scripts/package-build.sh into the staged root.
 changelog: changelog.yml
 

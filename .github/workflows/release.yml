@@ -58,7 +58,7 @@ jobs:
           cp -r packaging "dist/$name/"
           cp -a clients "dist/$name/"
           cp scripts/hardware-test.sh "dist/$name/"
-          cp assets/fonts/LICENSE-LGPL-2.1.txt assets/fonts/README.md "dist/$name/fonts/"
+          cp assets/fonts/LICENSE-LGPL-2.1.txt assets/fonts/LICENSE-OFL-1.1.txt assets/fonts/README.md "dist/$name/fonts/"
           cp -r docs/man "dist/$name/"
           # Reproducible: fixed order, mtimes and owners, no gzip timestamp.
           tar -C dist --sort=name --format=gnu --mtime="@$(git log -1 --format=%ct)" \

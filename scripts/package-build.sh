@@ -41,7 +41,7 @@ install -d "$STAGE/usr/share/man/man1"
 for f in docs/man/*.1; do
     gzip -9n <"$f" >"$STAGE/usr/share/man/man1/${f##*/}.gz"
 done
-install -Dm644 LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-LGPL-2.1.txt \
+install -Dm644 LICENSE-MIT LICENSE-APACHE assets/fonts/LICENSE-LGPL-2.1.txt assets/fonts/LICENSE-OFL-1.1.txt \
     -t "$STAGE/usr/share/licenses/bentwire/"
 
 # Debian only (packager: deb in nfpm.yaml): the machine-readable copyright file and the

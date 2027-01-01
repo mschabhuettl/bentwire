@@ -68,9 +68,9 @@ modules:
       - install -Dm644 packaging/flatpak/org.bentwire.Agent.metainfo.xml -t /app/share/metainfo/
       - install -Dm644 packaging/flatpak/org.bentwire.Agent.png
         /app/share/icons/hicolor/256x256/apps/org.bentwire.Agent.png
-      # flatpak-builder adds LICENSE-MIT and LICENSE-APACHE here; the font and the builtin
+      # flatpak-builder adds LICENSE-MIT and LICENSE-APACHE here; the fonts and the builtin
       # characters have their own.
-      - install -Dm644 assets/fonts/LICENSE-LGPL-2.1.txt
+      - install -Dm644 assets/fonts/LICENSE-LGPL-2.1.txt assets/fonts/LICENSE-OFL-1.1.txt
         -t /app/share/licenses/org.bentwire.Agent/bentwire/
       - install -Dm644 characters/builtin/LICENSE
         /app/share/licenses/org.bentwire.Agent/bentwire/LICENSE-characters-builtin

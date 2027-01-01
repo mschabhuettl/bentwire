@@ -117,6 +117,15 @@ as Wire.
 replacements, copyright the Wine project (https://gitlab.winehq.org/wine/wine), licensed under the LGPL
 2.1 or later (`assets/fonts/LICENSE-LGPL-2.1.txt`). Details in `assets/fonts/README.md`.
 
+## Liberation Mono
+
+`assets/fonts/LiberationMono-Regular.ttf` and `LiberationMono-Bold.ttf` are Liberation Mono
+2.1.5, metric-compatible with Courier New, unmodified: Digitized data copyright (c) 2010
+Google Corporation with Reserved Font Arimo, Tinos and Cousine; copyright (c) 2012 Red Hat,
+Inc. with Reserved Font Name Liberation. Licensed under the SIL Open Font License 1.1
+(`assets/fonts/LICENSE-OFL-1.1.txt`). The WMF converter draws the face Courier New with
+them (W-TEXT-1).
+
 ## KDE Plasma artwork in the screenshots and GIFs
 
 The screenshots and animated GIFs of bentwire on a KDE Plasma 6 desktop (`docs/screenshots/`

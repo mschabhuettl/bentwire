@@ -7,6 +7,7 @@ pkgbase = bentwire-bin
 	arch = aarch64
 	license = MIT OR Apache-2.0
 	license = LGPL-2.1-or-later
+	license = OFL-1.1
 	depends = alsa-lib
 	depends = curl
 	depends = glibc

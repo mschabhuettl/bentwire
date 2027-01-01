@@ -7,6 +7,13 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Changed
+
+- The converter draws the metafile font Courier New with the bundled Liberation Mono
+  (SIL OFL 1.1, metric-compatible) instead of Tahoma (#57). Converted actors with Courier
+  New text (in the classics pack: 5 poses of `scribble-97`) change; packs need a
+  regeneration.
+
 ### Added
 
 - Agent1 property `BalloonTheme` and `office_balloon.theme` in `Test1.Snapshot`: the
