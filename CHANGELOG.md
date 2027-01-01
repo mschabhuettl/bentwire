@@ -7,6 +7,8 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+## [0.19.0] - 2027-01-01
+
 ### Fixed
 
 - The daemon grew with every character switch: memory freed with a character stayed in
@@ -671,7 +673,8 @@ First release.
 - Configuration file `~/.config/bentwire/config.toml`, reloaded on `SIGHUP`.
 - Documentation: behaviour spec, format research, sources, credits, decisions, roadmap.
 
-[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/mschabhuettl/bentwire/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/mschabhuettl/bentwire/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/mschabhuettl/bentwire/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/mschabhuettl/bentwire/compare/v0.16.0...v0.17.0

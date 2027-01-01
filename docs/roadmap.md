@@ -164,10 +164,18 @@ track the current state.
   (#5).
 - The tray item tries again when kded6 owns the watcher name before it serves it.
 
+## 0.19 "Given back"
+
+- The daemon returns the memory of characters it drops; `scripts/memory-check.sh` switches
+  through the classics pack and checks it. One sheet copy less at the peak of a load.
+- Compositor matrix: Hyprland with two outputs and scales (through `hyprctl`).
+- Screenshots wait for the Plasma panel in place and the tray icon drawn (#55).
+
 ## Next
 
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
-- niri: the first tablet drag of a session (docs/desktop.md).
+- Flathub: what can be prepared without the app ID decision.
+- W-TEXT-1: Courier New drawn with a metric-compatible free font (#57).
 
 ## Own characters (after 0.2)
 
