@@ -22,6 +22,9 @@
     <property name="DragMode" type="s" access="read">
       <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="false"/>
     </property>
+    <property name="BalloonTheme" type="s" access="read">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="false"/>
+    </property>
   </interface>
   <!-- /org/bentwire/Character -->
   <interface name="org.bentwire.Character1">

@@ -376,6 +376,11 @@ impl App {
                     "clickable": x.clickable})).collect::<Vec<_>>(),
                 "checkboxes": b.checkboxes.iter().map(|x| json!({"rect": rect(x.rect),
                     "checked": x.checked})).collect::<Vec<_>>(),
+                // #58: the A-THEME-1 theme drawn, null for the look-alike.
+                "theme": self.theme_in_use().map(|d| json!({
+                    "id": d.file_name().map(|n| n.to_string_lossy()),
+                    "dir": d,
+                })),
             })
         });
         let items = |m: &present::MenuSurface| {
@@ -442,12 +447,19 @@ impl App {
         .to_string()
     }
 
+    /// The directory of the A-THEME-1 balloon theme drawn, if one loaded.
+    fn theme_in_use(&self) -> Option<&std::path::Path> {
+        self.theme.as_ref().and(self.theme_dir.as_deref())
+    }
+
     fn prop_map(&self, iface: &str) -> Option<HashMap<&'static str, Variant<'static>>> {
         let p = self.core.properties();
         match iface {
             dbus::AGENT_IFACE => {
                 let mut m = dbus::agent_props_map(&p);
                 m.insert("DragMode", Variant::from(self.backend.drag_mode()));
+                let theme = self.theme_in_use().map(|d| d.display().to_string());
+                m.insert("BalloonTheme", Variant::from(theme.unwrap_or_default()));
                 Some(m)
             }
             dbus::CHAR_IFACE => Some(dbus::char_props_map(&p)),

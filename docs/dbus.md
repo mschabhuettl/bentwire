@@ -85,6 +85,7 @@ signals.
 | `Speech` | `b` | read, write | speech output with espeak-ng (B-TTS-1); a write is persisted and wins over the config key `speech` |
 | `Smooth` | `b` | read, write | smooth edges of vector characters (B-SMOOTH-1); a write is persisted and wins over the config key `smooth` |
 | `DragMode` | `s` | read | how the daemon reads drags on this compositor and why (B-WL-7), for `bentwire doctor` and bug reports; not announced in `PropertiesChanged` |
+| `BalloonTheme` | `s` | read | directory of the balloon theme drawn (A-THEME-1), `""` for the look-alike; for `bentwire doctor`; not announced in `PropertiesChanged` |
 
 ## `org.bentwire.Character1` at `/org/bentwire/Character`
 
