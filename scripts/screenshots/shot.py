@@ -11,6 +11,10 @@ usage: shot.py has SNAPSHOT.json KIND...           exit 0 if every surface kind 
        shot.py pixel IN.ppm RRGGBB                 exit 0 if pixel (0, 0) has the colour
        shot.py light IN.ppm SCALE x y MIN          exit 0 if every channel of the pixel at the
                                                    logical point is at least MIN
+       shot.py drawn IN.ppm REF.ppm SCALE x y w h MIN
+                                                   exit 0 if at least MIN pixels of the
+                                                   logical rect differ from REF by more
+                                                   than 40 in a channel
        shot.py opaque IN.ppm REF.ppm SCALE x y w h the pixel nearest the logical rect's
                                                    centre that differs from REF (the bare
                                                    desktop), in logical coordinates: x y
@@ -151,6 +155,15 @@ def main():
         k = int(args[1])
         x, y, lo = (int(v) for v in args[2:5])
         return min(Image.open(args[0]).convert("RGB").getpixel((x * k, y * k))) >= lo
+    if cmd == "drawn":
+        im = Image.open(args[0]).convert("RGB")
+        ref = Image.open(args[1]).convert("RGB")
+        k = int(args[2])
+        x, y, w, h, lo = (int(v) for v in args[3:8])
+        box = (x * k, y * k, (x + w) * k, (y + h) * k)
+        import numpy as np
+        diff = np.asarray(ImageChops.difference(im.crop(box), ref.crop(box)))
+        return int((diff.max(axis=2) > 40).sum()) >= lo * k * k
     if cmd == "opaque":
         im = Image.open(args[0]).convert("RGB")
         ref = Image.open(args[1]).convert("RGB")

@@ -126,6 +126,9 @@ scale2() { snapshot "$T/s.json" && python3 -I -c 'import json, sys; sys.exit(jso
 tray_item() { busctl --user get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher \
     org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems | grep -q '"'; }
 no_tray_item() { ! tray_item; }
+# The panel drew the tray icon: registered is not drawn (#55: once only a mark on the
+# expander arrow). The icon sits left of the arrow, where the bare desktop has panel.
+daemon_settled() { desktop_settled && $PY drawn "$T/settle.ppm" "$T/desktop.ppm" "$SCALE" 1088 678 24 18 30; }
 
 BW=
 start_daemon() { # start_daemon <character> <language> [visible] [x y]: fresh config and state
@@ -155,7 +158,7 @@ EOF
         wait_for 10 has character
     fi
     vp "move $PARK"
-    wait_for 30 desktop_settled
+    wait_for 30 daemon_settled
 }
 stop_daemon() {
     "$BIN/bentwire" quit >/dev/null || true
