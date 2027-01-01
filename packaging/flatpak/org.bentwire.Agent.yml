@@ -72,6 +72,9 @@ modules:
       # characters have their own.
       - install -Dm644 assets/fonts/LICENSE-LGPL-2.1.txt assets/fonts/LICENSE-OFL-1.1.txt
         -t /app/share/licenses/org.bentwire.Agent/bentwire/
+      # The fonts' copyright notices (OFL-1.1 section 2).
+      - install -Dm644 assets/fonts/README.md
+        /app/share/licenses/org.bentwire.Agent/bentwire/README-fonts.md
       - install -Dm644 characters/builtin/LICENSE
         /app/share/licenses/org.bentwire.Agent/bentwire/LICENSE-characters-builtin
     sources:

@@ -46,4 +46,6 @@ package() {
   install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname/"
   install -Dm644 LICENSE-MIT LICENSE-APACHE fonts/LICENSE-LGPL-2.1.txt fonts/LICENSE-OFL-1.1.txt \
     -t "$pkgdir/usr/share/licenses/$pkgname/"
+  # The fonts' copyright notices (OFL-1.1 section 2).
+  install -Dm644 fonts/README.md "$pkgdir/usr/share/licenses/$pkgname/README-fonts.md"
 }

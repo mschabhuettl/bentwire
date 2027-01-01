@@ -121,3 +121,7 @@ contents:
     dst: /usr/share/licenses/bentwire/LICENSE-LGPL-2.1.txt
     type: license
     packager: rpm
+  - src: usr/share/licenses/bentwire/LICENSE-OFL-1.1.txt
+    dst: /usr/share/licenses/bentwire/LICENSE-OFL-1.1.txt
+    type: license
+    packager: rpm
