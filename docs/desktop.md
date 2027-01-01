@@ -155,7 +155,11 @@ What this means:
   divide the mode: it turns 1.5 at 1280x720 into 1.6, and the "scale 1.5" column checks
   1.6.
 - **cosmic-comp** nested has no virtual pointer protocol (no pointer checks) and one
-  output; **niri** nested has one output.
+  output; **niri** nested has one output. On its own DRM backend, niri 26.04 on the
+  two-output vkms device starts, but skips Mesa's software renderer ("failed to initialize
+  renderer ...: software EGL renderers are skipped") and then has no allocator for the
+  device, so without a GPU render node there is no second niri output here (tried
+  2027-01-01 with `debug { render-drm-device }` and libseat's `noop` backend).
 - **KWin** on `--virtual` (no vkms device) cannot take screenshots (no render node); the
   screen and scale columns then check buffers only.
 
