@@ -171,11 +171,17 @@ track the current state.
 - Compositor matrix: Hyprland with two outputs and scales (through `hyprctl`).
 - Screenshots wait for the Plasma panel in place and the tray icon drawn (#55).
 
+## 0.20 "Monospaced"
+
+- Courier New in converted actors is drawn with the bundled Liberation Mono (#57).
+- The balloon theme in use is visible over D-Bus (`BalloonTheme`, Snapshot); `bentwire
+  doctor` reports what the running daemon has (#58).
+- Flathub submission prepared up to the app ID decision (`scripts/flathub-prepare.sh`).
+
 ## Next
 
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
-- Flathub: what can be prepared without the app ID decision.
-- W-TEXT-1: Courier New drawn with a metric-compatible free font (#57).
+- Flathub: the submission, once the app ID and its domain are decided.
 
 ## Own characters (after 0.2)
 

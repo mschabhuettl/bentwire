@@ -7,6 +7,8 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+## [0.20.0] - 2027-01-01
+
 ### Changed
 
 - The converter draws the metafile font Courier New with the bundled Liberation Mono
@@ -694,7 +696,8 @@ First release.
 - Configuration file `~/.config/bentwire/config.toml`, reloaded on `SIGHUP`.
 - Documentation: behaviour spec, format research, sources, credits, decisions, roadmap.
 
-[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/mschabhuettl/bentwire/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/mschabhuettl/bentwire/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/mschabhuettl/bentwire/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/mschabhuettl/bentwire/compare/v0.17.0...v0.18.0
