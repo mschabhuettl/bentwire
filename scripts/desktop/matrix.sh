@@ -564,13 +564,15 @@ elif [ "$COMP" = kwin ]; then # other compositors: no such columns (docs/desktop
 fi
 
 # --- output scales ---------------------------------------------------------------------
+# hyprctl in Hyprland's own runtime directory (also with BENTWIRE_MATRIX_HOST).
+hypr() { in_comp env XDG_RUNTIME_DIR="$COMP_RUNTIME" timeout 10 hyprctl -i 0 "$@"; }
 set_scale() { # set_scale <output name> <scale>; 124 when the compositor does not answer
     case "$SCALER" in
     sway) swaymsg -q output "$1" scale "$2" ;;
     # Hyprland 0.57 on vkms never answers some wlr-output-management configurations
     # (wlr-randr waits for good); its own IPC (hyprctl) does.
     wlr-randr) in_comp timeout 10 wlr-randr --output "$1" --scale "$2" ;;
-    hyprctl) in_comp timeout 10 hyprctl -i 0 eval "hl.monitor({ output = \"$1\", mode = \"${W}x$H\", position = \"auto\", scale = \"$2\" })" ;;
+    hyprctl) hypr eval "hl.monitor({ output = \"$1\", mode = \"${W}x$H\", position = \"auto\", scale = \"$2\" })" ;;
     kscreen) kscreen-doctor "output.$1.scale.$2" ;;
     niri) in_comp niri msg output "$1" scale "$2" ;;
     esac >>"$T/scaler.log" 2>&1
@@ -602,9 +604,14 @@ for R in 1.25 1.5 2 1; do
     # Hyprland takes the nearest scale that divides the mode (1.6 for 1.5 at 1280x720).
     NOTE=
     if [ "$SCALER" = hyprctl ]; then
-        S=$(in_comp hyprctl -i 0 monitors -j | python3 -I -c 'import json, sys; print("%g" % round([m["scale"] for m in json.load(sys.stdin) if m["name"] == sys.argv[1]][0], 3))' "$NAME1")
+        S=$(hypr monitors -j | python3 -I -c 'import json, sys; print("%g" % round([m["scale"] for m in json.load(sys.stdin) if m["name"] == sys.argv[1]][0], 3))' "$NAME1")
         # Its notice about the adjusted scale would be in the screenshot.
-        [ "$S" = "$R" ] || { NOTE=" (Hyprland took $S)"; in_comp hyprctl -i 0 dismissnotify >/dev/null; }
+        [ "$S" = "$R" ] || { NOTE=" (Hyprland took $S)"; hypr dismissnotify >/dev/null; }
+        # Only a near scale counts: an unchanged output would otherwise pass as scale S.
+        if ! python3 -I -c 'import sys; sys.exit(abs(float(sys.argv[1]) - float(sys.argv[2])) > 0.15)' "$S" "$R"; then
+            result "scale $R" FAIL "Hyprland took scale $S"
+            continue
+        fi
     fi
     if ! wait_for 5 snap "abs([o for o in s['outputs'] if o['id'] == $CID][0]['scale'] - $S) < 0.01"; then
         result "scale $R" FAIL "output scale not seen: $(snapval '[o["scale"] for o in s["outputs"]]')"
