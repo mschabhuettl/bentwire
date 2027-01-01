@@ -2183,13 +2183,16 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   R2_COPYPEN; they fill with a white brush and a null pen, which is the identity under
   any reading (0 pixels change in 197 poses). Reason: Office 97 applied it to palette
   indices of its own back buffer, which bentwire does not have.
-- **W-TEXT-1 TextOut.** Every face name (Albertus Medium, Courier New in the samples) is
-  drawn with the bundled Wine Tahoma (the bold file for weight >= 600), bytes as cp1252,
+- **W-TEXT-1 TextOut.** The face name Courier New (ASCII case ignored) is drawn with the
+  bundled Liberation Mono, which has Courier New's advances; every other face name
+  (Albertus Medium in the samples) with the bundled Wine Tahoma; each with its bold file
+  for weight >= 600. Bytes as cp1252,
   glyph outlines filled aliased with the nonzero rule. A negative lfHeight is the em
   height, a positive one the cell height (ascender minus descender), 0 means 12 px;
   heights scale by the y factor. SetTextAlign left/right/centre and top/baseline/bottom are honoured; an opaque
   background fills advance width x (ascender to descender). Reason: the original fonts
-  are not shipped; act-format 4.6 asks for a fallback for these few frames.
+  are not shipped; act-format 4.6 asks for a fallback for these few frames. For Courier
+  New a free metric-compatible font exists (#57); for Albertus Medium none is known.
 
 - **A-DESK-1 Ask keys.** `Ask` rejects keys outside B-ASK-1 with
   `org.freedesktop.DBus.Error.InvalidArgs`; a value wrapped in a second variant is

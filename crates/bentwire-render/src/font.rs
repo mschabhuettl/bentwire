@@ -516,6 +516,14 @@ mod tests {
         };
         assert_eq!(hex(&Sha256::digest(TAHOMA)), pinned("tahoma.ttf"));
         assert_eq!(hex(&Sha256::digest(TAHOMA_BOLD)), pinned("tahomabd.ttf"));
+        for f in ["LiberationMono-Regular.ttf", "LiberationMono-Bold.ttf"] {
+            let bytes = std::fs::read(format!(
+                "{}/../../assets/fonts/{f}",
+                env!("CARGO_MANIFEST_DIR")
+            ))
+            .unwrap();
+            assert_eq!(hex(&Sha256::digest(bytes)), pinned(f), "{f}");
+        }
     }
 
     #[test]

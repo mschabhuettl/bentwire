@@ -49,7 +49,7 @@ writing the spec itself are marked **bentwire decision** in its sections 3.1 to 
 | W-RAST-2 | Ellipse and RoundRect pens |
 | W-COL-1 | WMF colours map to the nearest palette entry |
 | W-ROP-1 | ROP2 codes evaluated per channel on palette colours |
-| W-TEXT-1 | WMF TextOut drawn with the bundled Tahoma |
+| W-TEXT-1 | WMF TextOut drawn with the bundled Liberation Mono for Courier New, Tahoma otherwise |
 | A-DESK-1 | `Ask` rejects unknown keys |
 | A-DESK-2 | CLI details: `characters` marker column, `ask` exit codes, `convert` options |
 | A-DESK-3 | `Test1` arguments and hit-testing |

@@ -249,6 +249,39 @@ fn d2_wmf_text_golden() {
     golden("text", &c);
 }
 
+/// W-TEXT-1 (#57): Courier New is drawn with a metric-compatible monospaced font, so the
+/// opaque background of each letter (its advance) has the same width; other faces keep
+/// Tahoma, where `i` is narrower than `v`.
+#[test]
+fn w_text_1_courier_new_is_monospaced() {
+    let cell_width = |face: &str, weight: u16, s: &[u8]| {
+        let b = WmfBuilder::new([0, 0, 100, 40])
+            .window([0, 0], [100, 40])
+            .text_color(BLACK)
+            .bk_mode(2)
+            .bk_color(WHITE)
+            .font(-22, weight, face)
+            .select(0)
+            .text_out(10, 5, s);
+        let c = render(b, 100, 40);
+        let xs: Vec<u32> = (0..c.width)
+            .filter(|&x| (0..c.height).any(|y| at(&c, x, y) != T))
+            .collect();
+        xs.last().unwrap() - xs[0] + 1
+    };
+    for weight in [400, 700] {
+        let w: Vec<u32> = [b"i", b"l", b"v"]
+            .iter()
+            .map(|s| cell_width("Courier New", weight, *s))
+            .collect();
+        assert!(w.iter().all(|&x| x == w[0]), "Courier New {weight}: {w:?}");
+        assert!(
+            cell_width("Tahoma", weight, b"i") < cell_width("Tahoma", weight, b"v"),
+            "Tahoma {weight}"
+        );
+    }
+}
+
 #[test]
 fn d2_wmf_fixture_actor_poses_1x_2x_golden() {
     let f = act::parse(&wmf_actor().to_bytes()).unwrap();

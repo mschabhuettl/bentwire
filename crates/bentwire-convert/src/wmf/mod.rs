@@ -112,6 +112,8 @@ struct Brush {
 struct Font {
     height: i16,
     weight: u16,
+    /// lfFaceName is Courier New (W-TEXT-1).
+    mono: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -380,9 +382,14 @@ impl Player<'_> {
                 self.add_obj(Obj::Brush(b));
             }
             0x02FB => {
+                // lfFaceName: up to 32 bytes from byte 18, NUL-terminated.
+                let name = r.params.get(18..).unwrap_or_default();
+                let name = &name[..name.len().min(32)];
+                let name = name.split(|&b| b == 0).next().unwrap_or_default();
                 let f = Font {
                     height: int(0)?,
                     weight: w(4)?,
+                    mono: name.eq_ignore_ascii_case(b"Courier New"),
                 };
                 self.add_obj(Obj::Font(f));
             }
@@ -466,6 +473,7 @@ impl Player<'_> {
                     y: py as f64,
                     height: f64::from(self.dc.font.height) * self.scale_y(),
                     bold: self.dc.font.weight >= 600,
+                    mono: self.dc.font.mono,
                     align: self.dc.align,
                 };
                 if let Some(cell) = text::draw(&mut self.mask, &run) {
@@ -509,6 +517,7 @@ pub fn draw(canvas: &mut Canvas, wmf: &Wmf, dest: PixelRect) -> Result<(), WmfEr
         font: Font {
             height: 0,
             weight: 400,
+            mono: false,
         },
         text_color: 0,
         bk_color: 0xFF_FFFF,

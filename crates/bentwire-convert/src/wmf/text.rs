@@ -1,18 +1,32 @@
-//! TextOut with the bundled Wine Tahoma as the font for every face name (bentwire
-//! decision W-TEXT-1, spec 3.14): glyph outlines filled aliased with the nonzero rule.
+//! TextOut with the bundled Liberation Mono for the face Courier New and the bundled Wine
+//! Tahoma for every other face name (bentwire decision W-TEXT-1, spec 3.14): glyph
+//! outlines filled aliased with the nonzero rule.
 
 use std::sync::OnceLock;
 
 use super::raster::{Mask, Pt, fill_polygons};
 
-static REGULAR: &[u8] = include_bytes!("../../../../assets/fonts/tahoma.ttf");
-static BOLD: &[u8] = include_bytes!("../../../../assets/fonts/tahomabd.ttf");
+/// (regular, bold) per family: Tahoma, then Liberation Mono.
+static FILES: [[&[u8]; 2]; 2] = [
+    [
+        include_bytes!("../../../../assets/fonts/tahoma.ttf"),
+        include_bytes!("../../../../assets/fonts/tahomabd.ttf"),
+    ],
+    [
+        include_bytes!("../../../../assets/fonts/LiberationMono-Regular.ttf"),
+        include_bytes!("../../../../assets/fonts/LiberationMono-Bold.ttf"),
+    ],
+];
 
-fn face(bold: bool) -> Option<&'static ttf_parser::Face<'static>> {
-    static R: OnceLock<Option<ttf_parser::Face<'static>>> = OnceLock::new();
-    static B: OnceLock<Option<ttf_parser::Face<'static>>> = OnceLock::new();
-    let cell = if bold { &B } else { &R };
-    cell.get_or_init(|| ttf_parser::Face::parse(if bold { BOLD } else { REGULAR }, 0).ok())
+fn face(mono: bool, bold: bool) -> Option<&'static ttf_parser::Face<'static>> {
+    type Cell = OnceLock<Option<ttf_parser::Face<'static>>>;
+    static FACES: [[Cell; 2]; 2] = [
+        [OnceLock::new(), OnceLock::new()],
+        [OnceLock::new(), OnceLock::new()],
+    ];
+    let (m, b) = (usize::from(mono), usize::from(bold));
+    FACES[m][b]
+        .get_or_init(|| ttf_parser::Face::parse(FILES[m][b], 0).ok())
         .as_ref()
 }
 
@@ -110,6 +124,8 @@ pub struct TextRun<'a> {
     /// positive = cell height, 0 = 12 px em).
     pub height: f64,
     pub bold: bool,
+    /// The face is Courier New (drawn with Liberation Mono).
+    pub mono: bool,
     /// SetTextAlign flags (TA_RIGHT 2, TA_CENTER 6, TA_BOTTOM 8, TA_BASELINE 24).
     pub align: u16,
 }
@@ -117,7 +133,7 @@ pub struct TextRun<'a> {
 /// Plot the glyphs of `run` into `glyphs`; returns the text cell (l, t, r, b) for an
 /// opaque background.
 pub fn draw(glyphs: &mut Mask, run: &TextRun) -> Option<(f64, f64, f64, f64)> {
-    let f = face(run.bold)?;
+    let f = face(run.mono, run.bold)?;
     let upem = f64::from(f.units_per_em());
     let asc = f64::from(f.ascender());
     let desc = f64::from(f.descender()); // negative
