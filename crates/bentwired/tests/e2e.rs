@@ -1275,6 +1275,71 @@ fn spec_5_2_list_characters_with_nul_in_character_data() {
     assert!(e.name_owned(), "daemon still on the bus");
 }
 
+/// A-THEME-1, #58: the balloon theme in use is named by Test1.Snapshot
+/// (`office_balloon.theme`) and by the Agent1 property `BalloonTheme`; without one both
+/// say so (null, empty).
+#[test]
+fn a_theme_1_snapshot_and_property_name_the_theme() {
+    use bentwire_render::canvas::RgbaImage;
+    let mut e = Env::new("theme");
+    let packs = e.dir.join("packs/characters");
+    let theme = packs.join("tpack/balloon-themes/synth");
+    std::fs::create_dir_all(&theme).unwrap();
+    std::fs::write(
+        packs.join("tpack/pack.toml"),
+        "name = \"theme test\"\nlicence = \"CC0\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        theme.join("theme.toml"),
+        "format = 1\nname = \"Synthetic\"\n[buttons.small]\nleft = \"l.png\"\nmiddle = \"m.png\"\n\
+         right = \"r.png\"\nframes = [\"normal\"]\n",
+    )
+    .unwrap();
+    for f in ["l.png", "m.png", "r.png"] {
+        let mut img = RgbaImage::new(5, 22);
+        img.data.fill(255);
+        bentwire_render::scene::write_png(&theme.join(f), &img).unwrap();
+    }
+    e.start(&["--characters", packs.to_str().unwrap()]);
+    e.advance(1000);
+    let prop = String::try_from(e.prop(AGENT, AGENT_IF, "BalloonTheme")).unwrap();
+    assert_eq!(prop, theme.to_str().unwrap());
+    // doctor reports the daemon's view, --characters included.
+    let (_, so, _) = out(&e.cli(&["doctor"]));
+    let n = out(&e.cli(&["characters"])).1.lines().count();
+    assert!(
+        so.contains(&format!(
+            "{n} characters (as the running daemon lists them)"
+        )),
+        "{so}"
+    );
+    // doctor writes the home directory (here the test's) as ~.
+    assert!(
+        so.contains(
+            "Office balloon theme ~/packs/characters/tpack/balloon-themes/synth (running daemon)"
+        ),
+        "{so}"
+    );
+    let c = e.client();
+    open_ask(&e, &c, "modal");
+    assert_eq!(
+        e.snapshot()["office_balloon"]["theme"],
+        json!({"id": "synth", "dir": theme.to_str().unwrap()})
+    );
+
+    let e = ready("notheme");
+    assert_eq!(
+        String::try_from(e.prop(AGENT, AGENT_IF, "BalloonTheme")).unwrap(),
+        ""
+    );
+    let c = e.client();
+    open_ask(&e, &c, "modal");
+    let s = e.snapshot();
+    assert!(s["office_balloon"]["theme"].is_null(), "{s}");
+    assert!(s["office_balloon"].get("theme").is_some(), "{s}");
+}
+
 /// B-CHAR-1 on use: characters installed while the daemon runs are listed and selectable
 /// without a restart; an unknown id gets close ids and the install command as hints.
 #[test]

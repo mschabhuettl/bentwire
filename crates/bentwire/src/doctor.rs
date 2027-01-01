@@ -58,6 +58,8 @@ pub struct Bus {
     pub host: bool,
     /// The daemon's item is registered with the watcher.
     pub item: bool,
+    /// How many characters the running daemon lists (ListCharacters).
+    pub characters: Option<usize>,
 }
 
 /// Required globals besides layer-shell (B-WL-2).
@@ -374,7 +376,19 @@ pub fn checks(
     } else {
         roots.join(", ")
     };
-    if n == 0 {
+    if let Some(n) = bus.characters.filter(|_| bus.running) {
+        // #58: the daemon's own search roots (its --characters too), not the default ones.
+        v.push(if n == 0 {
+            check("characters", Problem, "the running daemon lists no characters", Some("Install the builtin characters (the packages do), or copy characters/builtin to ~/.local/share/bentwire/characters/."))
+        } else {
+            check(
+                "characters",
+                Ok,
+                format!("{n} characters (as the running daemon lists them)"),
+                None,
+            )
+        });
+    } else if n == 0 {
         v.push(check("characters", Problem, format!("no characters found; {where_}"), Some("Install the builtin characters (the packages do), or copy characters/builtin to ~/.local/share/bentwire/characters/.")));
     } else {
         v.push(check(
@@ -384,16 +398,15 @@ pub fn checks(
             None,
         ));
     }
-    v.push(check(
-        "theme",
-        Ok,
-        if p["theme"] == true {
-            "Office balloon theme found"
-        } else {
-            "no Office balloon theme (the own look-alike is drawn)"
-        },
-        None,
-    ));
+    let theme = match bus.daemon.get("BalloonTheme").filter(|_| bus.running) {
+        Some(d) if d.is_empty() => {
+            "no Office balloon theme in the running daemon (the own look-alike is drawn)".into()
+        }
+        Some(d) => format!("Office balloon theme {d} (running daemon)"),
+        None if p["theme"] == true => "Office balloon theme found".into(),
+        None => "no Office balloon theme (the own look-alike is drawn)".to_string(),
+    };
+    v.push(check("theme", Ok, theme, None));
     let state = &p["state"];
     v.push(check(
         "state",
@@ -557,6 +570,16 @@ pub fn bus_info() -> Bus {
         }
     }
     if b.running {
+        b.characters = zbus::block_on(conn.call_method(
+            Some("org.bentwire.Agent"),
+            "/org/bentwire/Agent",
+            Some("org.bentwire.Agent1"),
+            "ListCharacters",
+            &(),
+        ))
+        .ok()
+        .and_then(|m| m.body().deserialize::<Vec<(String, String, String)>>().ok())
+        .map(|l| l.len());
         for (path, iface) in [
             ("/org/bentwire/Agent", "org.bentwire.Agent1"),
             ("/org/bentwire/Character", "org.bentwire.Character1"),
@@ -784,6 +807,52 @@ mod tests {
         assert!(v.iter().all(|c| (c.level == Level::Ok) == c.hint.is_none()));
         assert!(
             render_text("1.0.0", &v).ends_with("result: warning (0 problem(s), 3 warning(s))\n")
+        );
+    }
+
+    /// #58: with a daemon running, characters and theme are the daemon's (its own search
+    /// roots, `--characters` included), not what the probe finds in the default roots.
+    #[test]
+    fn b_doc_1_characters_and_theme_of_the_running_daemon() {
+        let mut p = probe_fixture();
+        p["characters"] = json!(0);
+        p["roots"] = json!([]);
+        let mut bus = Bus {
+            running: true,
+            characters: Some(61),
+            ..Bus::default()
+        };
+        bus.daemon.insert(
+            "BalloonTheme".into(),
+            "/p/classics/balloon-themes/office".into(),
+        );
+        let v = checks("1.0.0", Some(&p), "", &bus);
+        let c = |id: &str| v.iter().find(|c| c.id == id).unwrap();
+        assert_eq!(c("characters").level, Level::Ok);
+        assert_eq!(
+            c("characters").summary,
+            "61 characters (as the running daemon lists them)"
+        );
+        assert_eq!(
+            c("theme").summary,
+            "Office balloon theme /p/classics/balloon-themes/office (running daemon)"
+        );
+        // A daemon without a theme, and one older than the property: the probe's view.
+        bus.daemon.insert("BalloonTheme".into(), String::new());
+        let v = checks("1.0.0", Some(&p), "", &bus);
+        let theme = &v.iter().find(|c| c.id == "theme").unwrap().summary;
+        assert_eq!(
+            theme,
+            "no Office balloon theme in the running daemon (the own look-alike is drawn)"
+        );
+        bus.daemon.remove("BalloonTheme");
+        bus.characters = None;
+        let v = checks("1.0.0", Some(&p), "", &bus);
+        let c = |id: &str| v.iter().find(|c| c.id == id).unwrap();
+        assert_eq!(c("characters").level, Level::Problem);
+        assert_eq!(
+            c("theme").summary,
+            "no Office balloon theme (the own look-alike is drawn)"
         );
     }
 

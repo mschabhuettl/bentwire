@@ -7,6 +7,17 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Added
+
+- Agent1 property `BalloonTheme` and `office_balloon.theme` in `Test1.Snapshot`: the
+  balloon theme in use, so a pack can check that its theme is drawn (#58).
+
+### Fixed
+
+- `bentwire doctor` with a daemon running reports the characters and the balloon theme the
+  daemon has, including those under its `--characters` roots, instead of what it finds in
+  the default roots (#58).
+
 ## [0.19.0] - 2027-01-01
 
 ### Fixed

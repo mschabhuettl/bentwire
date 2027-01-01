@@ -2213,6 +2213,8 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   shape, and the snapshot has `rest_opaque`, that box for the rest picture (B-SHOW-3) at
   the current position and size factor (B-CHAR-5), both in global coordinates or null,
   and `picture`, the drawn frame as `animation`, `frame` and `mouth` (R-LIP-1), or null.
+  An open Office balloon has `theme`, the A-THEME-1 theme drawn as `id` (its directory
+  name) and `dir`, or null for the look-alike.
   It also has `scale` (B-SCALE-1), and `menu` and `submenu` list their items with
   `checked` (null for a plain item) or `submenu: true`; `Pointer` hits the submenu first.
   Reason: the spec names the members but not their arguments.
@@ -2388,6 +2390,7 @@ the menu. `--dump-frames DIR` writes
 | property `Speech` | `b`, read and write | speech output on (B-TTS-1); a write is the user's choice and is persisted |
 | property `Smooth` | `b`, read and write | smooth edges on (B-SMOOTH-1); a write is the user's choice and is persisted |
 | property `DragMode` | `s`, read | how frames with relative deltas and no motion are taken during a drag, and why (B-WL-7): `no drag yet`, then whether a motion repeated a position on the character, with the drag and frame counts; a diagnostic for `bentwire doctor`, not announced in PropertiesChanged |
+| property `BalloonTheme` | `s`, read | the directory of the A-THEME-1 balloon theme drawn, `""` for the look-alike; a diagnostic for `bentwire doctor`, not announced in PropertiesChanged |
 
 ### 5.3 `org.bentwire.Character1`
 
@@ -2553,7 +2556,10 @@ Exit status:
   espeak-ng, no viewporter, xdg-output or relative pointer, a fractional output without
   viewporter, a version mismatch, no tray host, a daemon that is neither running nor
   activatable, a configured character that is not installed); else `ok`. A running
-  daemon's Agent1 `DragMode` is an `ok` line `drag` (B-WL-7). Globals
+  daemon's Agent1 `DragMode` is an `ok` line `drag` (B-WL-7). With a daemon running, the
+  `characters` and `theme` lines are the daemon's: the length of its `ListCharacters` and
+  its Agent1 `BalloonTheme` (its search roots, `--characters` included); otherwise, and
+  for a daemon without `BalloonTheme`, the probe's. Globals
   bentwired would like but does not use yet (fractional-scale) and cursor-shape (B-WL-10,
   cosmetic) are always `ok` lines. Exit status 1 when there is a problem, else 0.
 - Privacy: the output names no home path, user or host: `$HOME` becomes `~`, and `$USER`
