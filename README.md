@@ -107,7 +107,8 @@ The PKGBUILDs are kept in [`packaging/aur/`](packaging/aur/).
 
 The package installs the daemon, the CLI, the builtin characters Wire, Quack, Hermit, Cron, Blink,
 Greybeard and Floppy and the D-Bus activation file, so `bentwire say hello` starts the daemon on demand. The optional systemd user unit is
-installed but not enabled. The classics pack is not packaged, because its repository grants
+installed but not enabled. Speech output needs espeak-ng, an optional dependency that
+AUR helpers do not install by default: `sudo pacman -S espeak-ng`. The classics pack is not packaged, because its repository grants
 no licence for Microsoft's files; install it as described [below](#the-classics-pack).
 
 To build from source without a package, install the build dependencies and follow
