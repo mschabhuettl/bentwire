@@ -222,7 +222,13 @@ decision or an exception request in the submission:
   with it the file is exported, `StartServiceByName("org.bentwire.Agent")` on the host
   starts the sandboxed app and returns 1, and the app becomes the name's primary owner.
   The ID would also change in the manifest, desktop file, metainfo, icon and licence paths,
-  and the user's data moves to a new `~/.var/app/` directory.
+  and the user's data moves to a new `~/.var/app/` directory. `flatpak-builder-lint
+  manifest` on such a variant (ID `io.github.mschabhuettl.bentwire`, plus
+  `--own-name=org.bentwire.Agent`) reports no error, only `finish-args-only-wayland`;
+  whether Flathub's reviewers accept the `--own-name` is not known before a submission.
+  For the own domain Flathub checks a token at
+  `https://bentwire.org/.well-known/org.flathub.VerifiedApps.txt` or a DNS TXT record at
+  `_flathub.bentwire.org` (docs.flathub.org, "Verification").
 - `finish-args-only-wayland` (warning): bentwire is Wayland only by design (wlr-layer-shell,
   spec B-WL-2); an X11 socket would give it nothing to draw on. To be explained in the
   submission.
