@@ -233,21 +233,15 @@ pub fn decode_png(bytes: &[u8]) -> Result<Image, Error> {
     let mut buf = vec![0; r.output_buffer_size()];
     let fi = r.next_frame(&mut buf).map_err(e)?;
     let (w, h) = (fi.width, fi.height);
-    let mut data = Vec::with_capacity(w as usize * h as usize);
-    for y in 0..h as usize {
-        let row = &buf[y * fi.line_size..(y + 1) * fi.line_size];
-        if depth == 8 {
-            data.extend_from_slice(&row[..w as usize]);
-        } else {
-            let per = 8 / depth as usize;
-            let mask = (1u16 << depth) as u8 - 1;
-            for x in 0..w as usize {
-                let b = row[x / per];
-                let shift = 8 - depth as usize * (x % per + 1);
-                data.push((b >> shift) & mask);
-            }
-        }
-    }
+    let n = w as usize * h as usize;
+    // 8 bits per index with rows back to back: the frame buffer already is the pixel data
+    // (no second copy of a sheet of up to 77 MB at the peak of a load).
+    let data = if depth == 8 && fi.line_size == w as usize {
+        buf.truncate(n);
+        buf
+    } else {
+        indexed_rows(&buf, fi.line_size, w as usize, h as usize, depth)
+    };
     if let Some(&mx) = data.iter().max()
         && mx as usize >= plte.len()
     {
@@ -266,6 +260,26 @@ pub fn decode_png(bytes: &[u8]) -> Result<Image, Error> {
             trns,
         },
     })
+}
+
+/// One byte per index from `h` rows of `line` bytes with `depth` bits per pixel.
+fn indexed_rows(buf: &[u8], line: usize, w: usize, h: usize, depth: u8) -> Vec<u8> {
+    let mut data = Vec::with_capacity(w * h);
+    for y in 0..h {
+        let row = &buf[y * line..(y + 1) * line];
+        if depth == 8 {
+            data.extend_from_slice(&row[..w]);
+        } else {
+            let per = 8 / depth as usize;
+            let mask = (1u16 << depth) as u8 - 1;
+            for x in 0..w {
+                let b = row[x / per];
+                let shift = 8 - depth as usize * (x % per + 1);
+                data.push((b >> shift) & mask);
+            }
+        }
+    }
+    data
 }
 
 /// RGBA per index of an indexed file: `PLTE` with `tRNS` alpha (255 where `tRNS` is short).
