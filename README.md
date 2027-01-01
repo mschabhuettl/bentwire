@@ -62,6 +62,10 @@ On a real KDE Plasma 6 desktop. More screenshots and GIFs are in
 
 ## Quick start
 
+This builds from source: it needs Rust 1.90 or newer ([rustup](https://rustup.rs); the
+`cargo` of Ubuntu 24.04 and Debian 13 is too old) and the build dependencies under
+[From source](#from-source). Packages are under [Install](#install).
+
 ```sh
 git clone https://github.com/mschabhuettl/bentwire && cd bentwire
 cargo build --release -p bentwired -p bentwire
@@ -139,6 +143,16 @@ with `sudo apt purge bentwire` or `sudo dnf remove bentwire`; your settings and 
 your home directory stay.
 
 ### From source
+
+Rust 1.90 or newer ([rustup](https://rustup.rs) where the distribution's `cargo` is older, as
+on Ubuntu 24.04 and Debian 13) and the build dependencies:
+
+```sh
+sudo apt install build-essential pkg-config libwayland-dev libxkbcommon-dev libasound2-dev git   # Debian, Ubuntu
+sudo dnf install gcc pkgconf-pkg-config wayland-devel libxkbcommon-devel alsa-lib-devel git     # Fedora
+```
+
+The Arch packages are [above](#arch-linux). Then:
 
 ```sh
 git clone https://github.com/mschabhuettl/bentwire
