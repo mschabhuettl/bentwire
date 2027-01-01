@@ -194,18 +194,35 @@ install` of a bundle uses.
 
 ## Flathub
 
-Not submitted. What a submission still needs:
+Not submitted. Prepared:
 
-- **App ID and domain.** Flathub verifies that the publisher controls the domain of the app
-  ID, here `bentwire.org`. Without it the ID would be `io.github.mschabhuettl.bentwire`,
-  and the daemon's bus name `org.bentwire.Agent` would then need `--own-name`, which
-  Flathub reviews.
-- **Sources.** The manifest builds from the local checkout (`type: dir`); Flathub needs a
-  `type: git` source with tag and commit (or the release archive with its SHA-256), in a
-  repository `flathub/<app id>` with `cargo-sources.json` next to it.
-- **Metainfo.** Screenshots of the character on a desktop (the current one is the gallery
-  picture), a `<releases>` entry per version, and the screenshots mirrored by Flathub.
-- **Licences.** The bundle contains espeak-ng (GPL-3.0-or-later) next to bentwire
-  (MIT OR Apache-2.0), the font (LGPL-2.1-or-later) and the builtin characters (CC0);
-  `project_license` lists them all.
-- **Review of the permissions** above, in particular `--share=network`.
+- **Manifest from the release tag.** `scripts/flathub-prepare.sh VERSION [OUTDIR]` writes
+  the manifest with the bentwire module built from the tag (`type: git` with tag and
+  commit instead of the local checkout) and the tag's `cargo-sources.json` to
+  `target/flathub/`: the two files of a `flathub/<app id>` repository.
+- **Metainfo.** Three desktop screenshots (word balloon, Office balloon, menu) pinned to a
+  release tag, captions, branding colours, a `<releases>` entry per version; it passes
+  `appstreamcli validate --pedantic` and `flatpak-builder-lint appstream` (one pedantic
+  note about the upper-case letter in the ID, which `flatpak-builder-lint` does not flag).
+- **Licences.** `project_license` lists bentwire (MIT OR Apache-2.0), the fonts
+  (LGPL-2.1-or-later, OFL-1.1), the builtin characters (CC0-1.0) and espeak-ng
+  (GPL-3.0-or-later); each has its file under `/app/share/licenses/`.
+
+`flatpak-builder-lint manifest` on the generated manifest reports two points; both need a
+decision or an exception request in the submission:
+
+- `appid-url-not-reachable` (error): Flathub verifies that the publisher controls the
+  domain of the app ID, here `bentwire.org`, which does not resolve. This is the owner's
+  decision: register the domain and serve the verification token there, or take an ID
+  such as `io.github.mschabhuettl.bentwire`. With another ID the daemon's bus name
+  `org.bentwire.Agent` needs `--own-name=org.bentwire.Agent`, and, as Flatpak exports only
+  D-Bus service files named after the app ID, the activation file for
+  `org.bentwire.Agent` would not be exported, so `bentwire` on the host would no longer
+  start the sandboxed daemon (from Flatpak's export rule, not tested here). The ID would
+  also change in the manifest, desktop file, metainfo, icon and licence paths.
+- `finish-args-only-wayland` (warning): bentwire is Wayland only by design (wlr-layer-shell,
+  spec B-WL-2); an X11 socket would give it nothing to draw on. To be explained in the
+  submission.
+
+Still open besides the ID: the review of the permissions above (in particular
+`--share=network`) by Flathub, and the submission itself.

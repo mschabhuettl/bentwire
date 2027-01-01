@@ -33,10 +33,22 @@
   <url type="vcs-browser">https://github.com/mschabhuettl/bentwire</url>
   <screenshots>
     <screenshot type="default">
-      <caption>Wire, the builtin character</caption>
-      <image>https://raw.githubusercontent.com/mschabhuettl/bentwire/main/docs/gallery/wire.png</image>
+      <caption>A character speaking in its word balloon on a Plasma desktop</caption>
+      <image>https://raw.githubusercontent.com/mschabhuettl/bentwire/v0.19.0/docs/screenshots/say.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A question in an Office-style balloon with buttons</caption>
+      <image>https://raw.githubusercontent.com/mschabhuettl/bentwire/v0.19.0/docs/screenshots/ask.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The right-click menu</caption>
+      <image>https://raw.githubusercontent.com/mschabhuettl/bentwire/v0.19.0/docs/screenshots/menu-en.png</image>
     </screenshot>
   </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#c9dcf2</color>
+    <color type="primary" scheme_preference="dark">#1f3a5c</color>
+  </branding>
   <categories>
     <category>Utility</category>
   </categories>
