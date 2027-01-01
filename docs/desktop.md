@@ -117,7 +117,7 @@ CI runs the sway column on every push (Ubuntu's sway). Tested versions and resul
 | niri 26.04 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | - | - | - | ok | covers | ok |
 | cosmic 1.12.0 | ok | ok | ok | ok | ok | ok | - | - | - | - | - | - | - | - | - | ok | ok | ok | ok | - | - | - | ok | covers | ok |
 | river 0.5.2 | ok | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
-| hyprland 0.57.2 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | - | - | - | - | - | - | ok | covers | ok |
+| hyprland 0.57.2 | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | ok | - | - | - | ok | ok | ok | ok | ok | ok | - | ok | covers | ok |
 
 `ok` passed, `-` not run, **FAIL** failed; fullscreen: `covers` means the fullscreen
 window is drawn over the character (the B-WL-3 expectation), `under` that the character
@@ -135,11 +135,6 @@ stays above it. Why a check did not run or failed:
 - cosmic 1.12.0, two outputs: not run, one output only (nested in one window)
 - cosmic 1.12.0, move across: not run, one output only
 - river 0.5.2, show: not run, river closes layer surfaces unless its window manager binds river_layer_shell_v1 (none packaged); bentwired retries every 5 s (3 in 16 s, B-WL-2)
-- hyprland 0.57.2, scale 1.5: not run, the compositor did not answer the output configuration within 10 s
-- hyprland 0.57.2, scale 2: not run, the compositor did not answer the output configuration within 10 s
-- hyprland 0.57.2, scale 1: not run, the compositor did not answer the output configuration within 10 s
-- hyprland 0.57.2, two outputs: not run, one output only (nested in one window)
-- hyprland 0.57.2, move across: not run, one output only
 <!-- matrix:end -->
 
 What this means:
@@ -154,8 +149,11 @@ What this means:
   backend (aquamarine: `CBackend::create() failed!` without one; `vgem` is not enough). The
   matrix runs it on `vkms` with Mesa's software renderer on the primary node, in its own
   short runtime directory (its IPC socket lies four levels below it) and with libseat's
-  `noop` backend. There it does not answer an output configuration to scale 1.5, 2 or back
-  to 1 (wlr-randr waits for good; bounded to 10 s, NOT RUN), and vkms has one output.
+  `noop` backend, on the two-output device of `matrix-setup.sh`. It does not answer some
+  wlr-output-management configurations there (wlr-randr waits for good), so the matrix
+  sets scales through `hyprctl eval` (Lua `hl.monitor`). Hyprland only takes scales that
+  divide the mode: it turns 1.5 at 1280x720 into 1.6, and the "scale 1.5" column checks
+  1.6.
 - **cosmic-comp** nested has no virtual pointer protocol (no pointer checks) and one
   output; **niri** nested has one output.
 - **KWin** on `--virtual` (no vkms device) cannot take screenshots (no render node); the

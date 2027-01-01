@@ -44,7 +44,7 @@ if [ ! -d "$D" ]; then
     udevadm settle
 fi
 for i in 0 1; do chown "$user" "$D/connectors/n$i/status"; done
-# Also the module's own device (one output; Hyprland runs there).
+# Also the module's own device (one output).
 is_vkms() { case "$(readlink -f "$1/device")" in /sys/devices/faux/bentwire | /sys/devices/faux/vkms) ;; *) false ;; esac; }
 for c in /sys/class/drm/card[0-9]*; do
     case "$c" in *-*) continue ;; esac

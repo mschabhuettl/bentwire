@@ -209,21 +209,20 @@ niri | cosmic)
 hyprland)
     # Hyprland renders only on a DRM device, also headless or nested (aquamarine); without
     # a GPU, a vkms card the user can open does (Mesa's software renderer on its primary
-    # node), opened directly (libseat's noop backend, no seat in the container). The host
-    # loads vkms and grants access: sudo modprobe vkms; sudo setfacl -m u:$USER:rw
-    # /dev/dri/cardN.
+    # node), opened directly (libseat's noop backend, no seat in the container). It runs on
+    # the two-output vkms device of matrix-setup.sh.
     version_of "Hyprland --version"
-    CARD=$(vkms_card 1)
+    CARD=$(vkms_card 2)
     if [ -z "$CARD" ]; then
-        result start "NOT RUN" "no vkms DRM device this user can open (Hyprland renders only on a DRM device; sudo modprobe vkms and access to its /dev/dri/cardN)"
+        result start "NOT RUN" "no two-output vkms DRM device this user can open (Hyprland renders only on a DRM device; sudo scripts/desktop/matrix-setup.sh)"
         exit 77
     fi
     # Its IPC socket lies four levels below the runtime directory: $T/run is too long.
     COMP_RUNTIME=$(mktemp -d /tmp/bwh.XXXXXX)
     POD_EXTRA=(--device "$CARD" -v /run/udev:/run/udev:ro -v "$COMP_RUNTIME:$COMP_RUNTIME")
-    printf 'hl.monitor({ output = "", mode = "%dx%d", position = "0x0", scale = "1" })\n' $W $H >"$T/ccfg/hypr.lua"
+    printf 'hl.monitor({ output = "", mode = "%dx%d", position = "auto", scale = "1" })\n' $W $H >"$T/ccfg/hypr.lua"
     start_comp "env AQ_DRM_DEVICES=$CARD LIBSEAT_BACKEND=noop XDG_RUNTIME_DIR=$COMP_RUNTIME Hyprland -c '$T/ccfg/hypr.lua'"
-    SCALER=wlr-randr
+    SCALER=hyprctl
     ;;
 *)
     echo "unknown compositor $COMP"
@@ -568,8 +567,10 @@ fi
 set_scale() { # set_scale <output name> <scale>; 124 when the compositor does not answer
     case "$SCALER" in
     sway) swaymsg -q output "$1" scale "$2" ;;
-    # Hyprland 0.57 on vkms never answers some configurations (wlr-randr waits for good).
+    # Hyprland 0.57 on vkms never answers some wlr-output-management configurations
+    # (wlr-randr waits for good); its own IPC (hyprctl) does.
     wlr-randr) in_comp timeout 10 wlr-randr --output "$1" --scale "$2" ;;
+    hyprctl) in_comp timeout 10 hyprctl -i 0 eval "hl.monitor({ output = \"$1\", mode = \"${W}x$H\", position = \"auto\", scale = \"$2\" })" ;;
     kscreen) kscreen-doctor "output.$1.scale.$2" ;;
     niri) in_comp niri msg output "$1" scale "$2" ;;
     esac >>"$T/scaler.log" 2>&1
@@ -587,37 +588,45 @@ CID=$(snapval 's["backend"]["character"]["output"]')
 # origin <output id>: its current top-left (compositors with an automatic layout move
 # outputs when a scale changes).
 origin() { snapval "(lambda o: '%d %d' % (o['x'], o['y']))([o for o in s['outputs'] if o['id'] == $1][0])"; }
-for S in 1.25 1.5 2 1; do
+for R in 1.25 1.5 2 1; do
+    S=$R
     src=0
     [ -n "$NAME1" ] && { set_scale "$NAME1" "$S" || src=$?; }
     if [ "$src" = 124 ]; then
-        result "scale $S" "NOT RUN" "the compositor did not answer the output configuration within 10 s"
+        result "scale $R" "NOT RUN" "the compositor did not answer the output configuration within 10 s"
         continue
     elif [ -z "$NAME1" ] || [ "$src" != 0 ]; then
-        result "scale $S" "NOT RUN" "no way to set the output scale ($(tail -1 "$T/scaler.log" 2>/dev/null))"
+        result "scale $R" "NOT RUN" "no way to set the output scale ($(tail -1 "$T/scaler.log" 2>/dev/null))"
         continue
     fi
+    # Hyprland takes the nearest scale that divides the mode (1.6 for 1.5 at 1280x720).
+    NOTE=
+    if [ "$SCALER" = hyprctl ]; then
+        S=$(in_comp hyprctl -i 0 monitors -j | python3 -I -c 'import json, sys; print("%g" % round([m["scale"] for m in json.load(sys.stdin) if m["name"] == sys.argv[1]][0], 3))' "$NAME1")
+        # Its notice about the adjusted scale would be in the screenshot.
+        [ "$S" = "$R" ] || { NOTE=" (Hyprland took $S)"; in_comp hyprctl -i 0 dismissnotify >/dev/null; }
+    fi
     if ! wait_for 5 snap "abs([o for o in s['outputs'] if o['id'] == $CID][0]['scale'] - $S) < 0.01"; then
-        result "scale $S" FAIL "output scale not seen: $(snapval '[o["scale"] for o in s["outputs"]]')"
+        result "scale $R" FAIL "output scale not seen: $(snapval '[o["scale"] for o in s["outputs"]]')"
         continue
     fi
     read -r OX OY < <(origin "$CID")
     X=$((OX + 200)) Y=$((OY + 150))
     mv_to "$X" "$Y"
     if ! wait_for 5 snap "s['backend']['character']['output'] == $CID and $(expect_buffer "$S") and s['backend']['character']['buffer_attached']"; then
-        result "scale $S" FAIL "buffer $(snapval '(s["backend"]["character"]["buffer_scale"], s["backend"]["character"]["viewport"], s["backend"]["character"]["output"], s["outputs"], s["left"], s["top"])')"
+        result "scale $R" FAIL "buffer $(snapval '(s["backend"]["character"]["buffer_scale"], s["backend"]["character"]["viewport"], s["backend"]["character"]["output"], s["outputs"], s["left"], s["top"])')"
         continue
     fi
     if [ "$SCREEN" = 1 ]; then
         sleep 0.5
         read -r X0 Y0 X1 Y1 < <(python3 -I -c "s=$S; print(*(round(v * s) for v in ($X - $OX + 4, $Y - $OY + 4, $X - $OX + 28, $Y - $OY + 28)))")
         if shot "scale$S" "$NAME1" && bbox_near "$T/$SHOT-scale$S.ppm" "$X0" "$Y0" "$X1" "$Y1"; then
-            result "scale $S" ok "$(buffer_desc "$S"), on screen"
+            result "scale $R" ok "$(buffer_desc "$S"), on screen$NOTE"
         else
-            result "scale $S" FAIL "buffer right, not at ($X0,$Y0) on screen"
+            result "scale $R" FAIL "buffer right, not at ($X0,$Y0) on screen"
         fi
     else
-        result "scale $S" ok "$(buffer_desc "$S") (no screenshot)"
+        result "scale $R" ok "$(buffer_desc "$S") (no screenshot)$NOTE"
     fi
 done
 
