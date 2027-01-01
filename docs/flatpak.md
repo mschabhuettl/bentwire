@@ -215,11 +215,14 @@ decision or an exception request in the submission:
   domain of the app ID, here `bentwire.org`, which does not resolve. This is the owner's
   decision: register the domain and serve the verification token there, or take an ID
   such as `io.github.mschabhuettl.bentwire`. With another ID the daemon's bus name
-  `org.bentwire.Agent` needs `--own-name=org.bentwire.Agent`, and, as Flatpak exports only
-  D-Bus service files named after the app ID, the activation file for
-  `org.bentwire.Agent` would not be exported, so `bentwire` on the host would no longer
-  start the sandboxed daemon (from Flatpak's export rule, not tested here). The ID would
-  also change in the manifest, desktop file, metainfo, icon and licence paths.
+  `org.bentwire.Agent` needs `--own-name=org.bentwire.Agent` (a permission Flathub
+  reviews); D-Bus activation keeps working then. Tested with Flatpak 1.16.6 and a test app
+  `io.github.bwtest.App` carrying `share/dbus-1/services/org.bentwire.Agent.service`:
+  without `--own-name` `flatpak build-finish` drops it ("non-allowed export filename");
+  with it the file is exported, `StartServiceByName("org.bentwire.Agent")` on the host
+  starts the sandboxed app and returns 1, and the app becomes the name's primary owner.
+  The ID would also change in the manifest, desktop file, metainfo, icon and licence paths,
+  and the user's data moves to a new `~/.var/app/` directory.
 - `finish-args-only-wayland` (warning): bentwire is Wayland only by design (wlr-layer-shell,
   spec B-WL-2); an X11 socket would give it nothing to draw on. To be explained in the
   submission.
