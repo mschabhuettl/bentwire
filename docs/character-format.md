@@ -883,9 +883,16 @@ Ozzar streams). `bentwire-characters` only ships complete characters.
    unchanged; and how Office 97's `PlaySound` path treats a short final block or a sound
    shorter than one block (4 ACT sounds) was not analysed.
 2. **ACT rectangle scaling.** act-format 4.5 describes the MulDiv as truncating; Win32
-   `MulDiv` rounds to nearest. It only matters for rectangles that are not multiples of 15
-   logical units; the 48 zoomed placements in each Rocky file are the candidates. The
-   stretch filter and the window size mode are open in act-format 9.
+   `MulDiv` rounds to nearest. It matters for rectangles that are not multiples of 15
+   logical units. For the bitmap actors that is the Rocky files (45 poses each) and one
+   pose of Earl. For the vector actors it is most poses: over the 26 of the classics pack
+   (20,688 poses) rounding instead of truncating moves 21.9 % of the rectangle edges and
+   5.37 % of the drawn pixels at 1x (2.49 % at 2x), as much as the whole remaining
+   difference between bentwire's rasteriser and Wine's GDI (7.0 %). These counts were
+   measured by the classics pack's maintainer (issue #56) and not reproduced here. No
+   evidence shows which rule the original used, so 5.3 keeps truncation until a reference
+   (for example a screenshot of an actor with odd rectangles) settles it. The stretch
+   filter and the window size mode are open in act-format 9.
 3. **Mouth overlays outside the frame shape.** 50 of the 291 ACS overlays have opaque pixels
    (1,080 in total) where the frame itself is transparent. In Agent's region mode the window
    region is the frame's region, so these pixels would be cut off (acs-format 5.1). The
