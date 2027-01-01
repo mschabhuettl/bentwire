@@ -20,6 +20,7 @@ and the repository's `CLAUDE.md`:
 4. Desktop scenarios: `scripts/desktop/scenario.sh sway` and `scripts/desktop/scenario.sh kwin`;
    the compositor matrix `scripts/desktop/matrix-all.sh` (known failures are listed under the
    table in docs/desktop.md; a new one blocks the release); `scripts/hardware-test-check.sh`;
+   `scripts/memory-check.sh` (needs the classics pack);
    the soak for 3 hours, `scripts/soak.sh 10800`, after changes to the daemon's main loop,
    Wayland, sound or speech code.
 5. Flatpak: `scripts/flatpak-build.sh`, then `scripts/flatpak-check.sh BUNDLE` and
