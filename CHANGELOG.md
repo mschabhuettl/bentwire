@@ -16,6 +16,9 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ### Added
 
+- `scripts/flathub-prepare.sh`: the manifest of a Flathub submission, built from the
+  release tag; the metainfo has desktop screenshots and branding colours. Not submitted:
+  the app ID and its domain are still open (docs/flatpak.md, "Flathub").
 - Agent1 property `BalloonTheme` and `office_balloon.theme` in `Test1.Snapshot`: the
   balloon theme in use, so a pack can check that its theme is drawn (#58).
 
