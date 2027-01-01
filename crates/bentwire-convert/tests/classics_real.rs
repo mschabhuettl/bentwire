@@ -94,12 +94,23 @@ fn classics_pack_loads_and_is_reproducible() {
             why.join("\n")
         );
     }
-    for id in ids {
-        let a = std::fs::read(tmp.join(format!("{id}.bwc"))).unwrap();
-        let b = std::fs::read(pack.join(format!("{id}.bwc")))
-            .unwrap_or_else(|_| panic!("{id}.bwc not committed"));
-        assert!(a == b, "{id}.bwc differs from a fresh conversion");
-    }
+    // Compare all before failing, so one run names every character that changed.
+    let differ: Vec<String> = ids
+        .iter()
+        .filter(|id| {
+            let a = std::fs::read(tmp.join(format!("{id}.bwc"))).unwrap();
+            let b = std::fs::read(pack.join(format!("{id}.bwc")))
+                .unwrap_or_else(|_| panic!("{id}.bwc not committed"));
+            a != b
+        })
+        .map(|id| format!("{id}.bwc"))
+        .collect();
+    assert!(
+        differ.is_empty(),
+        "{} differ from a fresh conversion: {}",
+        differ.len(),
+        differ.join(", ")
+    );
     println!(
         "classics: {} characters load and regenerate byte-identically",
         committed.len()
