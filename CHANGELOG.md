@@ -7,6 +7,28 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Fixed
+
+- The daemon grew with every character switch: memory freed with a character stayed in
+  the allocator's per-thread pools. It now goes back to the system: after selecting all 61
+  characters of the classics pack twice, the daemon is back at 23 MB instead of 105 MB
+  (`scripts/memory-check.sh`).
+- Loading a character needs one copy of each sheet less at its peak: 400 MB instead of
+  490 MB for the largest classics character.
+- `scripts/screenshots.sh` waits for the Plasma panel in its final place and for the tray
+  icon to be drawn before the first still (#55).
+
+### Added
+
+- `scripts/memory-check.sh`: daemon memory across character switches.
+- The compositor matrix runs Hyprland with two outputs: two outputs with different
+  scales, moving across them, and the scales 1.5 (Hyprland takes 1.6), 2 and 1.
+
+### Documentation
+
+- docs/character-format.md, open point 2: the measured size of the ACT rectangle
+  scaling question (#56).
+
 ## [0.18.1] - 2027-01-01
 
 ### Fixed
