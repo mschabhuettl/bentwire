@@ -193,6 +193,9 @@ flatpak run --command=bentwire org.bentwire.Agent say hello   # starts the daemo
 flatpak run --command=bentwire org.bentwire.Agent characters install classics
 ```
 
+If flatpak itself was installed just now, log out and in once first: until then the session
+bus does not see the app's D-Bus service, and `say hello` answers "bentwired is not running".
+
 It works on KDE Plasma; sway hides layer-shell from sandboxed apps, so use a host install
 there (or the override in the docs). Permissions, how a host `bentwire` and the client hooks
 work with it, and what the sandbox leaves out (the notification bridge) are in

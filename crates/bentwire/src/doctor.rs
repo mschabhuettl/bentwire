@@ -60,6 +60,8 @@ pub struct Bus {
     pub item: bool,
     /// How many characters the running daemon lists (ListCharacters).
     pub characters: Option<usize>,
+    /// This CLI runs inside the Flatpak sandbox.
+    pub flatpak: bool,
 }
 
 /// Required globals besides layer-shell (B-WL-2).
@@ -160,7 +162,7 @@ pub fn checks(
     ) {
         (Some(n), Some(ver)) => format!("{n} ({ver})"),
         (Some(n), None) => n.to_string(),
-        _ => "unknown compositor".into(),
+        _ => "unknown".into(),
     };
     let desk = if s("XDG_CURRENT_DESKTOP").is_empty() {
         String::new()
@@ -471,7 +473,11 @@ fn bus_checks(v: &mut Vec<Check>, cli_version: &str, bus: &Bus) {
             None,
         ));
     } else {
-        v.push(check("daemon", Warning, "daemon not running and not D-Bus activatable", Some("Start bentwired yourself or install org.bentwire.Agent.service (see docs/desktop.md).")));
+        v.push(check("daemon", Warning, "daemon not running and not D-Bus activatable", Some(if !bus.flatpak {
+            "Start bentwired yourself or install org.bentwire.Agent.service (see docs/desktop.md)."
+        } else {
+            "The session bus does not see Flatpak's exported D-Bus services yet: log out and in once after installing flatpak."
+        })));
     }
     v.push(match (bus.watcher, bus.host) {
         (true, true) => check(
@@ -713,7 +719,8 @@ pub fn run(json_out: bool) -> u8 {
         Ok(p) => (Some(p), String::new()),
         Err(e) => (None, e),
     };
-    let bus = bus_info();
+    let mut bus = bus_info();
+    bus.flatpak = std::env::var_os("FLATPAK_ID").is_some();
     let v = checks(version, probe.as_ref(), &err, &bus);
     let out = if json_out {
         render_json(version, &v, probe.as_ref())
@@ -854,6 +861,29 @@ mod tests {
             c("theme").summary,
             "no Office balloon theme (the own look-alike is drawn)"
         );
+    }
+
+    /// In the Flatpak, a daemon that is not activatable means the session bus does not see
+    /// Flatpak's exported service files yet (flatpak installed, no new login since).
+    #[test]
+    fn b_doc_1_flatpak_not_activatable() {
+        let mut p = probe_fixture();
+        p["env"]["FLATPAK_ID"] = json!("org.bentwire.Agent");
+        p["wayland"]["compositor"] = json!(null);
+        let bus = Bus {
+            flatpak: true,
+            ..Bus::default()
+        };
+        let v = checks("1.0.0", Some(&p), "", &bus);
+        let c = |id: &str| v.iter().find(|c| c.id == id).unwrap();
+        assert!(
+            c("session").summary.ends_with(", compositor unknown"),
+            "{}",
+            c("session").summary
+        );
+        let hint = c("daemon").hint.as_deref().unwrap();
+        assert!(hint.contains("log out and in"), "{hint}");
+        assert!(!hint.contains("org.bentwire.Agent.service"), "{hint}");
     }
 
     #[test]
