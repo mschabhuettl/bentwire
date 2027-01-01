@@ -99,20 +99,24 @@ impl From<zbus::Error> for Fail {
                 {
                     Fail::Exit(1, Some("bentwired is not running".into()))
                 } else if name == "org.freedesktop.DBus.Error.NoReply" {
-                    // Activated without a compositor, it owns the name and then exits.
-                    Fail::Exit(
-                        1,
-                        Some(
-                            "bentwired exited before it answered; `bentwire doctor` tells why"
-                                .into(),
-                        ),
-                    )
+                    Fail::Exit(1, Some(no_reply(&msg.unwrap_or_default())))
                 } else {
                     Fail::Dbus(name, msg.unwrap_or_default())
                 }
             }
             Err(other) => Fail::Dbus("bentwire.Error.DBus".into(), other.to_string()),
         }
+    }
+}
+
+/// NoReply: dbus-daemon says "disconnected" when the daemon exited before it answered
+/// (activated without a compositor, it owns the name and then exits); otherwise the reply
+/// timed out and the daemon may still be running.
+fn no_reply(msg: &str) -> String {
+    if msg.contains("disconnected") {
+        "bentwired exited before it answered; `bentwire doctor` tells why".into()
+    } else {
+        format!("bentwired did not answer ({msg}); `bentwire doctor` tells more")
     }
 }
 
@@ -896,6 +900,19 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spec_5_5_no_reply_tells_exit_from_timeout() {
+        let exited = no_reply("Message recipient disconnected from message bus without replying");
+        assert!(
+            exited.starts_with("bentwired exited before it answered"),
+            "{exited}"
+        );
+        // A stopped or stuck daemon: the bus's reply timeout, the daemon may still run.
+        let timeout = no_reply("Did not receive a reply. Possible causes include: ...");
+        assert!(!timeout.contains("exited"), "{timeout}");
+        assert!(timeout.contains("Did not receive a reply"), "{timeout}");
+    }
 
     #[test]
     fn spec_5_5_select_hints() {
