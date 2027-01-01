@@ -177,6 +177,9 @@ track the current state.
 - The balloon theme in use is visible over D-Bus (`BalloonTheme`, Snapshot); `bentwire
   doctor` reports what the running daemon has (#58).
 - Flathub submission prepared up to the app ID decision (`scripts/flathub-prepare.sh`).
+- 0.20.1: what a first-time user meets, checked from each package in a fresh container; the
+  README names the build dependencies, the CLI names a daemon that exits before answering,
+  `doctor` in the Flatpak points to a new login.
 
 ## Next
 

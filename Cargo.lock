@@ -16,14 +16,14 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "agent-fixtures"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "sha2",
 ]
 
 [[package]]
 name = "agent-formats"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "agent-fixtures",
  "serde_json",
@@ -131,7 +131,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "bentwire"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "bentwire-character",
  "bentwire-convert",
@@ -147,7 +147,7 @@ dependencies = [
 
 [[package]]
 name = "bentwire-character"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "agent-fixtures",
  "claxon",
@@ -165,7 +165,7 @@ dependencies = [
 
 [[package]]
 name = "bentwire-convert"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "agent-fixtures",
  "agent-formats",
@@ -180,11 +180,11 @@ dependencies = [
 
 [[package]]
 name = "bentwire-core"
-version = "0.20.0"
+version = "0.20.1"
 
 [[package]]
 name = "bentwire-mqtt"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "futures-util",
  "libc",
@@ -197,7 +197,7 @@ dependencies = [
 
 [[package]]
 name = "bentwire-notify"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "bentwire-core",
  "futures-util",
@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "bentwire-render"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "ab_glyph_rasterizer",
  "bentwire-character",
@@ -223,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "bentwired"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "agent-fixtures",
  "bentwire-character",
