@@ -7,7 +7,7 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
-## [0.20.1] - 2027-01-01
+## [0.20.1] - 2027-01-02
 
 ### Fixed
 
@@ -17,6 +17,9 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 - `bentwire doctor` in the Flatpak no longer suggests installing `org.bentwire.Agent.service`
   when the daemon is not activatable; it says to log in again after installing flatpak. A
   compositor it cannot name shows as "compositor unknown".
+- `--wait` against `bentwired --headless` waits for the fake clock, which only
+  `org.bentwire.Test1.Advance` moves on; on a terminal the CLI now says so, and the man
+  pages describe it.
 
 ## [0.20.0] - 2027-01-01
 

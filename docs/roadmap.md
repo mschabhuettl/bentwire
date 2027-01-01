@@ -179,7 +179,7 @@ track the current state.
 - Flathub submission prepared up to the app ID decision (`scripts/flathub-prepare.sh`).
 - 0.20.1: what a first-time user meets, checked from each package in a fresh container; the
   README names the build dependencies, the CLI names a daemon that exits before answering,
-  `doctor` in the Flatpak points to a new login.
+  `doctor` in the Flatpak points to a new login, `--wait` on the headless fake clock is named.
 
 ## Next
 
