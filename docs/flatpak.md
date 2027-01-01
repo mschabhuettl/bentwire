@@ -224,5 +224,10 @@ decision or an exception request in the submission:
   spec B-WL-2); an X11 socket would give it nothing to draw on. To be explained in the
   submission.
 
+On the built repository (`flatpak-builder-lint repo target/flatpak/repo`) it adds
+`appstream-external-screenshot-url` and `appstream-screenshots-not-mirrored-in-ostree`:
+Flathub's own build mirrors the screenshots to `dl.flathub.org/media`, a local build
+cannot.
+
 Still open besides the ID: the review of the permissions above (in particular
 `--share=network`) by Flathub, and the submission itself.
