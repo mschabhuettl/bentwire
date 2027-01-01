@@ -182,16 +182,15 @@ impl CharacterLoader for Loader {
             .filter(|(_, m)| Arc::strong_count(m) == 1)
             .map(|(k, _)| k.clone())
             .collect();
-        let dropped = !unused.is_empty();
-        for k in unused {
-            lib.models.remove(&k);
-            lib.loaded.remove(&k);
+        for k in &unused {
+            lib.models.remove(k);
+            lib.loaded.remove(k);
         }
         // Loads and sheet cache writes run in threads, so freed sheets stay as free pages
         // in glibc's per-thread arenas and the daemon grows with every switch; hand them
         // back (scripts/memory-check.sh).
         #[cfg(target_env = "gnu")]
-        if dropped {
+        if !unused.is_empty() {
             // SAFETY: malloc_trim has no preconditions.
             unsafe { libc::malloc_trim(0) };
         }

@@ -40,18 +40,19 @@ select_id() { timeout 60 "$BIN/bentwire" select "$1" >/dev/null || { echo "FAIL:
 settled_rss() { # VmRSS once the sheet cache writes are done
     # The cache (512 MB) holds only part of the pack, so the second round decodes again;
     # a background write keeps its sheet until the file is written: wait until there is
-    # no temp file for 1 s (at most 30 s).
+    # no temp file for 1 s (at most 30 s, else fail).
     local quiet=0
     for _ in $(seq 60); do
         if [ -z "$(find "$XDG_CACHE_HOME" -name '*.tmp' 2>/dev/null)" ]; then
             quiet=$((quiet + 1))
-            [ "$quiet" -ge 2 ] && break
+            [ "$quiet" -ge 2 ] && { kb VmRSS; return; }
         else
             quiet=0
         fi
         sleep 0.5
     done
-    kb VmRSS
+    echo "FAIL: sheet cache writes still running after 30 s" >&2
+    return 1
 }
 "$BIN/bentwired" --headless --no-audio --no-tray --characters "$PACK" >"$T/bentwired.log" 2>&1 &
 P=$!
@@ -73,7 +74,8 @@ for round in 1 2; do
         h=$(kb VmHWM) || exit 1
         [ "$h" -gt "$peak" ] && peak=$h at=$c
     done
-    echo "round $round: VmRSS $(settled_rss) kB, highest VmHWM $peak kB (selecting $at)"
+    r=$(settled_rss) || exit 1
+    echo "round $round: VmRSS $r kB, highest VmHWM $peak kB (selecting $at)"
 done
 select_id "$small2"
 select_id "$small"
