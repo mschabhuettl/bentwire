@@ -420,6 +420,27 @@ fn spec_5_5_cli_not_running() {
 }
 
 #[test]
+fn spec_5_5_cli_daemon_exits_before_answering() {
+    // Activated without a compositor, bentwired owns the name and then exits: the CLI names
+    // that and points to doctor instead of printing the raw NoReply error.
+    let e = Env::new("noreply");
+    std::fs::write(
+        e.dir.join("services/org.bentwire.Agent.service"),
+        format!(
+            "[D-BUS Service]\nName=org.bentwire.Agent\nExec=/usr/bin/env WAYLAND_DISPLAY=bentwire-no-such-display {} --no-audio --no-tray --characters {}\n",
+            daemon_bin().display(),
+            fixtures().display()
+        ),
+    )
+    .unwrap();
+    let (code, _, se) = out(&e.cli(&["status"]));
+    assert_eq!(code, 1, "{se}");
+    assert!(se.contains("bentwired exited before it answered"), "{se}");
+    assert!(se.contains("bentwire doctor"), "{se}");
+    assert!(!se.contains("NoReply"), "{se}");
+}
+
+#[test]
 fn b_run_1_dbus_activation_starts_the_daemon() {
     let e = Env::new("activ");
     let fx = fixtures();

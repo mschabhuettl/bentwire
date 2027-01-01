@@ -7,6 +7,12 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+### Fixed
+
+- When D-Bus activation starts bentwired but it exits before answering (no Wayland
+  compositor, for example), the CLI says so and points to `bentwire doctor` instead of
+  printing the raw `org.freedesktop.DBus.Error.NoReply` error.
+
 ## [0.20.0] - 2027-01-01
 
 ### Changed

@@ -98,6 +98,15 @@ impl From<zbus::Error> for Fail {
                     || name == "org.freedesktop.DBus.Error.NameHasNoOwner"
                 {
                     Fail::Exit(1, Some("bentwired is not running".into()))
+                } else if name == "org.freedesktop.DBus.Error.NoReply" {
+                    // Activated without a compositor, it owns the name and then exits.
+                    Fail::Exit(
+                        1,
+                        Some(
+                            "bentwired exited before it answered; `bentwire doctor` tells why"
+                                .into(),
+                        ),
+                    )
                 } else {
                     Fail::Dbus(name, msg.unwrap_or_default())
                 }

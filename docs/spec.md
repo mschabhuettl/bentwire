@@ -2480,7 +2480,9 @@ Request reasons (in `RequestComplete`):
 ### 5.5 CLI `bentwire`
 
 The CLI is a thin client of the API. Without a running daemon it relies on D-Bus
-activation. If that also fails, it prints `bentwired is not running` and exits 1.
+activation. If that also fails, it prints `bentwired is not running` and exits 1. If the
+activated daemon exits before it answers (no Wayland compositor), it prints `bentwired exited
+before it answered` with a pointer to `bentwire doctor` and exits 1.
 
 | Command | Maps to | Output |
 |---|---|---|
