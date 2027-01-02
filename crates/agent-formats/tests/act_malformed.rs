@@ -230,3 +230,24 @@ fn act_transition_check_time() {
     assert_eq!(f.transitions.len(), 60_000);
     assert!(took.as_secs_f64() < 2.0, "took {took:?}");
 }
+
+/// A bitmap of width 0 and a huge height is rejected rather than walked row by row.
+#[test]
+fn act_bitmap_height_limit() {
+    let mut plain = Vec::new();
+    for v in [0u32, u32::MAX, 2] {
+        plain.extend_from_slice(&v.to_le_bytes());
+    }
+    let mut blob = b"DCIK".to_vec();
+    blob.extend_from_slice(&(plain.len() as u32).to_le_bytes());
+    blob.extend_from_slice(&agent_fixtures::common::lz_compress(&plain, true));
+    let mut a = bitmap_actor();
+    a.payloads.push(PayloadSpec::Wmf(blob)); // written verbatim
+    let d = a.to_bytes();
+    let t = std::time::Instant::now();
+    let r = act::parse(&d);
+    let took = t.elapsed();
+    let e = r.unwrap_err().to_string();
+    assert!(e.contains("too large"), "{e}");
+    assert!(took.as_secs_f64() < 2.0, "took {took:?}");
+}

@@ -691,8 +691,9 @@ fn decode_image(im: &[u8], budget: &mut Budget) -> Result<Bitmap, String> {
     let h = height as usize;
     let stride = w.checked_add(3).ok_or("width overflow")? & !3;
     let need = stride.checked_mul(h).ok_or("size overflow")?;
-    // The largest sample bitmap has 21,000 bytes; the cap is the ACS image limit.
-    if need > MAX_IMAGE {
+    // The largest sample bitmap has 21,000 bytes; the cap is the ACS image limit. The height
+    // is capped too, as rows of width 0 take no bytes.
+    if need > MAX_IMAGE || h > MAX_IMAGE {
         return Err(format!("{width}x{height} too large"));
     }
     budget.take(need + w * h).map_err(|e| e.to_string())?;
