@@ -489,7 +489,11 @@ impl Output for Device {
 /// 30 lines when there is no sound card, and again at every sound the daemon tries to play.
 /// While a device is opened its messages are counted instead, and the first is kept; the
 /// error of a failed open names them. Afterwards libasound's own handler is back, so
-/// messages of a playing stream still reach stderr.
+/// messages of a playing stream still reach stderr. The handler cannot read a message's
+/// text (see `Handler`), so with debug logging on (`RUST_LOG=debug`) it is not set and
+/// libasound prints everything itself. The handler is global: opens of the sound and the
+/// speech output take turns, and a message of the other output's playing stream during
+/// an open is counted with it.
 mod alsa_messages {
     use std::ffi::{CStr, c_char, c_int};
     use std::sync::Mutex;
@@ -503,8 +507,10 @@ mod alsa_messages {
         fn snd_lib_error_set_handler(handler: Option<Handler>) -> c_int;
     }
 
-    /// Count and first message of the open in progress (only the audio thread opens).
+    /// Count and first message of the open in progress.
     static SEEN: Mutex<(usize, Option<String>)> = Mutex::new((0, None));
+    /// Held for a whole open: the sound and the speech output open on their own threads.
+    static OPENING: Mutex<()> = Mutex::new(());
 
     unsafe extern "C" fn collect(
         file: *const c_char,
@@ -535,6 +541,10 @@ mod alsa_messages {
     /// Runs `f` with libasound's messages collected; returns them as a suffix for an
     /// error ("" when there were none).
     pub fn collected<T>(f: impl FnOnce() -> T) -> (T, String) {
+        let _turn = OPENING.lock().unwrap_or_else(|e| e.into_inner());
+        if log::log_enabled!(log::Level::Debug) {
+            return (f(), String::new());
+        }
         *SEEN.lock().unwrap_or_else(|e| e.into_inner()) = (0, None);
         // SAFETY: the handler only records; null restores libasound's default one.
         unsafe { snd_lib_error_set_handler(Some(collect)) };
@@ -543,7 +553,7 @@ mod alsa_messages {
         let (n, first) = std::mem::take(&mut *SEEN.lock().unwrap_or_else(|e| e.into_inner()));
         let note = match first {
             Some(first) => format!(
-                " ({n} ALSA library message{}, the first from {first})",
+                " ({n} ALSA library message{}, the first from {first}; RUST_LOG=debug prints them)",
                 if n == 1 { "" } else { "s" }
             ),
             None => String::new(),

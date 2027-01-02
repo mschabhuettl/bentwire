@@ -11,8 +11,9 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 - Without a sound card, libasound printed about 30 lines to stderr (the journal) at every
   sound the daemon tried to play. While a device is opened its messages are now collected:
-  the one warning of a failed open names how many there were and the first. A playing
-  stream's messages still reach stderr.
+  the one warning of a failed open names how many there were and where the first came
+  from; `RUST_LOG=debug` prints them in full as before. A playing stream's messages still
+  reach stderr.
 
 ## [0.20.1] - 2027-01-02
 
