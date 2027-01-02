@@ -230,6 +230,13 @@ pub fn decode_png(bytes: &[u8]) -> Result<Image, Error> {
             .collect();
         (plte, i.trns.as_ref().map(|t| t.to_vec()), i.bit_depth as u8)
     };
+    // PNG allows at most 256 palette entries; the decoder does not check.
+    if plte.len() > 256 {
+        return Err(Error::Image(format!(
+            "{} palette entries, PNG allows 256",
+            plte.len()
+        )));
+    }
     let mut buf = vec![0; r.output_buffer_size()];
     let fi = r.next_frame(&mut buf).map_err(e)?;
     let (w, h) = (fi.width, fi.height);

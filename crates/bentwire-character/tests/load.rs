@@ -351,6 +351,50 @@ frames = [{ ms = 10, layers = ["a:0"] }]
 }
 
 /// A-CHAR-4: hostile sizes are rejected or ignored, never a panic (review findings).
+/// `png` with its PLTE chunk replaced by one of `n` entries (valid CRC).
+fn with_palette_entries(png: &[u8], n: usize) -> Vec<u8> {
+    let mut out = png[..8].to_vec();
+    let mut i = 8;
+    while i + 8 <= png.len() {
+        let len = u32::from_be_bytes(png[i..i + 4].try_into().unwrap()) as usize;
+        let kind = &png[i + 4..i + 8];
+        let end = i + 12 + len;
+        if kind == b"PLTE" {
+            let data: Vec<u8> = (0..n * 3).map(|k| k as u8).collect();
+            let mut chunk = b"PLTE".to_vec();
+            chunk.extend_from_slice(&data);
+            out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            out.extend_from_slice(&chunk);
+            out.extend_from_slice(&crc32fast::hash(&chunk).to_be_bytes());
+        } else {
+            out.extend_from_slice(&png[i..end]);
+        }
+        i = end;
+    }
+    out
+}
+
+/// A-CHAR-4: palettes are checked against the PNG limit of 256 entries.
+#[test]
+fn indexed_palette_length_is_checked() {
+    let d = tmp("plte");
+    std::fs::create_dir_all(d.join("sheets")).unwrap();
+    let ok = png_indexed(2, 1, &[0, 1], &[[1, 2, 3]; 256], None);
+    std::fs::write(d.join("sheets/a.png"), with_palette_entries(&ok, 300)).unwrap();
+    std::fs::write(
+        d.join("character.toml"),
+        "format = 1\nfamily = \"agent\"\n[character]\ncanvas = [1, 1]\n[[sheets]]\nid = \"a\"\nfile = \"sheets/a.png\"\ncell = [1, 1]\ncount = 2\n[[animations]]\nname = \"A\"\nframes = [{ ms = 10, layers = [\"a:1\"] }]\n",
+    )
+    .unwrap();
+    let c = Character::load(&d).unwrap();
+    assert!(!c.is_available("A"));
+    assert!(
+        c.warnings.iter().any(|w| w.contains("palette")),
+        "{:?}",
+        c.warnings
+    );
+}
+
 #[test]
 fn hostile_sizes_do_not_panic() {
     let base = |sheet: &str| {

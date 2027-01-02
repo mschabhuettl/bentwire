@@ -800,7 +800,9 @@ impl App {
 /// A-THEME-1: the balloon theme in `dir`, if any loads.
 pub fn load_theme(dir: Option<&std::path::Path>) -> Option<Theme> {
     let dir = dir?;
-    Theme::load(dir)
+    // The theme loader rejects hostile files; a panic it missed still only drops the theme.
+    std::panic::catch_unwind(|| Theme::load(dir))
+        .unwrap_or_else(|_| Err(bentwire_render::theme::ThemeError("loader panicked".into())))
         .map_err(|e| log::warn!("balloon theme {}: {}", dir.display(), e.0))
         .ok()
 }

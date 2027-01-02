@@ -1299,6 +1299,79 @@ fn spec_5_2_list_characters_with_nul_in_character_data() {
 /// A-THEME-1, #58: the balloon theme in use is named by Test1.Snapshot
 /// (`office_balloon.theme`) and by the Agent1 property `BalloonTheme`; without one both
 /// say so (null, empty).
+/// An indexed PNG of 2x1 pixels whose PLTE has `n` entries (PNG allows 256).
+fn indexed_png_with_palette(n: usize) -> Vec<u8> {
+    let mut ok = Vec::new();
+    {
+        let mut e = png::Encoder::new(&mut ok, 2, 1);
+        e.set_color(png::ColorType::Indexed);
+        e.set_depth(png::BitDepth::Eight);
+        e.set_palette(vec![7; 256 * 3]);
+        e.write_header().unwrap().write_image_data(&[0, 1]).unwrap();
+    }
+    let mut out = ok[..8].to_vec();
+    let mut i = 8;
+    while i + 8 <= ok.len() {
+        let len = u32::from_be_bytes(ok[i..i + 4].try_into().unwrap()) as usize;
+        let end = i + 12 + len;
+        if &ok[i + 4..i + 8] == b"PLTE" {
+            let mut chunk = b"PLTE".to_vec();
+            chunk.extend((0..n * 3).map(|k| k as u8));
+            out.extend_from_slice(&((n * 3) as u32).to_be_bytes());
+            out.extend_from_slice(&chunk);
+            out.extend_from_slice(&crc32fast::hash(&chunk).to_be_bytes());
+        } else {
+            out.extend_from_slice(&ok[i..end]);
+        }
+        i = end;
+    }
+    out
+}
+
+/// A-CHAR-4, A-THEME-1: a theme and a character whose pictures break the PNG palette
+/// limit are skipped with a warning; the daemon starts and keeps answering.
+#[test]
+fn a_char_4_pack_with_broken_pictures_is_skipped() {
+    let mut e = Env::new("pngpack");
+    let packs = e.dir.join("packs/characters");
+    let pack = packs.join("ppack");
+    let theme = pack.join("balloon-themes/synth");
+    let chr = pack.join("pchar");
+    std::fs::create_dir_all(&theme).unwrap();
+    std::fs::create_dir_all(chr.join("sheets")).unwrap();
+    std::fs::write(
+        pack.join("pack.toml"),
+        "name = \"png test\"\nlicence = \"CC0\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        theme.join("theme.toml"),
+        "format = 1\nname = \"Synthetic\"\n[buttons.small]\nleft = \"l.png\"\nmiddle = \"l.png\"\n\
+         right = \"l.png\"\nframes = [\"normal\"]\n",
+    )
+    .unwrap();
+    std::fs::write(theme.join("l.png"), indexed_png_with_palette(300)).unwrap();
+    std::fs::write(
+        chr.join("character.toml"),
+        "format = 1\nfamily = \"agent\"\n[character]\ncanvas = [1, 1]\n[[sheets]]\nid = \"a\"\n\
+         file = \"sheets/a.png\"\ncell = [1, 1]\ncount = 2\n[states]\nShowing = [\"Show\"]\n\
+         [[animations]]\nname = \"Show\"\nframes = [{ ms = 10, layers = [\"a:1\"] }]\n",
+    )
+    .unwrap();
+    std::fs::write(chr.join("sheets/a.png"), indexed_png_with_palette(300)).unwrap();
+    e.start(&["--characters", packs.to_str().unwrap()]);
+    e.advance(1000);
+    let prop = String::try_from(e.prop(AGENT, AGENT_IF, "BalloonTheme")).unwrap();
+    assert_eq!(prop, "");
+    let _ = out(&e.cli(&["select", "pchar"]));
+    e.advance(1000);
+    let c = e.client();
+    open_ask(&e, &c, "modal");
+    e.advance(500);
+    assert_eq!(out(&e.cli(&["status"])).0, 0);
+    assert!(e.name_owned());
+}
+
 #[test]
 fn a_theme_1_snapshot_and_property_name_the_theme() {
     use bentwire_render::canvas::RgbaImage;

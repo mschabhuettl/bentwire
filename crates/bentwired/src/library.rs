@@ -145,10 +145,13 @@ impl Library {
 }
 
 fn load_character(path: &Path, sheets: Option<&SheetCache>) -> Result<Character, String> {
-    match sheets {
+    // A-CHAR-4: the loader rejects hostile files; a panic it missed still only fails this
+    // character, not the daemon.
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match sheets {
         Some(s) => Character::load_with(path, &mut |file, png| s.decode(path, file, png)),
         None => Character::load(path),
-    }
+    }))
+    .unwrap_or_else(|_| Err(bentwire_character::Error::Image("loader panicked".into())))
     .map_err(|e| format!("{}: {e}", path.display()))
 }
 

@@ -99,6 +99,15 @@ pub fn load_png(path: &Path) -> Result<RgbaImage, ThemeError> {
     let mut dec = png::Decoder::new(std::io::BufReader::new(file));
     dec.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = dec.read_info().map_err(|e| err(&e))?;
+    // PNG allows at most 256 palette entries; png's expansion indexes past a longer one.
+    if reader
+        .info()
+        .palette
+        .as_ref()
+        .is_some_and(|p| p.len() > 256 * 3)
+    {
+        return Err(err(&"more than 256 palette entries"));
+    }
     let mut buf = vec![0; reader.output_buffer_size()];
     let info = reader.next_frame(&mut buf).map_err(|e| err(&e))?;
     let px = (info.width * info.height) as usize;

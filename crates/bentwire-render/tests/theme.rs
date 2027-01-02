@@ -233,3 +233,67 @@ fn r_ob_11_r_ob_10_themed_focus_and_disabled_caption() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// CRC-32 of PNG chunks (the test builds one chunk by hand).
+fn crc32(data: &[u8]) -> u32 {
+    let mut c = !0u32;
+    for &b in data {
+        c ^= b as u32;
+        for _ in 0..8 {
+            c = if c & 1 != 0 {
+                0xEDB8_8320 ^ (c >> 1)
+            } else {
+                c >> 1
+            };
+        }
+    }
+    !c
+}
+
+/// A-CHAR-4: theme pictures are checked against the PNG limit of 256 palette entries.
+#[test]
+fn a_theme_1_palette_length_is_checked() {
+    let mut png_bytes = Vec::new();
+    {
+        let mut e = png::Encoder::new(&mut png_bytes, 2, 1);
+        e.set_color(png::ColorType::Indexed);
+        e.set_depth(png::BitDepth::Eight);
+        e.set_palette(vec![7; 256 * 3]);
+        e.write_header().unwrap().write_image_data(&[0, 1]).unwrap();
+    }
+    // Replace PLTE by one of 300 entries.
+    let mut out = png_bytes[..8].to_vec();
+    let mut i = 8;
+    while i + 8 <= png_bytes.len() {
+        let len = u32::from_be_bytes(png_bytes[i..i + 4].try_into().unwrap()) as usize;
+        let end = i + 12 + len;
+        if &png_bytes[i + 4..i + 8] == b"PLTE" {
+            let mut chunk = b"PLTE".to_vec();
+            chunk.extend((0..900).map(|k| k as u8));
+            out.extend_from_slice(&900u32.to_be_bytes());
+            out.extend_from_slice(&chunk);
+            out.extend_from_slice(&crc32(&chunk).to_be_bytes());
+        } else {
+            out.extend_from_slice(&png_bytes[i..end]);
+        }
+        i = end;
+    }
+    let dir = theme_dir("plte");
+    let p = dir.join("p.png");
+    std::fs::write(&p, out).unwrap();
+    assert!(bentwire_render::theme::load_png(&p).is_err());
+    // A short palette with an index beyond it loads or fails, but does not panic.
+    let mut short = Vec::new();
+    {
+        let mut e = png::Encoder::new(&mut short, 2, 1);
+        e.set_color(png::ColorType::Indexed);
+        e.set_depth(png::BitDepth::Eight);
+        e.set_palette(vec![7; 2 * 3]);
+        e.write_header()
+            .unwrap()
+            .write_image_data(&[0, 200])
+            .unwrap();
+    }
+    std::fs::write(&p, short).unwrap();
+    let _ = bentwire_render::theme::load_png(&p);
+}
