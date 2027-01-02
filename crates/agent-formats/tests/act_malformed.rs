@@ -1,8 +1,11 @@
 //! Malformed ACT input yields `Err`, never a panic (act-format 4): deterministic mutations
-//! (truncation, bit flips, extreme values, insertions, deletions) of every ACT fixture.
-//! `BENTWIRE_FUZZ_ROUNDS` raises the number of mutants per fixture (default 1500).
+//! (truncation, bit flips, extreme values, insertions, deletions) of every ACT fixture, and a
+//! sweep that sets the u16 or u32 at each offset to an extreme value. A case that takes longer
+//! than [`CASE_LIMIT`] fails too. `BENTWIRE_FUZZ_ROUNDS` raises the number of mutants per
+//! fixture (default 1500).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::time::{Duration, Instant};
 
 use agent_fixtures::act::{PayloadSpec, bitmap_actor, bob_actor, wmf_actor};
 use agent_formats::act;
@@ -63,8 +66,12 @@ fn rounds() -> usize {
         .unwrap_or(1500)
 }
 
+/// Longest time one case may take (the fixtures parse in milliseconds).
+const CASE_LIMIT: Duration = Duration::from_secs(2);
+
 fn fuzz(name: &str, data: &[u8]) {
     let run = |what: String, d: &[u8]| {
+        let t = Instant::now();
         if catch_unwind(AssertUnwindSafe(|| {
             let _ = act::parse(d);
         }))
@@ -72,10 +79,22 @@ fn fuzz(name: &str, data: &[u8]) {
         {
             panic!("{name}: panic on {what}");
         }
+        let took = t.elapsed();
+        assert!(took < CASE_LIMIT, "{name}: {what} took {took:?}");
     };
     run("original".into(), data);
     for n in (0..data.len()).step_by((data.len() / 300).max(1)) {
         run(format!("truncation to {n}"), &data[..n]);
+    }
+    // every offset set to a little-endian u16 0, 1, 0xFFFF or u32 0xFFFFFFFF
+    let mut d = data.to_vec();
+    for i in 0..data.len() {
+        for v in [&[0u8, 0][..], &[1, 0], &[0xFF, 0xFF], &[0xFF; 4]] {
+            let n = v.len().min(d.len() - i);
+            d[i..i + n].copy_from_slice(&v[..n]);
+            run(format!("{v:02x?} at offset {i}"), &d);
+            d[i..i + n].copy_from_slice(&data[i..i + n]);
+        }
     }
     let mut rng = Rng(data.len() as u64 ^ 0xAC7);
     let mut errs = 0;

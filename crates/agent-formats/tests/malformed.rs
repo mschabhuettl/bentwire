@@ -1,7 +1,11 @@
 //! Malformed input yields `Err`, never a panic: a deterministic mutation loop (truncation,
-//! bit flips, extreme values, insertions) over every fixture kind.
+//! bit flips, extreme values, insertions) over every fixture kind, and a sweep that sets the
+//! u16 or u32 at each offset of the structure-dense inputs to an extreme value. A case that
+//! takes longer than [`CASE_LIMIT`] fails too.
 
+use std::ops::Range;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::time::{Duration, Instant};
 
 use agent_fixtures::common::Compression;
 use agent_formats::acf::{Aca, AcaAnimation, Acf, AcfCharacter};
@@ -25,14 +29,39 @@ impl Rng {
     }
 }
 
-/// Runs `parse` on `rounds` mutants of `data` (plus every prefix at a stride) and fails with
-/// the mutation that panicked.
-fn fuzz(name: &str, data: &[u8], rounds: usize, parse: &dyn Fn(&[u8])) {
-    let run = |what: String, d: &[u8]| {
-        if catch_unwind(AssertUnwindSafe(|| parse(d))).is_err() {
-            panic!("{name}: panic on {what}");
+/// Longest time one case may take (the fixtures parse in milliseconds); a slower case points
+/// at work that grows faster than the input.
+const CASE_LIMIT: Duration = Duration::from_secs(2);
+
+/// Runs `parse` on `d`; fails if it panics or takes longer than [`CASE_LIMIT`].
+fn check(name: &str, what: &str, d: &[u8], parse: &dyn Fn(&[u8])) {
+    let t = Instant::now();
+    if catch_unwind(AssertUnwindSafe(|| parse(d))).is_err() {
+        panic!("{name}: panic on {what}");
+    }
+    let took = t.elapsed();
+    assert!(took < CASE_LIMIT, "{name}: {what} took {took:?}");
+}
+
+/// Sets the little-endian u16 or u32 at each offset in `range` of `data` to 0, 1, 0xFFFF or
+/// 0xFFFFFFFF in turn, so that every count, size and offset field there meets those values.
+fn sweep(name: &str, data: &[u8], range: Range<usize>, parse: &dyn Fn(&[u8])) {
+    const VALUES: [&[u8]; 4] = [&[0, 0], &[1, 0], &[0xFF, 0xFF], &[0xFF; 4]];
+    let mut d = data.to_vec();
+    for i in range {
+        for v in VALUES {
+            let n = v.len().min(d.len() - i);
+            d[i..i + n].copy_from_slice(&v[..n]);
+            check(name, &format!("{v:02x?} at offset {i}"), &d, parse);
+            d[i..i + n].copy_from_slice(&data[i..i + n]);
         }
-    };
+    }
+}
+
+/// Runs `parse` on `rounds` mutants of `data` (plus every prefix at a stride) and fails with
+/// the mutation that panicked or took too long.
+fn fuzz(name: &str, data: &[u8], rounds: usize, parse: &dyn Fn(&[u8])) {
+    let run = |what: String, d: &[u8]| check(name, &what, d, parse);
     run("original".into(), data);
     let step = (data.len() / 300).max(1);
     for n in (0..data.len()).step_by(step) {
@@ -100,7 +129,11 @@ fn acs_malformed_never_panics() {
         }
     }
     s.palette.truncate(4);
-    fuzz("acs small", &s.write(), rounds() * 3, &|d| {
+    let small = s.write();
+    fuzz("acs small", &small, rounds() * 3, &|d| {
+        let _ = Acs::parse(d);
+    });
+    sweep("acs small", &small, 0..small.len(), &|d| {
         let _ = Acs::parse(d);
     });
 }
@@ -114,13 +147,23 @@ fn acf_and_aca_malformed_never_panic() {
         fuzz("acf file", &acf, rounds() / 3, &|d| {
             let _ = Acf::parse(d);
         });
+        sweep("acf file", &acf, 0..16, &|d| {
+            let _ = Acf::parse(d);
+        });
         let body = s.body();
         fuzz("acf body", &body, rounds(), &|d| {
             let _ = AcfCharacter::parse_body(d);
         });
+        sweep("acf body", &body, 0..body.len(), &|d| {
+            let _ = AcfCharacter::parse_body(d);
+        });
         let c = Acf::parse(&acf).unwrap().character;
         for i in 0..s.animations.len() {
-            fuzz("aca body", &s.aca_body(i), rounds(), &|d| {
+            let body = s.aca_body(i);
+            fuzz("aca body", &body, rounds(), &|d| {
+                let _ = AcaAnimation::parse_body(d, &c);
+            });
+            sweep("aca body", &body, 0..body.len(), &|d| {
                 let _ = AcaAnimation::parse_body(d, &c);
             });
             s.animations[i].compression = Compression::Raw;
@@ -128,7 +171,11 @@ fn acf_and_aca_malformed_never_panic() {
                 let _ = Aca::parse(d, &c);
             });
             s.animations[i].compression = Compression::Lz;
-            fuzz("aca compressed file", &s.write_aca(i), rounds() / 3, &|d| {
+            let file = s.write_aca(i);
+            fuzz("aca compressed file", &file, rounds() / 3, &|d| {
+                let _ = Aca::parse(d, &c);
+            });
+            sweep("aca compressed file", &file, 0..20, &|d| {
                 let _ = Aca::parse(d, &c);
             });
         }
@@ -151,6 +198,20 @@ fn ole_malformed_never_panics() {
             (dir_start + 1) * 512..(dir_start + 2) * 512,
             bytes.len() - 512..bytes.len(),
         ];
+        if v == 0x1_001F {
+            // header fields, the fields of each directory entry after its name, FAT start
+            let dir = ranges[1].start;
+            let fields = (0..4).map(|k| dir + 128 * k + 64..dir + 128 * (k + 1));
+            for r in [0..0x50]
+                .into_iter()
+                .chain(fields)
+                .chain([ranges[2].start..ranges[2].start + 64])
+            {
+                sweep("ole", &bytes, r, &|d| {
+                    let _ = OleAcs::parse(d);
+                });
+            }
+        }
         for round in 0..rounds() {
             let mut d = bytes.clone();
             let r = &ranges[round % ranges.len()];
