@@ -214,9 +214,11 @@ log output, `bentwire doctor`'s wording and the Test1 interface.
 
 **1.0 is released when:** the owner's hardware test issues (#4, #5, #7, #8) are resolved or
 documented as known gaps; the review of untrusted input (character install, parsers,
-config) is done and its findings fixed; state and config files of earlier versions load
-(fixtures in the tests); every check of docs/releasing.md passes on the release commit;
-a 1.0.0-rc.1 has been out without a new blocking report. Flathub is not a condition.
+config) is done and its findings fixed; `characters install` checks a release against a
+key or hash the binary carries, not only against `sha256sums.txt` of the same release;
+state and config files of earlier versions load (fixtures in the tests); every check of
+docs/releasing.md passes on the release commit; a 1.0.0-rc.1 has been out without a new
+blocking report. Flathub is not a condition.
 
 ## Own characters (after 0.2)
 
