@@ -260,19 +260,19 @@ fn aliased_entries_hit_the_total_budget() {
 }
 
 /// Looking up the animation streams of an Agent 1.5 file takes time linear in the number of
-/// table entries and streams: 65,535 entries against 40,000 streams.
+/// table entries and streams: 65,535 entries against 40,000 streams, names of equal length.
 #[test]
 fn ole_stream_lookup_time() {
     let mut s = agent_fixtures::agent15::sample(0x1_001F);
     let mut a = s.animations[0].clone();
     a.frames.clear();
-    a.file_name = "missing".into();
+    a.file_name = "stream-missing".into();
     s.animations = vec![a; 65_535];
     let mut streams = vec![(
         "char.acf".to_string(),
         agent_fixtures::agent15::char_acf(&s),
     )];
-    streams.extend((0..40_000).map(|i| (format!("s{i}"), Vec::new())));
+    streams.extend((0..40_000).map(|i| (format!("stream-{i:07}"), Vec::new())));
     let d = agent_fixtures::agent15::compound_file(&streams, [0; 16]);
     let t = std::time::Instant::now();
     let o = OleAcs::parse(&d).unwrap();

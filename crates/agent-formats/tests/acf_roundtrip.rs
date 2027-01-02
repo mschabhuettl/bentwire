@@ -278,6 +278,7 @@ fn web_loader_relative_path() {
 fn web_loader_reads_regular_files_only() {
     let s = fx::sample(0x2_0001);
     let dir = std::env::temp_dir().join(format!("bentwire-acf-kind-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("webby.acf"), s.write_acf()).unwrap();
     let fifo = dir.join("Show.aca");
@@ -296,8 +297,14 @@ fn web_loader_reads_regular_files_only() {
     std::thread::spawn(move || tx.send(read_web_character(&p)).unwrap());
     let res = rx.recv_timeout(std::time::Duration::from_secs(5));
     if res.is_err() {
-        // release a reader blocked on the FIFO
-        drop(std::fs::OpenOptions::new().write(true).open(&fifo));
+        // release a reader blocked on the FIFO (O_NONBLOCK: fails instead of waiting when
+        // there is none)
+        use std::os::unix::fs::OpenOptionsExt;
+        let w = std::fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(0o4000)
+            .open(&fifo);
+        drop(w);
     }
     std::fs::remove_dir_all(&dir).ok();
     let w = res.expect("no result within 5 s").unwrap();
@@ -310,4 +317,29 @@ fn web_loader_reads_regular_files_only() {
         }
     }
     assert!(matches!(w.animations[1], AnimationFile::Loaded(_)));
+}
+
+/// Finding the animation files takes time linear in the table and the directory: 30,000
+/// entries against 6,000 files.
+#[test]
+fn web_loader_file_lookup_time() {
+    let mut s = fx::sample(0x2_0001);
+    let mut a = s.animations[0].clone();
+    a.file_name = "missing0.aca".into();
+    s.animations = vec![a; 30_000];
+    let dir = std::env::temp_dir().join(format!("bentwire-acf-many-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("webby.acf"), s.write_acf()).unwrap();
+    for i in 0..6000 {
+        std::fs::write(dir.join(format!("x{i:07}.aca")), b"").unwrap();
+    }
+    let t = std::time::Instant::now();
+    let w = read_web_character(&dir.join("webby.acf"));
+    let took = t.elapsed();
+    std::fs::remove_dir_all(&dir).ok();
+    let w = w.unwrap();
+    assert_eq!(w.animations.len(), 30_000);
+    assert_eq!(w.animations[0], AnimationFile::Missing);
+    assert!(took.as_secs_f64() < 2.0, "took {took:?}");
 }

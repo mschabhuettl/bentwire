@@ -6,6 +6,7 @@
 //! ([`crate::agent15`]). Fields that a version does not store are `None`; the runtime's
 //! substitutes (exit -1, transition 0, animation set 1.50, LANGID 9) are not applied.
 
+use std::collections::HashMap;
 use std::io::Read;
 use std::mem::size_of;
 use std::path::Path;
@@ -603,21 +604,20 @@ pub fn read_web_character(acf_path: &Path) -> Result<WebCharacter> {
         _ => Path::new("."),
     };
     let mut budget = Budget::new();
-    let mut files = Vec::new();
+    // The first file per name, compared as `names_equal` does (ASCII case folded).
+    let mut files = HashMap::new();
     for e in std::fs::read_dir(dir).map_err(|e| io(dir, e))? {
-        let e = e.map_err(|e| io(dir, e))?;
-        files.push(e.path());
+        let p = e.map_err(|e| io(dir, e))?.path();
+        if let Some(n) = p.file_name().and_then(|n| n.to_str()) {
+            files.entry(n.to_ascii_lowercase()).or_insert(p);
+        }
     }
     let animations = acf
         .character
         .animations
         .iter()
         .map(|entry| {
-            let Some(p) = files.iter().find(|p| {
-                p.file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| names_equal(n, &entry.file_name))
-            }) else {
+            let Some(p) = files.get(&entry.file_name.to_ascii_lowercase()) else {
                 return AnimationFile::Missing;
             };
             let res = std::fs::metadata(p)
