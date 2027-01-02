@@ -7,6 +7,40 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+## [0.20.2] - 2027-01-02
+
+### Security
+
+- Character files, balloon themes and pack archives are untrusted input; a review of
+  everything that reads them found ways for a downloaded file to crash the daemon or make it
+  run out of memory. All are fixed:
+  - An indexed PNG with more than 256 palette entries (a character sheet or icon, or a
+    balloon-theme picture) made the daemon panic, at every start when the character was
+    the chosen one or a theme add-on was installed. Such files are now rejected; the
+    character's other pictures and the daemon keep working.
+  - The character scan read `character.toml` of every `.bwc` without a size limit, so a
+    small compressed file could exhaust memory without being selected. Manifests now have
+    at most 4 MiB and are read like the loader reads them.
+  - Loading a character had limits per file but none overall. Files are now read only if
+    they are regular files of at most 256 MiB (a fifo or device is refused), FLAC decodes
+    to at most 256 MiB, and one character's decoded pictures and sounds share a budget of
+    1 GiB, checked from each PNG header before decoding. The largest real character needs
+    150 MB.
+  - `canvas` and `display` are limited to 2^24 pixels (2.7 times the largest real
+    character), so a manifest cannot ask for picture buffers of many GiB.
+  - `bentwire characters install` unpacked pack archives with `tar`, which let links and
+    fifos through and had no size limit. It now uses the add-on extractor with its rules
+    and limits (folders and regular files only, at most 256 MiB packed, 1 GiB unpacked,
+    10000 entries) and cuts off oversized downloads.
+  - Balloon themes: file names must be relative paths inside the theme folder and regular
+    files; one picture has at most 2^22 pixels, all of a theme's pictures together at most
+    16 MiB.
+  - Add-on ZIP archives must be plain (no data after the end record, no ZIP64), so the
+    entry limit is checked against the count the ZIP reader uses.
+  - Control characters in an add-on's version or a pack archive's name are refused (they
+    were printed to the terminal); `speaking_speed = nan` in `config.toml` now means the
+    default; relative `XDG_DATA_DIRS` entries are ignored, as the XDG spec requires.
+
 ### Fixed
 
 - Without a sound card, libasound printed about 30 lines to stderr (the journal) at every
@@ -718,7 +752,8 @@ First release.
 - Configuration file `~/.config/bentwire/config.toml`, reloaded on `SIGHUP`.
 - Documentation: behaviour spec, format research, sources, credits, decisions, roadmap.
 
-[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.20.1...HEAD
+[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.20.2...HEAD
+[0.20.2]: https://github.com/mschabhuettl/bentwire/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/mschabhuettl/bentwire/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/mschabhuettl/bentwire/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/mschabhuettl/bentwire/compare/v0.18.1...v0.19.0
