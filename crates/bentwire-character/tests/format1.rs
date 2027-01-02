@@ -28,7 +28,10 @@ fn check(family: &str) {
     )
     .unwrap();
     if let Some(d) = diff(&want, &got, family) {
-        panic!("format 1 is read differently than {}: {d}", golden.display());
+        panic!(
+            "format 1 is read differently than {}: {d}",
+            golden.display()
+        );
     }
 }
 
