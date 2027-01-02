@@ -494,13 +494,18 @@ impl Output for Device {
 /// libasound prints everything itself. The handler is global: opens of the sound and the
 /// speech output take turns, and a message of the other output's playing stream during
 /// an open is counted with it.
+#[cfg(all(
+    target_os = "linux",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+))]
 mod alsa_messages {
     use std::ffi::{CStr, c_char, c_int};
     use std::sync::Mutex;
 
     /// libasound's `snd_lib_error_handler_t` is variadic (a printf format and its
     /// arguments follow `fmt`). This handler reads only the named arguments, which the
-    /// x86_64 and aarch64 Linux calling conventions pass the same way for both.
+    /// x86_64 and aarch64 Linux calling conventions pass the same way for both; the module
+    /// is compiled for those targets only.
     type Handler = unsafe extern "C" fn(*const c_char, c_int, *const c_char, c_int, *const c_char);
 
     unsafe extern "C" {
@@ -559,6 +564,17 @@ mod alsa_messages {
             None => String::new(),
         };
         (r, note)
+    }
+}
+
+/// Elsewhere the handler's calling convention is not checked: libasound prints as it does.
+#[cfg(not(all(
+    target_os = "linux",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+)))]
+mod alsa_messages {
+    pub fn collected<T>(f: impl FnOnce() -> T) -> (T, String) {
+        (f(), String::new())
     }
 }
 
@@ -634,6 +650,10 @@ mod tests {
     /// libasound's own messages while a device is opened do not reach stderr line by line:
     /// the open error names how many there were and the first. The child process opens ALSA
     /// against a config whose default device is a card that does not exist.
+    #[cfg(all(
+        target_os = "linux",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    ))]
     #[test]
     fn alsa_messages_while_opening_are_collapsed() {
         if std::env::var_os("BENTWIRE_ALSA_CHILD").is_some() {
