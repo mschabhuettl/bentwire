@@ -865,12 +865,23 @@ mod tests {
                 std::fs::write(&file, b).unwrap();
                 let out = case.join("out");
                 let _ = extract(&file, &out, &small);
-                let mut names: Vec<_> = std::fs::read_dir(&case)
-                    .unwrap()
-                    .map(|e| e.unwrap().file_name())
-                    .collect();
-                names.sort();
-                assert!(names.len() <= 2, "{names:?}");
+                // Nothing written beside `out`: the input is unchanged, `case` holds only the
+                // two, and its parent only what the test put there.
+                assert_eq!(std::fs::read(&file).unwrap(), b);
+                let list = |p: &Path| {
+                    let mut v: Vec<_> = std::fs::read_dir(p)
+                        .unwrap()
+                        .map(|e| e.unwrap().file_name().into_string().unwrap())
+                        .collect();
+                    v.sort();
+                    v
+                };
+                let names = list(&case);
+                assert!(
+                    names.iter().all(|n| n == "archive" || n == "out"),
+                    "{names:?}"
+                );
+                assert_eq!(list(&d), ["a.tar.gz", "a.zip", "case"]);
                 let mut stack = vec![out];
                 while let Some(p) = stack.pop() {
                     let Ok(rd) = std::fs::read_dir(&p) else {
