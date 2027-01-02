@@ -237,6 +237,42 @@ pub fn data_dirs() -> Vec<PathBuf> {
 pub(crate) mod tests {
     use super::*;
 
+    /// B-CFG-2: config.toml and state.toml as every earlier version with its own set of keys
+    /// wrote them (tests/fixtures/upgrade, never edited) load with their meaning unchanged.
+    #[test]
+    fn b_cfg_2_files_of_earlier_versions_load() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/upgrade");
+        for v in ["0.1.0", "0.1.2", "0.3.0", "0.5.0"] {
+            // Each default text names the keys of its version with their default values,
+            // and `character = "clippit"` as an example.
+            let c = Config::load(&dir.join(format!("config-{v}.toml")))
+                .unwrap_or_else(|e| panic!("config of {v}: {e}"));
+            let want = Config {
+                character: Some("clippit".into()),
+                ..Config::default()
+            };
+            assert_eq!(c, want, "config of {v}");
+            let s = State::load(&dir.join(format!("state-{v}.toml")));
+            // The versions in the list compare correctly as strings.
+            let since = |first: &str| v >= first;
+            let want = State {
+                character: Some("merlin".into()),
+                left: Some(100),
+                top: Some(200),
+                visible: Some(true),
+                chosen: since("0.1.2").then_some(true),
+                install_hint_shown: since("0.1.2"),
+                placeholder_hint_shown: since("0.5.0"),
+                scale: since("0.1.2").then_some(2),
+                scale_chosen: since("0.1.2").then_some(true),
+                speech: since("0.3.0").then_some(true),
+                smooth: since("0.5.0").then_some(true),
+            };
+            assert_eq!(s, want, "state of {v}");
+            assert!(s.chosen(), "state of {v}");
+        }
+    }
+
     #[test]
     fn b_cfg_1_defaults_and_parse() {
         let c: Config = toml::from_str("").unwrap();

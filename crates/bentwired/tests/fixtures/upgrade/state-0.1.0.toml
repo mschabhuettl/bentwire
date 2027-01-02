@@ -1,0 +1,6 @@
+# state.toml as bentwire 0.1.0 writes it, every field set. Never edit: B-CFG-2 requires that
+# later versions read it.
+character = "merlin"
+left = 100
+top = 200
+visible = true

@@ -1,0 +1,13 @@
+# config.toml as a user of bentwire 0.1.2 writes it: the default text of that version with
+# every key line uncommented. Never edit: B-CFG-2 requires that later versions read it.
+# bentwire configuration (all keys optional). Send SIGHUP to bentwired to reload.
+character = "clippit"
+language = "auto"        # auto, de, en
+sound_effects = true
+balloon = true
+balloon_font = ""        # empty: each character's own font
+speaking_speed = 1.0      # 0.5 to 1.5
+idle = true
+double_click_ms = 500
+character_paths = []      # extra search roots (A-PACK-1)
+scale = 1                 # character size: 1, 2, 3 or 4 (the Size menu wins once used)
