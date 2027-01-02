@@ -425,6 +425,9 @@ for a moment. While the Office balloon is open the queue goes on, but a later `s
 `ask` waits until the balloon is answered (with `--mode autodown` the open balloon is
 dismissed instead). `bentwire stop --all` drops everything still queued.
 
+Commands that queue a request print its id (for `bentwire stop ID` and scripts) and return
+at once; with `--wait` they return when the request has run.
+
 ## Own character files
 
 ```sh
