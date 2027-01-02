@@ -11,6 +11,7 @@ use crate::common::{
 };
 use crate::common::{Budget, Reader, names_equal};
 use crate::lz;
+use std::mem::size_of;
 
 pub const MAGIC: u32 = 0xABCD_ABC3;
 
@@ -180,7 +181,7 @@ impl Acs {
                 })
             })
             .collect::<Result<_>>()?;
-        let animations = parse_animation_list(data, al)?;
+        let animations = parse_animation_list(data, al, &mut budget)?;
         Ok(Acs {
             character,
             animations,
@@ -382,7 +383,7 @@ fn parse_image(data: &[u8], l: Locator, budget: &mut Budget) -> Result<Option<Im
     }))
 }
 
-fn parse_animation_list(data: &[u8], l: Locator) -> Result<Vec<Animation>> {
+fn parse_animation_list(data: &[u8], l: Locator, budget: &mut Budget) -> Result<Vec<Animation>> {
     let entries = (|| -> Result<Vec<(String, Locator)>> {
         let mut r = Reader::block(data, l.offset, l.size)?;
         let n = r.u32()? as usize;
@@ -405,13 +406,21 @@ fn parse_animation_list(data: &[u8], l: Locator) -> Result<Vec<Animation>> {
     entries
         .into_iter()
         .map(|(name, l)| {
-            parse_animation(data, name.clone(), l).context(|| format!("animation {name:?}"))
+            parse_animation(data, name.clone(), l, budget).context(|| format!("animation {name:?}"))
         })
         .collect()
 }
 
-fn parse_animation(data: &[u8], name: String, l: Locator) -> Result<Animation> {
+fn parse_animation(
+    data: &[u8],
+    name: String,
+    l: Locator,
+    budget: &mut Budget,
+) -> Result<Animation> {
     let mut r = Reader::block(data, l.offset, l.size)?;
+    // List entries may all point at one record, so each parse is charged: the record's bytes
+    // (they bound its strings) and every parsed element (A-FMT-1).
+    budget.take(l.size as usize)?;
     let record_name = r.acs_string()?;
     let transition = r.u8()?;
     let return_animation = r.acs_string()?;
@@ -421,8 +430,9 @@ fn parse_animation(data: &[u8], name: String, l: Locator) -> Result<Animation> {
         return Err(Error::invalid("animation has no frames", at));
     }
     let n = r.count(n, 10)?; // 4 x u16 + branch and overlay counts
+    budget.take(n * size_of::<Frame>())?;
     let frames = (0..n)
-        .map(|i| parse_frame(&mut r).context(|| format!("frame {i}")))
+        .map(|i| parse_frame(&mut r, budget).context(|| format!("frame {i}")))
         .collect::<Result<_>>()?;
     r.finish("animation record")?;
     Ok(Animation {
@@ -434,9 +444,10 @@ fn parse_animation(data: &[u8], name: String, l: Locator) -> Result<Animation> {
     })
 }
 
-fn parse_frame(r: &mut Reader) -> Result<Frame> {
+fn parse_frame(r: &mut Reader, budget: &mut Budget) -> Result<Frame> {
     let n = r.u16()? as usize;
     let n = r.count(n, 8)?;
+    budget.take(n * size_of::<FrameImage>())?;
     let images = (0..n)
         .map(|_| {
             Ok(FrameImage {
@@ -450,6 +461,7 @@ fn parse_frame(r: &mut Reader) -> Result<Frame> {
     let duration = r.u16()?;
     let exit = r.i16()?;
     let n = r.u8()? as usize;
+    budget.take(n * size_of::<Branch>())?;
     let branches = (0..n)
         .map(|_| {
             Ok(Branch {
@@ -459,6 +471,7 @@ fn parse_frame(r: &mut Reader) -> Result<Frame> {
         })
         .collect::<Result<_>>()?;
     let n = r.u8()? as usize;
+    budget.take(n * size_of::<Overlay>())?;
     let overlays = (0..n)
         .map(|_| {
             let at = r.pos;
@@ -485,4 +498,50 @@ fn parse_frame(r: &mut Reader) -> Result<Frame> {
         branches,
         overlays,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A-FMT-1: animation list entries that all point at one record are charged per entry.
+    #[test]
+    fn animation_records_are_charged_per_entry() {
+        let mut d = agent_fixtures::acs::sample().write();
+        let at = |o: usize| u32::from_le_bytes(d[o..o + 4].try_into().unwrap());
+        let mut r = Reader::block(&d, at(12), at(16)).unwrap();
+        r.u32().unwrap();
+        r.acs_string().unwrap();
+        let rec = [r.u32().unwrap(), r.u32().unwrap()];
+        let n = 1000u32;
+        let list = d.len() as u32;
+        d.extend_from_slice(&n.to_le_bytes());
+        for _ in 0..n {
+            for v in [0, rec[0], rec[1]] {
+                d.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        let l = Locator {
+            offset: list,
+            size: d.len() as u32 - list,
+        };
+        let mut budget = Budget::new();
+        let anims = parse_animation_list(&d, l, &mut budget).unwrap();
+        let held: usize = anims
+            .iter()
+            .flat_map(|a| &a.frames)
+            .map(|f| {
+                size_of::<Frame>()
+                    + f.images.len() * size_of::<FrameImage>()
+                    + f.branches.len() * size_of::<Branch>()
+                    + f.overlays.len() * size_of::<Overlay>()
+            })
+            .sum();
+        assert!(held > 0);
+        assert!(
+            budget.spent() >= held,
+            "charged {} bytes for {held} bytes of frames",
+            budget.spent()
+        );
+    }
 }

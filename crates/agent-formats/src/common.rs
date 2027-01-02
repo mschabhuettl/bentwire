@@ -41,6 +41,11 @@ impl Budget {
             )),
         }
     }
+
+    #[cfg(test)]
+    pub fn spent(&self) -> usize {
+        MAX_TOTAL - self.left
+    }
 }
 
 /// Error for every reader in this crate. Readers never panic on malformed input.
