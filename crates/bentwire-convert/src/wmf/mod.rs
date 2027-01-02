@@ -9,9 +9,12 @@
 mod raster;
 mod text;
 
+use std::collections::BTreeSet;
+
 use agent_formats::act::{ActFile, Payload, Wmf, WmfRecord};
 use raster::{
-    Mask, Pt, cosmetic_line, fill_polygons, fill_test, in_ellipse, in_round_rect, wide_segment,
+    Mask, Plot, Pt, cosmetic_line, fill_polygons, fill_test, in_ellipse, in_round_rect,
+    wide_segment,
 };
 
 /// COLORREF that Office 97 replaces by its transparent colour (act-format 4.6).
@@ -168,7 +171,11 @@ struct Player<'c> {
     dc: Dc,
     stack: Vec<Dc>,
     objs: Vec<Option<Obj>>,
+    /// The empty slots of `objs`.
+    free: BTreeSet<usize>,
     mask: Mask,
+    /// Second mask for the background of opaque text, kept between records.
+    spare: Option<Mask>,
 }
 
 type R<T> = Result<T, WmfError>;
@@ -319,8 +326,9 @@ impl Player<'_> {
         )
     }
 
+    /// Store `o` in the lowest empty slot.
     fn add_obj(&mut self, o: Obj) {
-        match self.objs.iter().position(Option::is_none) {
+        match self.free.pop_first() {
             Some(k) => self.objs[k] = Some(o),
             None => self.objs.push(Some(o)),
         }
@@ -401,8 +409,11 @@ impl Player<'_> {
                 _ => {}
             },
             0x01F0 => {
-                if let Some(s) = self.objs.get_mut(usize::from(w(0)?)) {
-                    *s = None;
+                let k = usize::from(w(0)?);
+                if let Some(s) = self.objs.get_mut(k)
+                    && s.take().is_some()
+                {
+                    self.free.insert(k);
                 }
             }
             0x0324 | 0x0325 => {
@@ -478,8 +489,12 @@ impl Player<'_> {
                 };
                 if let Some(cell) = text::draw(&mut self.mask, &run) {
                     if self.dc.bk_opaque {
-                        let blank = Mask::new(self.mask.w, self.mask.h);
-                        let glyphs = std::mem::replace(&mut self.mask, blank);
+                        let mut blank = self
+                            .spare
+                            .take()
+                            .unwrap_or_else(|| Mask::new(self.mask.w, self.mask.h));
+                        (blank.work, blank.limit) = (self.mask.work, self.mask.limit);
+                        let mut glyphs = std::mem::replace(&mut self.mask, blank);
                         let cb = (
                             cell.0.round(),
                             cell.1.round(),
@@ -489,7 +504,8 @@ impl Player<'_> {
                         fill_test(&mut self.mask, cb, |_, _| true);
                         // GDI applies ROP2 to pens and brushes only, not to text
                         self.paint_rop(self.dc.bk_color, R2_COPYPEN);
-                        self.mask = glyphs;
+                        glyphs.work = self.mask.work;
+                        self.spare = Some(std::mem::replace(&mut self.mask, glyphs));
                     }
                     self.paint_rop(self.dc.text_color, R2_COPYPEN);
                 }
@@ -500,11 +516,16 @@ impl Player<'_> {
     }
 }
 
-/// Play `wmf` into `canvas` with the viewport mapped to `dest`. Drawing is clipped to the
-/// canvas only (GDI does not clip to the viewport).
-pub fn draw(canvas: &mut Canvas, wmf: &Wmf, dest: PixelRect) -> Result<(), WmfError> {
-    let bb = wmf.bbox;
-    let dc = Dc {
+/// Drawing work allowed for one picture ([`draw`], [`draw_pose`]): pixels and polygon edges
+/// visited plus records played. The most a real pose needs is 1.19 M (Lucy, 2x); this is 28
+/// times that.
+pub const MAX_POSE_WORK: u64 = 1 << 25;
+/// Drawing work allowed for all poses of one actor at both densities (the converter). The
+/// most a real actor needs is 542 M (Will, Office 97); this is 7.9 times that.
+pub const MAX_WORK: u64 = 1 << 32;
+
+fn initial_dc(bb: [i16; 4]) -> Dc {
+    Dc {
         pen: Pen {
             style: 0,
             width: 0,
@@ -530,25 +551,58 @@ pub fn draw(canvas: &mut Canvas, wmf: &Wmf, dest: PixelRect) -> Result<(), WmfEr
             f64::from(i32::from(bb[2]) - i32::from(bb[0])),
             f64::from(i32::from(bb[3]) - i32::from(bb[1])),
         ),
-    };
-    let (w, h) = (canvas.width as i32, canvas.height as i32);
-    let mut p = Player {
-        dest: (
+    }
+}
+
+impl<'c> Player<'c> {
+    /// A player for `canvas` with at most `limit` drawing work; its masks serve every
+    /// metafile it plays.
+    fn new(canvas: &'c mut Canvas, limit: u64) -> Player<'c> {
+        let (w, h) = (canvas.width as i32, canvas.height as i32);
+        let mut mask = Mask::new(w, h);
+        mask.limit = limit;
+        Player {
+            c: canvas,
+            dest: (0.0, 0.0, 0.0, 0.0),
+            dc: initial_dc([0; 4]),
+            stack: Vec::new(),
+            objs: Vec::new(),
+            free: BTreeSet::new(),
+            mask,
+            spare: None,
+        }
+    }
+
+    /// Play `wmf` from a fresh device context with the viewport mapped to `dest`.
+    fn play(&mut self, wmf: &Wmf, dest: PixelRect) -> R<()> {
+        self.dest = (
             f64::from(dest.left),
             f64::from(dest.top),
             f64::from(dest.right),
             f64::from(dest.bottom),
-        ),
-        c: canvas,
-        dc,
-        stack: Vec::new(),
-        objs: Vec::new(),
-        mask: Mask::new(w, h),
-    };
-    for (i, r) in wmf.records.iter().enumerate() {
-        p.record(i, r)?;
+        );
+        self.dc = initial_dc(wmf.bbox);
+        self.stack.clear();
+        self.objs.clear();
+        self.free.clear();
+        for (i, r) in wmf.records.iter().enumerate() {
+            self.record(i, r)?;
+            if !self.mask.spend(1) {
+                return Err(WmfError::Malformed {
+                    index: i,
+                    function: r.function,
+                    detail: "drawing work above the limit",
+                });
+            }
+        }
+        Ok(())
     }
-    Ok(())
+}
+
+/// Play `wmf` into `canvas` with the viewport mapped to `dest`. Drawing is clipped to the
+/// canvas only (GDI does not clip to the viewport).
+pub fn draw(canvas: &mut Canvas, wmf: &Wmf, dest: PixelRect) -> Result<(), WmfError> {
+    Player::new(canvas, MAX_POSE_WORK).play(wmf, dest)
 }
 
 /// Map a logical rectangle to canvas pixels by character-format 5.3 (truncation toward
@@ -570,31 +624,37 @@ pub fn map_rect(l: i16, t: i16, r: i16, b: i16, logical: (i16, i16), out: (u32, 
 /// (placed by [`map_rect`]) or a single WMF stretched to the whole canvas. Bitmap children
 /// and nested composites are rejected (none occur in vector actors).
 pub fn draw_pose(canvas: &mut Canvas, act: &ActFile, pose: u16) -> Result<(), WmfError> {
+    draw_pose_limited(canvas, act, pose, MAX_POSE_WORK).map(|_| ())
+}
+
+/// [`draw_pose`] with at most `limit` drawing work (see [`MAX_POSE_WORK`]); returns the work
+/// done.
+pub fn draw_pose_limited(
+    canvas: &mut Canvas,
+    act: &ActFile,
+    pose: u16,
+    limit: u64,
+) -> Result<u64, WmfError> {
     let perr = |detail: String| WmfError::Pose { pose, detail };
     let logical = (act.header.logical_w, act.header.logical_h);
     let out = (canvas.width, canvas.height);
+    let mut p = Player::new(canvas, limit);
     match act.payloads.get(usize::from(pose)) {
-        Some(Payload::Wmf(w)) => draw(
-            canvas,
-            w,
-            map_rect(0, 0, logical.0, logical.1, logical, out),
-        ),
+        Some(Payload::Wmf(w)) => p.play(w, map_rect(0, 0, logical.0, logical.1, logical, out))?,
         Some(Payload::Composite(children)) => {
             for c in children {
                 match act.payloads.get(usize::from(c.id)) {
-                    Some(Payload::Wmf(w)) => draw(
-                        canvas,
-                        w,
-                        map_rect(c.left, c.top, c.right, c.bottom, logical, out),
-                    )?,
+                    Some(Payload::Wmf(w)) => {
+                        p.play(w, map_rect(c.left, c.top, c.right, c.bottom, logical, out))?
+                    }
                     None if c.id == agent_formats::act::NONE => {}
                     _ => return Err(perr(format!("child {} is not a WMF image", c.id))),
                 }
             }
-            Ok(())
         }
-        _ => Err(perr("not a WMF image or composite".into())),
+        _ => return Err(perr("not a WMF image or composite".into())),
     }
+    Ok(p.mask.work)
 }
 
 /// Distinct colours a set of metafiles can paint (pens, brushes, text and background
@@ -623,4 +683,100 @@ pub fn collect_colors(act: &ActFile) -> Vec<[u8; 3]> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use agent_fixtures::act::{PayloadSpec, WmfBuilder, wmf_actor};
+
+    use super::*;
+
+    /// A vector actor with these payloads whose rest pose is `pose`.
+    fn actor(payloads: Vec<PayloadSpec>, pose: u16) -> ActFile {
+        let mut a = wmf_actor();
+        a.payloads = payloads;
+        a.rest_pose = pose;
+        a.animations = vec![(1, vec![vec![(0, pose, 100)]])];
+        a.sounds.clear();
+        agent_formats::act::parse(&a.to_bytes()).unwrap()
+    }
+
+    fn canvas(w: u32, h: u32) -> Canvas {
+        Canvas::new(w, h, vec![[0; 3], [255; 3], [255, 0, 255]], 2)
+    }
+
+    #[test]
+    fn wmf_mask_reuse() {
+        // 500 composite children, each a metafile with 20 opaque TextOut records: one mask
+        // for the pose and one for text backgrounds.
+        let part = (0..20)
+            .fold(
+                WmfBuilder::new([0, 0, 100, 100])
+                    .font(-20, 400, "Arial")
+                    .select(0),
+                |b, i| b.text_out(i, 50, b"x"),
+            )
+            .build();
+        let kids = vec![(0, 0, 0, 2880, 2160); 500];
+        let act = actor(
+            vec![PayloadSpec::Wmf(part), PayloadSpec::Composite(kids)],
+            1,
+        );
+        let mut c = canvas(64, 48);
+        raster::MASKS.with(|n| n.set(0));
+        draw_pose(&mut c, &act, 1).unwrap();
+        assert!(c.pixels.contains(&0));
+        let n = raster::MASKS.with(|n| n.get());
+        assert!(n <= 2, "{n} masks");
+    }
+
+    #[test]
+    fn wmf_object_slots() {
+        // 200,000 objects that are never deleted: the next free slot is found without a scan
+        // of the table.
+        let part = (0..200_000)
+            .fold(WmfBuilder::new([0, 0, 100, 100]), |b, _| {
+                b.record(0x00F7, &[])
+            })
+            .build();
+        let act = actor(vec![PayloadSpec::Wmf(part)], 0);
+        let mut c = canvas(64, 48);
+        let t = Instant::now();
+        draw_pose(&mut c, &act, 0).unwrap();
+        let s = t.elapsed();
+        assert!(s < Duration::from_secs(2), "{s:?}");
+    }
+
+    #[test]
+    fn wmf_work_limit() {
+        // A pen 32767 units wide in a window 1 unit wide covers the whole canvas with every
+        // segment of a 4000-point polyline.
+        let pts: Vec<(i16, i16)> = (0..4000).map(|i| (i % 2, 0)).collect();
+        let part = WmfBuilder::new([0, 0, 1, 1])
+            .window([0, 0], [1, 1])
+            .pen(0, 32767, [0, 0, 0])
+            .select(0)
+            .polyline(&pts)
+            .build();
+        let act = actor(vec![PayloadSpec::Wmf(part)], 0);
+        let mut c = canvas(480, 360);
+        assert!(draw_pose(&mut c, &act, 0).is_err());
+    }
+
+    #[test]
+    fn wmf_replay_limit() {
+        // 1500 composite children that each replay 30,000 records.
+        let part = (0..30_000)
+            .fold(WmfBuilder::new([0, 0, 100, 100]), |b, _| b.bk_mode(2))
+            .build();
+        let kids = vec![(0, 0, 0, 2880, 2160); 1500];
+        let act = actor(
+            vec![PayloadSpec::Wmf(part), PayloadSpec::Composite(kids)],
+            1,
+        );
+        let mut c = canvas(16, 12);
+        assert!(draw_pose(&mut c, &act, 1).is_err());
+    }
 }

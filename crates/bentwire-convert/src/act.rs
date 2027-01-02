@@ -331,6 +331,8 @@ pub fn convert_act(
         } => (palette.clone(), *transparent),
     };
     used.sort_unstable();
+    // Drawing work of all vector poses at both densities (wmf::MAX_WORK).
+    let mut work = 0u64;
     for &pid in &used {
         let layers = match pictures {
             Pictures::Vector {
@@ -340,10 +342,11 @@ pub fn convert_act(
                 // Every vector picture is dw x dh: stop before a picture that the 2x sheet
                 // cannot take (it would only be rejected when the sheet is laid out).
                 sheet_layout(dw, dh, pool.pics.len() + 1, 2)?;
-                let raster = |k: u32| -> Result<Vec<u8>, Error> {
+                let mut raster = |k: u32| -> Result<Vec<u8>, Error> {
                     let mut cv =
                         crate::wmf::Canvas::new(dw * k, dh * k, palette.clone(), *transparent);
-                    crate::wmf::draw_pose(&mut cv, act, pid)
+                    let left = crate::wmf::MAX_POSE_WORK.min(crate::wmf::MAX_WORK - work);
+                    work += crate::wmf::draw_pose_limited(&mut cv, act, pid, left)
                         .map_err(|e| Error::Source(format!("pose {pid}: {e}")))?;
                     Ok(cv.pixels)
                 };

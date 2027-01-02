@@ -12,15 +12,29 @@ pub struct Mask {
     pub bits: Vec<bool>,
     /// Bounding box of the set bits (x0, y0, x1, y1 inclusive); empty when x0 > x1.
     pub dirty: (i32, i32, i32, i32),
+    /// Drawing work so far: pixels and edges visited (plus what the player adds).
+    pub work: u64,
+    /// Drawing stops once `work` passes this.
+    pub limit: u64,
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Masks allocated by this thread.
+    pub static MASKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 impl Mask {
     pub fn new(w: i32, h: i32) -> Mask {
+        #[cfg(test)]
+        MASKS.with(|n| n.set(n.get() + 1));
         Mask {
             w,
             h,
             bits: vec![false; (w.max(0) as usize) * (h.max(0) as usize)],
             dirty: (i32::MAX, i32::MAX, -1, -1),
+            work: 0,
+            limit: u64::MAX,
         }
     }
 
@@ -44,6 +58,10 @@ impl Mask {
 pub trait Plot {
     fn size(&self) -> (i32, i32);
     fn plot(&mut self, x: i32, y: i32);
+    /// Count `n` units of drawing work; false when the limit is passed (drawing stops).
+    fn spend(&mut self, _n: u64) -> bool {
+        true
+    }
 }
 
 impl Plot for Mask {
@@ -57,6 +75,11 @@ impl Plot for Mask {
             let d = &mut self.dirty;
             *d = (d.0.min(x), d.1.min(y), d.2.max(x), d.3.max(y));
         }
+    }
+
+    fn spend(&mut self, n: u64) -> bool {
+        self.work = self.work.saturating_add(n);
+        self.work <= self.limit
     }
 }
 
@@ -97,6 +120,9 @@ pub fn fill_polygons<P: Plot>(p: &mut P, rings: &[Vec<Pt>], winding: bool) {
     let (r0, r1) = row_range(p, ymin, ymax);
     let mut xs: Vec<(f64, i32)> = Vec::new();
     for y in r0..=r1 {
+        if !p.spend(edges.len() as u64) {
+            return;
+        }
         let yc = f64::from(y) + 0.5;
         xs.clear();
         for &(a, b) in &edges {
@@ -122,6 +148,9 @@ fn span<P: Plot>(p: &mut P, y: i32, xa: f64, xb: f64, w: i32) {
     let a = (xa - 0.5).ceil().max(0.0);
     let b = (xb - 0.5).ceil().min(f64::from(w));
     let (a, b) = (a as i32, b as i32);
+    if !p.spend((i64::from(b) - i64::from(a)).max(0) as u64) {
+        return;
+    }
     for x in a..b {
         p.plot(x, y);
     }
@@ -138,6 +167,9 @@ pub fn fill_test<P: Plot>(
     let c0 = (bbox.0 - 0.5).ceil().max(0.0) as i32;
     let c1 = ((bbox.2 - 0.5).floor() as i64).min(i64::from(w) - 1) as i32;
     for y in r0..=r1 {
+        if !p.spend((i64::from(c1) - i64::from(c0) + 1).max(0) as u64) {
+            return;
+        }
         for x in c0..=c1 {
             if inside(f64::from(x) + 0.5, f64::from(y) + 0.5) {
                 p.plot(x, y);
@@ -214,6 +246,9 @@ pub fn cosmetic_line<P: Plot>(p: &mut P, a: (i64, i64), b: (i64, i64)) {
             k1 = k1.min(t0.max(t1).ceil() as i64 + 2);
         }
     }
+    if !p.spend(k1.min(n).saturating_sub(k0.max(0)).max(0) as u64) {
+        return;
+    }
     for k in k0.max(0)..k1.min(n) {
         // round-half-up along the minor axis
         let x = a.0 + (2 * k * (b.0 - a.0) + n).div_euclid(2 * n);
@@ -247,6 +282,9 @@ pub fn wide_segment<P: Plot>(p: &mut P, a: Pt, b: Pt, r: f64) {
     };
     let (r0, r1) = row_range(p, a.1.min(b.1) - r, a.1.max(b.1) + r);
     for y in r0..=r1 {
+        if !p.spend(1) {
+            return;
+        }
         let yc = f64::from(y) + 0.5;
         // the capsule is convex: its row extent is the min/max over the end circles and
         // the two long edges
@@ -282,6 +320,9 @@ pub fn wide_segment<P: Plot>(p: &mut P, a: Pt, b: Pt, r: f64) {
         // one pixel of slack on both sides; the exact test decides
         let c0 = (lo - 1.5).ceil().max(0.0) as i64;
         let c1 = ((hi + 0.5).floor() as i64).min(i64::from(w) - 1);
+        if !p.spend(c1.saturating_sub(c0).saturating_add(1).max(0) as u64) {
+            return;
+        }
         for x in c0..=c1 {
             if inside(x as f64 + 0.5, yc) {
                 p.plot(x as i32, y);
