@@ -133,6 +133,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 name = "bentwire"
 version = "0.20.2"
 dependencies = [
+ "agent-fixtures",
  "bentwire-character",
  "bentwire-convert",
  "flate2",
@@ -212,6 +213,7 @@ name = "bentwire-render"
 version = "0.20.2"
 dependencies = [
  "ab_glyph_rasterizer",
+ "agent-fixtures",
  "bentwire-character",
  "bentwire-core",
  "png",

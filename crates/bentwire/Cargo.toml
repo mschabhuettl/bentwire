@@ -21,6 +21,9 @@ tar = { version = "0.4", default-features = false }
 # switches it to zlib-rs for the whole build and so changes the bytes of written .bwc files.
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
+[dev-dependencies]
+agent-fixtures.workspace = true
+
 # The Rust example of docs/dbus.md, kept in docs and compiled here so that CI builds it.
 [[example]]
 name = "dbus-client"

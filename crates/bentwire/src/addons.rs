@@ -820,6 +820,75 @@ mod tests {
         }
     }
 
+    /// B-ADDON-2: malformed archives fail, never panic, and write nothing outside the new
+    /// folder and no link. `BENTWIRE_FUZZ_ROUNDS` raises the mutations per archive.
+    #[test]
+    fn b_addon_2_malformed_archives() {
+        use agent_fixtures::fuzz::{fuzz, rounds};
+        use tar::EntryType::{Directory, Regular};
+        let d = tempdir("fuzz");
+        let z = d.join("a.zip");
+        zip_file(
+            &z,
+            &[
+                (
+                    "top/addon.toml",
+                    None,
+                    b"name = \"x\"\nkind = \"character\"\nversion = \"1\"\n",
+                ),
+                ("top/run.sh", Some(0o755), b"#!/bin/sh\n"),
+                ("top/sub/data.bin", None, &[7; 300]),
+            ],
+            None,
+        );
+        let t = d.join("a.tar.gz");
+        tar_gz(
+            &t,
+            &[
+                ("top/", Directory, 0o755, b""),
+                ("top/addon.toml", Regular, 0o644, b"name = \"x\"\n"),
+                ("top/sub/data.bin", Regular, 0o644, &[7; 300]),
+            ],
+        );
+        let small = Limits {
+            packed: 1 << 20,
+            unpacked: 1 << 20,
+            entries: 100,
+        };
+        for archive in [&z, &t] {
+            let good = std::fs::read(archive).unwrap();
+            let case = d.join("case");
+            fuzz(&archive.display().to_string(), &good, rounds(400), &|b| {
+                let _ = std::fs::remove_dir_all(&case);
+                std::fs::create_dir_all(&case).unwrap();
+                let file = case.join("archive");
+                std::fs::write(&file, b).unwrap();
+                let out = case.join("out");
+                let _ = extract(&file, &out, &small);
+                let mut names: Vec<_> = std::fs::read_dir(&case)
+                    .unwrap()
+                    .map(|e| e.unwrap().file_name())
+                    .collect();
+                names.sort();
+                assert!(names.len() <= 2, "{names:?}");
+                let mut stack = vec![out];
+                while let Some(p) = stack.pop() {
+                    let Ok(rd) = std::fs::read_dir(&p) else {
+                        continue;
+                    };
+                    for e in rd {
+                        let m = e.as_ref().unwrap().path().symlink_metadata().unwrap();
+                        assert!(m.is_dir() || m.is_file(), "{:?}", e.unwrap().path());
+                        if m.is_dir() {
+                            stack.push(e.unwrap().path());
+                        }
+                    }
+                }
+            });
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     #[test]
     fn b_addon_2_archive_limits() {
         use tar::EntryType::Regular;

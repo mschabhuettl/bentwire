@@ -18,3 +18,4 @@ toml.workspace = true
 
 [dev-dependencies]
 sha2.workspace = true
+agent-fixtures.workspace = true

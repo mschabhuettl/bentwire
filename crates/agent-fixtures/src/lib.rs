@@ -5,4 +5,5 @@ pub mod acs;
 pub mod act;
 pub mod agent15;
 pub mod common;
+pub mod fuzz;
 pub mod real;
