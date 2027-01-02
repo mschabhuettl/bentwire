@@ -485,11 +485,93 @@ impl Output for Device {
     }
 }
 
+/// libasound prints each message of its configuration and device lookup to stderr, about
+/// 30 lines when there is no sound card, and again at every sound the daemon tries to play.
+/// While a device is opened its messages are counted instead, and the first is kept; the
+/// error of a failed open names them. Afterwards libasound's own handler is back, so
+/// messages of a playing stream still reach stderr.
+mod alsa_messages {
+    use std::ffi::{CStr, c_char, c_int};
+    use std::sync::Mutex;
+
+    /// libasound's `snd_lib_error_handler_t` is variadic (a printf format and its
+    /// arguments follow `fmt`). This handler reads only the named arguments, which the
+    /// x86_64 and aarch64 Linux calling conventions pass the same way for both.
+    type Handler = unsafe extern "C" fn(*const c_char, c_int, *const c_char, c_int, *const c_char);
+
+    unsafe extern "C" {
+        fn snd_lib_error_set_handler(handler: Option<Handler>) -> c_int;
+    }
+
+    /// Count and first message of the open in progress (only the audio thread opens).
+    static SEEN: Mutex<(usize, Option<String>)> = Mutex::new((0, None));
+
+    unsafe extern "C" fn collect(
+        file: *const c_char,
+        line: c_int,
+        function: *const c_char,
+        err: c_int,
+        _fmt: *const c_char,
+    ) {
+        let text = |p: *const c_char| {
+            if p.is_null() {
+                String::new()
+            } else {
+                // SAFETY: libasound passes NUL-terminated strings or null.
+                unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
+            }
+        };
+        let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+        seen.0 += 1;
+        if seen.1.is_none() {
+            let mut first = format!("{} ({}:{line})", text(function), text(file));
+            if err != 0 {
+                first += &format!(": {}", std::io::Error::from_raw_os_error(err.abs()));
+            }
+            seen.1 = Some(first);
+        }
+    }
+
+    /// Runs `f` with libasound's messages collected; returns them as a suffix for an
+    /// error ("" when there were none).
+    pub fn collected<T>(f: impl FnOnce() -> T) -> (T, String) {
+        *SEEN.lock().unwrap_or_else(|e| e.into_inner()) = (0, None);
+        // SAFETY: the handler only records; null restores libasound's default one.
+        unsafe { snd_lib_error_set_handler(Some(collect)) };
+        let r = f();
+        unsafe { snd_lib_error_set_handler(None) };
+        let (n, first) = std::mem::take(&mut *SEEN.lock().unwrap_or_else(|e| e.into_inner()));
+        let note = match first {
+            Some(first) => format!(
+                " ({n} ALSA library message{}, the first from {first})",
+                if n == 1 { "" } else { "s" }
+            ),
+            None => String::new(),
+        };
+        (r, note)
+    }
+}
+
+/// ALSA's default device (see `open_alsa_device`), with libasound's messages collected:
+/// a failed open names them, a successful one logs them at debug level.
+fn open_alsa(fault: Fault, scan: &mut bool) -> Opened {
+    let (r, note) = alsa_messages::collected(|| open_alsa_device(fault, scan));
+    match r {
+        Err(e) => Err(e + &note),
+        Ok(o) => {
+            if !note.is_empty() {
+                log::debug!("alsa opened{note}");
+            }
+            Ok(o)
+        }
+    }
+}
+
 /// ALSA's default device, else (if `scan`) the first that opens, as rodio's
 /// `open_default_stream`. `scan` is cleared when the list was read in vain and set when
 /// a device opens. The error callback only records the error: rodio's default one prints
 /// every error, and a broken ALSA stream reports errors in a tight loop.
-fn open_alsa(fault: Fault, scan: &mut bool) -> Opened {
+fn open_alsa_device(fault: Fault, scan: &mut bool) -> Opened {
     let on_error = move |e: rodio::cpal::StreamError| {
         set_fault(&fault, e.to_string());
         // A broken stream calls this in a loop until it is closed.
@@ -538,6 +620,43 @@ fn open_alsa(fault: Fault, scan: &mut bool) -> Opened {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    /// libasound's own messages while a device is opened do not reach stderr line by line:
+    /// the open error names how many there were and the first. The child process opens ALSA
+    /// against a config whose default device is a card that does not exist.
+    #[test]
+    fn alsa_messages_while_opening_are_collapsed() {
+        if std::env::var_os("BENTWIRE_ALSA_CHILD").is_some() {
+            let mut scan = true;
+            match open_alsa(Fault::default(), &mut scan) {
+                Ok(_) => println!("opened"),
+                Err(e) => println!("error: {e}"),
+            }
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("bentwire-alsa-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let conf = dir.join("asound.conf");
+        std::fs::write(&conf, "pcm.!default { type hw card 99 }\n").unwrap();
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "audio::tests::alsa_messages_while_opening_are_collapsed",
+            ])
+            .args(["--nocapture", "--test-threads=1"])
+            .env("BENTWIRE_ALSA_CHILD", "1")
+            .env("ALSA_CONFIG_PATH", &conf)
+            .output()
+            .unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+        let (so, se) = (
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr),
+        );
+        assert!(so.contains("error: "), "{so}\n{se}");
+        assert!(so.contains("ALSA library message"), "{so}\n{se}");
+        assert!(!se.contains("ALSA lib"), "{se}");
+    }
 
     #[derive(Default)]
     struct Counts {
