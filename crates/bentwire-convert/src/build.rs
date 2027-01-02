@@ -95,6 +95,9 @@ fn for_each_layer(m: &mut Manifest, f: &mut dyn FnMut(&mut Layer)) {
 /// real sheet (Will, 2x) is 8160 x 15480, 126 M of the 268 M pixels.
 pub fn sheet_layout(cw: u32, ch: u32, n: usize, k: u32) -> Result<(u32, u32, u32), Error> {
     use bentwire_character::image::{MAX_FILE_PIXELS, MAX_FILE_SIDE};
+    if cw == 0 || ch == 0 {
+        return Err(Error::Source(format!("picture of {cw} x {ch} pixels")));
+    }
     let n = n as u64;
     let cols = u64::from((MAX_SHEET_WIDTH / cw).max(1)).min(n);
     let rows = n.div_ceil(cols);
@@ -448,6 +451,12 @@ mod tests {
         // would ask for a 65532 x 131070 sheet (8.6 GB).
         let m = model(vec![pic(65532, 152), pic(4, 65535)]);
         assert!(matches!(m.finish(Vec::new()), Err(Error::Source(_))));
+    }
+
+    #[test]
+    fn sheet_layout_empty_cell() {
+        assert!(sheet_layout(0, 10, 1, 1).is_err());
+        assert!(sheet_layout(10, 0, 1, 1).is_err());
     }
 
     #[test]
