@@ -268,15 +268,28 @@ fn entry_id(path: &Path) -> String {
         .to_ascii_lowercase()
 }
 
+/// A-CHAR-4: no real manifest comes near this (the largest has 150 KB); TOML parsing
+/// takes about 20 times the text.
+const MAX_MANIFEST: u64 = 4 << 20;
+
 pub fn read_manifest_text(path: &Path) -> Result<String, String> {
-    if path.is_dir() {
-        return std::fs::read_to_string(path.join("character.toml")).map_err(|e| e.to_string());
-    }
-    let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
-    let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
-    let mut m = z.by_name("character.toml").map_err(|e| e.to_string())?;
     let mut s = String::new();
-    m.read_to_string(&mut s).map_err(|e| e.to_string())?;
+    if path.is_dir() {
+        let f = std::fs::File::open(path.join("character.toml")).map_err(|e| e.to_string())?;
+        f.take(MAX_MANIFEST + 1)
+            .read_to_string(&mut s)
+            .map_err(|e| e.to_string())?;
+    } else {
+        let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+        let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
+        let m = z.by_name("character.toml").map_err(|e| e.to_string())?;
+        m.take(MAX_MANIFEST + 1)
+            .read_to_string(&mut s)
+            .map_err(|e| e.to_string())?;
+    }
+    if s.len() as u64 > MAX_MANIFEST {
+        return Err(format!("character.toml larger than {MAX_MANIFEST} bytes"));
+    }
     Ok(s)
 }
 
@@ -336,6 +349,27 @@ mod tests {
             ),
         )
         .unwrap();
+    }
+
+    /// A-CHAR-4: the cheap check reads at most MAX_MANIFEST bytes of a manifest, packed
+    /// or not.
+    #[test]
+    fn a_char_4_manifest_read_is_bounded() {
+        use std::io::Write;
+        let d = tempdir();
+        let big = format!("format = 1\n#{}\n", " ".repeat(MAX_MANIFEST as usize));
+        let mut z = zip::ZipWriter::new(std::fs::File::create(d.join("big.bwc")).unwrap());
+        z.start_file("character.toml", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        z.write_all(big.as_bytes()).unwrap();
+        z.finish().unwrap();
+        assert!(std::fs::metadata(d.join("big.bwc")).unwrap().len() < 1 << 20);
+        assert!(read_manifest_text(&d.join("big.bwc")).is_err());
+        std::fs::create_dir_all(d.join("big")).unwrap();
+        std::fs::write(d.join("big/character.toml"), &big).unwrap();
+        assert!(read_manifest_text(&d.join("big")).is_err());
+        write_char(&d, "small", "agent");
+        assert!(read_manifest_text(&d.join("small")).is_ok());
     }
 
     #[test]
