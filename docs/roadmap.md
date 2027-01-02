@@ -203,7 +203,8 @@ working for all of 1.x.
 - The character format `format = 1` (docs/character-format.md), pinned by the frozen packages
   in `crates/bentwire-character/tests/format1/`, and the add-on format (docs/addon-format.md).
 - The CLI: commands, options, what they print on stdout and their exit codes (spec 5.5, the
-  man pages). Messages on stderr may change.
+  man pages; usage texts, `status` and the `doctor --json` frame pinned in `docs/cli/` by
+  the e2e test `spec_5_5_cli_output_matches_docs_cli`). Messages on stderr may change.
 - `config.toml` keys and their meaning, and the client hooks' interfaces (shell, Claude
   Code, git, systemd).
 

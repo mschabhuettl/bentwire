@@ -1,0 +1,5 @@
+character=pebble
+visible=true
+left=1840
+top=952
+idle=true

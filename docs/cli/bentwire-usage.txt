@@ -1,0 +1,25 @@
+exit 1
+usage: bentwire <command> [args]
+  play <name> [--wait]
+  say <text> [--speak | --no-speak] [--wait]
+  ask [<text>] [--heading H] [--icon I] [--buttons SET | --button CAPTION ...]
+      [--label L ...] [--label-type T] [--checkbox C ...] [--mode M] [--animation NAME]
+  moveto <x> <y> [--speed MS] [--wait]
+  gestureat <x> <y> [--wait]
+  show [--fast] [--wait]
+  hide [--fast] [--wait]
+  stop [<id>] [--all]
+  characters
+  characters install classics|mascots
+  addons [list]
+  addons install <folder|archive|https-url> [--sha256 HEX]
+  addons enable|disable|remove <name>
+  select <id>
+  animations
+  scale [<1-4>]
+  speech [on | off]
+  smooth [on | off]
+  status
+  doctor [--json]
+  quit
+  convert <source> <dest> [--palette OFFICE.ACS|MSO97.DLL] [--lang TAG] [--codepage LABEL]

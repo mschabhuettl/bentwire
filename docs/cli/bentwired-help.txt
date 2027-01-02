@@ -1,0 +1,14 @@
+exit 0
+usage: bentwired [options]
+  --characters DIR        prepend a character search root (repeatable)
+  --headless              headless backend with fake clock (tests)
+  --outputs WxH+X+Y[@S],...   virtual outputs (headless; default 1920x1080+0+0)
+  --draws FILE            scripted random draws, whitespace-separated integers (headless)
+  --seed N                seed for the random source
+  --trace FILE            JSON lines of backend requests, sounds and signals (headless)
+  --dump-frames DIR       PNG of the composed scene per output (headless)
+  --test-interface        export org.bentwire.Test1 on the Wayland backend
+  --no-tray               do not register a tray icon
+  --no-audio              do not open an audio device
+  --probe                 print what bentwired finds on this machine as JSON and exit
+                          (used by `bentwire doctor`)

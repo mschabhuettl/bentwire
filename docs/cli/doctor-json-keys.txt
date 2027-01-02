@@ -1,0 +1,8 @@
+.bentwire
+.checks
+.checks[].hint
+.checks[].id
+.checks[].level
+.checks[].summary
+.probe
+.result

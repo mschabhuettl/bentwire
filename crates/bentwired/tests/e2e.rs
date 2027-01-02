@@ -2819,6 +2819,84 @@ fn introspected_interface(e: &Env, path: &str) -> String {
 }
 
 /// docs/dbus/org.bentwire.Agent.xml is the daemon's introspection of its two objects.
+/// The key paths of a JSON value, one per line, sorted; array elements as `[]`.
+fn json_paths(v: &serde_json::Value, at: &str, out: &mut std::collections::BTreeSet<String>) {
+    match v {
+        serde_json::Value::Object(m) => {
+            for (k, x) in m {
+                let p = format!("{at}.{k}");
+                out.insert(p.clone());
+                json_paths(x, &p, out);
+            }
+        }
+        serde_json::Value::Array(a) => {
+            for x in a {
+                json_paths(x, &format!("{at}[]"), out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// spec 5.5: the CLI's interface that 1.x keeps stable (docs/roadmap.md), pinned in
+/// docs/cli/: the usage texts of both binaries with their exit codes, the `status` output
+/// of the test fixture and the key paths of `doctor --json` (the probe's as one). BENTWIRE_BLESS=1 rewrites
+/// the files; review the diff.
+#[test]
+fn spec_5_5_cli_output_matches_docs_cli() {
+    let e = ready("clisnap");
+    let mut files = Vec::new();
+    let run = |c: &mut std::process::Command| {
+        let o = c.output().unwrap();
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&o.stdout),
+            String::from_utf8_lossy(&o.stderr)
+        );
+        format!("exit {}\n{text}", o.status.code().unwrap_or(-1))
+    };
+    files.push((
+        "bentwire-usage.txt",
+        run(&mut std::process::Command::new(cli_bin())),
+    ));
+    files.push((
+        "bentwired-help.txt",
+        run(std::process::Command::new(daemon_bin()).arg("--help")),
+    ));
+    let (code, so, se) = out(&e.cli(&["status"]));
+    assert_eq!(code, 0, "{se}");
+    files.push(("status.txt", so));
+    let (_, so, _) = out(&e.cli(&["doctor", "--json"]));
+    let v: serde_json::Value = serde_json::from_str(&so).unwrap();
+    let mut paths = std::collections::BTreeSet::new();
+    json_paths(&v, "", &mut paths);
+    files.push((
+        "doctor-json-keys.txt",
+        // The probe's details depend on the machine (audio backends, Wayland).
+        paths
+            .into_iter()
+            .filter(|p| !p.starts_with(".probe."))
+            .map(|p| p + "\n")
+            .collect(),
+    ));
+    let dir = repo().join("docs/cli");
+    let bless = std::env::var_os("BENTWIRE_BLESS").is_some();
+    for (name, text) in files {
+        let file = dir.join(name);
+        if bless {
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(&file, &text).unwrap();
+        }
+        let old = std::fs::read_to_string(&file).unwrap_or_default();
+        assert!(
+            old == text,
+            "{} differs from the CLI (bless with BENTWIRE_BLESS=1, update docs/spec.md 5.5 and \
+             the man pages if the interface changed).\nExpected:\n{text}",
+            file.display()
+        );
+    }
+}
+
 #[test]
 fn spec_5_1_introspection_matches_docs_dbus_xml() {
     let e = ready("xml");
