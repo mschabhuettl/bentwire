@@ -6,6 +6,7 @@
 //! ([`crate::agent15`]). Fields that a version does not store are `None`; the runtime's
 //! substitutes (exit -1, transition 0, animation set 1.50, LANGID 9) are not applied.
 
+use std::mem::size_of;
 use std::path::Path;
 
 pub use crate::acs::Branch;
@@ -369,8 +370,8 @@ impl Aca {
             0 => (false, r.bytes(r.remaining())?.to_vec()),
             f => return Err(Error::invalid(format!("compression flag {f}"), at)),
         };
-        let animation =
-            AcaAnimation::parse_body(&body, character).context(|| "animation body".into())?;
+        let animation = AcaAnimation::parse_body_with(&body, character, budget)
+            .context(|| "animation body".into())?;
         Ok(Aca {
             header,
             compressed,
@@ -423,11 +424,22 @@ fn region(r: &mut Reader) -> Result<Option<Region>> {
 impl AcaAnimation {
     /// Parses a decompressed body with the version gates of `character.version`.
     pub fn parse_body(body: &[u8], character: &AcfCharacter) -> Result<AcaAnimation> {
+        Self::parse_body_with(body, character, &mut Budget::new())
+    }
+
+    pub(crate) fn parse_body_with(
+        body: &[u8],
+        character: &AcfCharacter,
+        budget: &mut Budget,
+    ) -> Result<AcaAnimation> {
         let v = character.version;
         let (w, h) = (character.width, character.height);
         let mut r = Reader::new(body);
+        // Parsed elements are charged as well as the body bytes: a few stored bytes can make a
+        // much larger structure, and OLE entries may share one stream (A-FMT-1).
         let n = r.u16()? as usize;
         let n = r.count(n, 4)?;
+        budget.take(n * size_of::<Vec<u8>>())?;
         let sounds = (0..n)
             .map(|_| {
                 let k = r.u32()? as usize;
@@ -436,6 +448,7 @@ impl AcaAnimation {
             .collect::<Result<_>>()?;
         let n = r.u16()? as usize;
         let n = r.count(n, 4)?;
+        budget.take(n * size_of::<Option<AcaImage>>())?;
         let images = (0..n)
             .map(|i| {
                 let go = |r: &mut Reader| -> Result<Option<AcaImage>> {
@@ -461,8 +474,9 @@ impl AcaAnimation {
             return Err(Error::invalid("animation has no frames", at));
         }
         let n = r.count(n, 12)?; // 5 x u16 + branch and overlay counts
+        budget.take(n * size_of::<AcaFrame>())?;
         let frames = (0..n)
-            .map(|i| parse_frame(&mut r, v, w, h).context(|| format!("frame {i}")))
+            .map(|i| parse_frame(&mut r, v, w, h, budget).context(|| format!("frame {i}")))
             .collect::<Result<_>>()?;
         r.finish("animation body")?;
         Ok(AcaAnimation {
@@ -474,7 +488,7 @@ impl AcaAnimation {
     }
 }
 
-fn parse_frame(r: &mut Reader, v: u32, w: u16, h: u16) -> Result<AcaFrame> {
+fn parse_frame(r: &mut Reader, v: u32, w: u16, h: u16, budget: &mut Budget) -> Result<AcaFrame> {
     let image = r.u16()?;
     let sound = r.u16()?;
     let duration = r.u16()?;
@@ -482,6 +496,7 @@ fn parse_frame(r: &mut Reader, v: u32, w: u16, h: u16) -> Result<AcaFrame> {
     let offset_y = r.i16()?;
     let exit = if v >= 0x1_0020 { Some(r.i16()?) } else { None };
     let n = r.u8()? as usize;
+    budget.take(n * size_of::<Branch>())?;
     let branches = (0..n)
         .map(|_| {
             Ok(Branch {
@@ -491,6 +506,7 @@ fn parse_frame(r: &mut Reader, v: u32, w: u16, h: u16) -> Result<AcaFrame> {
         })
         .collect::<Result<_>>()?;
     let n = r.u8()? as usize;
+    budget.take(n * size_of::<AcaOverlay>())?;
     let base = if v > 0x1_001F && n != 0 {
         Some(if r.u8()? == 0 {
             BaseImage::Absent
@@ -617,4 +633,46 @@ pub fn read_web_character(acf_path: &Path) -> Result<WebCharacter> {
         })
         .collect();
     Ok(WebCharacter { acf, animations })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A-FMT-1: parsed ACA structures are charged, not only the body bytes. Each frame here
+    /// stores 255 empty overlays in 5 bytes each.
+    #[test]
+    fn aca_structures_are_charged() {
+        let c = Acf::parse(&agent_fixtures::acf::sample(0x2_0001).write_acf())
+            .unwrap()
+            .character;
+        let frames = 200u16;
+        let mut d = Vec::new();
+        d.extend_from_slice(&0x2_0001u32.to_le_bytes());
+        d.extend_from_slice(&0u32.to_le_bytes()); // checksum
+        d.push(0); // stored raw
+        d.extend_from_slice(&[0, 0, 0, 0, 0]); // no sounds, no images, transition
+        d.extend_from_slice(&frames.to_le_bytes());
+        for _ in 0..frames {
+            d.extend_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF, 10, 0, 0, 0, 0, 0, 0xFE, 0xFF]);
+            d.extend_from_slice(&[0, 255, 0]); // no branches, 255 overlays, base absent
+            for _ in 0..255 {
+                d.extend_from_slice(&[0, 0, 0, 0, 0]);
+            }
+        }
+        let mut budget = Budget::new();
+        let a = Aca::parse_with(&d, &c, false, &mut budget)
+            .unwrap()
+            .animation;
+        let held: usize = a
+            .frames
+            .iter()
+            .map(|f| size_of::<AcaFrame>() + f.overlays.len() * size_of::<AcaOverlay>())
+            .sum();
+        assert!(
+            budget.spent() >= held,
+            "charged {} bytes for {held} bytes of frames",
+            budget.spent()
+        );
+    }
 }
