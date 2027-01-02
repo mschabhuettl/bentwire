@@ -793,8 +793,9 @@ fn parse_sounds(r: &[u8], s: &Sections) -> Result<Vec<Sound>, ActError> {
                     .get(q + 8..q + 24)
                     .ok_or_else(|| serr("fmt chunk truncated"))?;
                 let r16 = |o: usize| u16::from_le_bytes([f[o], f[o + 1]]);
+                // The bytes are copied once after the loop: a blob can hold many chunks.
                 fmt = Some(Sound {
-                    bytes: w.to_vec(),
+                    bytes: Vec::new(),
                     format_tag: r16(0),
                     channels: r16(2),
                     sample_rate: u32::from_le_bytes([f[4], f[5], f[6], f[7]]),
@@ -806,7 +807,9 @@ fn parse_sounds(r: &[u8], s: &Sections) -> Result<Vec<Sound>, ActError> {
                 None => break,
             };
         }
-        out.push(fmt.ok_or_else(|| serr("no fmt chunk"))?);
+        let mut fmt = fmt.ok_or_else(|| serr("no fmt chunk"))?;
+        fmt.bytes = w.to_vec();
+        out.push(fmt);
     }
     Ok(out)
 }

@@ -152,3 +152,28 @@ fn act_bitmap_size_limit() {
     let e = act::parse(&a.to_bytes()).unwrap_err().to_string();
     assert!(e.contains("too large"), "{e}");
 }
+
+/// Reading a sound's `fmt ` fields takes time linear in its size, however many `fmt ` chunks
+/// it has: 131,072 empty ones in 1 MiB.
+#[test]
+fn act_sound_chunk_scan_time() {
+    let mut w = b"RIFF\0\0\0\0WAVE".to_vec();
+    while w.len() < 1 << 20 {
+        w.extend_from_slice(b"fmt \0\0\0\0");
+    }
+    w.extend_from_slice(b"fmt \x10\0\0\0");
+    for v in [1u16, 1, 11025, 0, 11025, 0, 1, 8] {
+        w.extend_from_slice(&v.to_le_bytes());
+    }
+    let n = w.len() as u32 - 8;
+    w[4..8].copy_from_slice(&n.to_le_bytes());
+    let mut a = bitmap_actor();
+    a.sounds = vec![w.clone(); 2];
+    let d = a.to_bytes();
+    let t = std::time::Instant::now();
+    let f = act::parse(&d).unwrap();
+    let took = t.elapsed();
+    assert_eq!(f.sounds[1].bytes, w);
+    assert_eq!(f.sounds[1].sample_rate, 11025);
+    assert!(took.as_secs_f64() < 2.0, "took {took:?}");
+}
