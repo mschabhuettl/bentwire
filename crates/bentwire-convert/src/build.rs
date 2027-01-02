@@ -89,6 +89,25 @@ fn for_each_layer(m: &mut Manifest, f: &mut dyn FnMut(&mut Layer)) {
     }
 }
 
+/// D4 layout of `n` cells of `cw` x `ch`: (columns, sheet width, sheet height). An error when
+/// the sheet at density `k` is beyond the PNG limits of the loader (A-CHAR-4,
+/// `image::MAX_FILE_SIDE` and `MAX_FILE_PIXELS`), found before any allocation. The largest
+/// real sheet (Will, 2x) is 8160 x 15480, 126 M of the 268 M pixels.
+pub fn sheet_layout(cw: u32, ch: u32, n: usize, k: u32) -> Result<(u32, u32, u32), Error> {
+    use bentwire_character::image::{MAX_FILE_PIXELS, MAX_FILE_SIDE};
+    let n = n as u64;
+    let cols = u64::from((MAX_SHEET_WIDTH / cw).max(1)).min(n);
+    let rows = n.div_ceil(cols);
+    let (sw, sh) = (u64::from(cw) * cols, u64::from(ch).saturating_mul(rows));
+    let (w, h) = (sw * u64::from(k), sh.saturating_mul(u64::from(k)));
+    if w > MAX_FILE_SIDE || h > MAX_FILE_SIDE || w * h > MAX_FILE_PIXELS {
+        return Err(Error::Source(format!(
+            "a sheet of {w} x {h} pixels is beyond the format limits"
+        )));
+    }
+    Ok((cols as u32, sw as u32, sh as u32))
+}
+
 /// Picture order of D4: first use, with the animations of state Showing (or Appear) first, then
 /// poses, then (unless dropped) unused pictures.
 fn use_order(m: &Manifest, n: usize, drop_unused: bool) -> Vec<u32> {
@@ -171,9 +190,8 @@ impl Model {
             }
             let cw = pics.iter().map(|p| p.w).max().unwrap();
             let ch = pics.iter().map(|p| p.h).max().unwrap();
-            let cols = (MAX_SHEET_WIDTH / cw).max(1).min(pics.len() as u32);
-            let rows = (pics.len() as u32).div_ceil(cols);
-            let (sw, sh) = (cw * cols, ch * rows);
+            let density = if self.hidpi2.is_empty() { 1 } else { 2 };
+            let (cols, sw, sh) = sheet_layout(cw, ch, pics.len(), density)?;
             let bpp = if rgba { 4 } else { 1 };
             let fill: Vec<u8> = if rgba {
                 vec![0; 4]
@@ -397,6 +415,54 @@ pub fn icon_rgba(mask: &[u8], color: &[u8]) -> Result<Rgba, Error> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    fn model(pics: Vec<Pic>) -> Model {
+        Model {
+            manifest: empty_manifest(Family::Agent, [4, 4]),
+            pool: Pool {
+                pics,
+                index: HashMap::new(),
+            },
+            palette: Some(vec![[0; 3]; 2]),
+            transparent: Some(0),
+            sounds: Vec::new(),
+            icon: None,
+            drop_unused: false,
+            hidpi2: HashMap::new(),
+        }
+    }
+
+    fn pic(w: u32, h: u32) -> Pic {
+        Pic {
+            w,
+            h,
+            rgba: false,
+            px: vec![0; w as usize * h as usize],
+        }
+    }
+
+    #[test]
+    fn sheet_layout_limit() {
+        // The cell is the widest width by the tallest height: 10 MB and 262 KB of pictures
+        // would ask for a 65532 x 131070 sheet (8.6 GB).
+        let m = model(vec![pic(65532, 152), pic(4, 65535)]);
+        assert!(matches!(m.finish(Vec::new()), Err(Error::Source(_))));
+    }
+
+    #[test]
+    fn sheet_layout_rows() {
+        // 65538 rows of 65535 pixels do not fit in u32.
+        let tall = Pic {
+            w: 4096,
+            h: 65535,
+            rgba: false,
+            px: Vec::new(),
+        };
+        let m = model(vec![tall; 65538]);
+        assert!(matches!(m.finish(Vec::new()), Err(Error::Source(_))));
+    }
+
     #[test]
     fn hostile_dib_is_an_error() {
         let mut d = vec![0u8; 64];
