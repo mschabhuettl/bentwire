@@ -14,9 +14,10 @@ pub const MAX_IMAGE: usize = 10_000_000;
 /// Longest string accepted, in UTF-16 code units (acs-format 2, acf-aaf-format 4).
 pub const MAX_STRING: u32 = 0x100_0000;
 
-/// Most bytes decoded or copied out of one file in total (all images, sounds and bodies).
-/// The largest sample needs about 20 MB; the cap stops tables whose entries all point at
-/// the same large record (A-FMT-1).
+/// Most bytes decoded or copied out of one file in total (all images, sounds and bodies, the
+/// parsed animation elements at their in-memory size, ACT LZ output and pixels). The largest
+/// sample needs about 20 MB; the cap stops tables whose entries all point at the same large
+/// record (A-FMT-1).
 pub const MAX_TOTAL: usize = 1 << 30;
 
 /// Running total of decoded bytes for one file, checked against [`MAX_TOTAL`].

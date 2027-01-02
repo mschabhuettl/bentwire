@@ -2335,13 +2335,13 @@ the menu. `--dump-frames DIR` writes
   distinct sub-images of one `MNAK` pack; a group index entry referenced twice; group
   blobs whose total size exceeds their data section; `MNAK` packs with 0 or more than 64
   images; a declared LZ size above 256 MiB; a bitmap above 10,000,000 bytes (stride x
-  height; the largest sample has 21,000); more than 1 GiB of LZ output and pixels in one
-  file (A-FMT-1; the largest sample decodes to about 6 MB and 22 MB); LZ streams whose bits
-  run past the blob end (the runtime reads past it). Leniencies kept from the runtime: `mtSize` and the
-  placeable checksum are ignored, RLE output is truncated to stride x height, a RIFF blob
-  may be one pad byte longer than its size field. Reason: no sample needs any of the
-  rejected forms (all 55 parse and match the research parser), and each could make a
-  small file allocate gigabytes or take minutes.
+  height; the largest sample has 21,000) or rows; more than 1 GiB of LZ output and pixels
+  in one file (A-FMT-1; the largest sample decodes to about 6 MB and 22 MB); LZ streams
+  whose bits run past the blob end (the runtime reads past it). Leniencies kept from the
+  runtime: `mtSize` and the placeable checksum are ignored, RLE output is truncated to
+  stride x height, a RIFF blob may be one pad byte longer than its size field. Reason: no
+  sample needs any of the rejected forms (all 55 parse and match the research parser), and
+  each could make a small file allocate gigabytes or take minutes.
 
 ## 4. Reconciliation
 

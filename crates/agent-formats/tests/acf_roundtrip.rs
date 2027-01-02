@@ -325,6 +325,7 @@ fn web_loader_reads_regular_files_only() {
 fn web_loader_file_lookup_time() {
     let mut s = fx::sample(0x2_0001);
     let mut a = s.animations[0].clone();
+    (a.sounds, a.images, a.frames) = (Vec::new(), Vec::new(), Vec::new());
     a.file_name = "missing0.aca".into();
     s.animations = vec![a; 30_000];
     let dir = std::env::temp_dir().join(format!("bentwire-acf-many-{}", std::process::id()));

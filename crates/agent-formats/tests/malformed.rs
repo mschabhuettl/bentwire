@@ -220,9 +220,14 @@ fn ole_malformed_never_panics() {
                     0xFF
                 };
             }
-            if catch_unwind(AssertUnwindSafe(|| OleAcs::parse(&d))).is_err() {
-                panic!("ole {v:#x}: panic in structured round {round}");
-            }
+            check(
+                &format!("ole {v:#x}"),
+                &format!("structured round {round}"),
+                &d,
+                &|d| {
+                    let _ = OleAcs::parse(d);
+                },
+            );
         }
     }
 }
@@ -265,7 +270,7 @@ fn aliased_entries_hit_the_total_budget() {
 fn ole_stream_lookup_time() {
     let mut s = agent_fixtures::agent15::sample(0x1_001F);
     let mut a = s.animations[0].clone();
-    a.frames.clear();
+    (a.sounds, a.images, a.frames) = (Vec::new(), Vec::new(), Vec::new());
     a.file_name = "stream-missing".into();
     s.animations = vec![a; 65_535];
     let mut streams = vec![(
