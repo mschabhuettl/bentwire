@@ -20,9 +20,9 @@ prints the usage.
 .PP
 Commands that print a request id return as soon as the request is queued;
 .B \-\-wait
-blocks until it completes. Against
-.B bentwired \-\-headless
-(a fake clock for tests) that is when a test advances the clock with
+blocks until it completes. Against the headless test backend of
+.BR bentwired (1)
+(a fake clock) that is when a test advances the clock with
 .BR org.bentwire.Test1.Advance ;
 on a terminal the CLI says so.
 .SH COMMANDS
