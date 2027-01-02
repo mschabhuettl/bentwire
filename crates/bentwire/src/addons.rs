@@ -486,12 +486,15 @@ fn zip_entries(f: &mut std::fs::File) -> std::io::Result<u64> {
     let mut tail = Vec::with_capacity(back as usize);
     f.by_ref().take(back).read_to_end(&mut tail)?;
     f.rewind()?;
-    let n = tail
-        .windows(4)
-        .rposition(|w| w == b"PK\x05\x06")
-        .and_then(|i| tail.get(i + 10..i + 12))
-        .map_or(0, |b| u16::from_le_bytes([b[0], b[1]]));
-    Ok(n.into())
+    // Every end record whose comment reaches the end of the file could be the one the
+    // zip crate uses; the largest count of them counts.
+    let u16_at = |i: usize| u16::from_le_bytes([tail[i], tail[i + 1]]) as usize;
+    let n = (0..tail.len().saturating_sub(21))
+        .filter(|&i| &tail[i..i + 4] == b"PK\x05\x06" && i + 22 + u16_at(i + 20) == tail.len())
+        .map(|i| u16_at(i + 10))
+        .max()
+        .unwrap_or(0);
+    Ok(n as u64)
 }
 
 fn too_many(limit: usize) -> String {
@@ -770,6 +773,28 @@ mod tests {
     /// B-ADDON-2: packed size, unpacked size (zip bombs: small packed, large unpacked; one
     /// budget for all entries) and entry count are limited while unpacking, and downloads
     /// while downloading; nothing over the limit reaches the disk.
+    /// B-ADDON-2: the entry count read before the zip crate comes from every end record
+    /// that fits the file, so a second one in the archive comment cannot understate it.
+    #[test]
+    fn b_addon_2_entry_count_from_end_records() {
+        let d = tempdir("eocd");
+        let z = d.join("c.zip");
+        let mut w = zip::ZipWriter::new(std::fs::File::create(&z).unwrap());
+        // A comment holding an end record that claims 1 entry and ends the file.
+        let mut fake = b"PK\x05\x06".to_vec();
+        fake.extend_from_slice(&[0, 0, 0, 0, 1, 0, 1, 0]);
+        fake.extend_from_slice(&[0; 8]);
+        fake.extend_from_slice(&[0, 0]);
+        w.set_raw_comment(fake.into()).unwrap();
+        for i in 0..20 {
+            w.start_file(format!("f{i}"), zip::write::SimpleFileOptions::default())
+                .unwrap();
+        }
+        w.finish().unwrap();
+        let n = zip_entries(&mut std::fs::File::open(&z).unwrap()).unwrap();
+        assert_eq!(n, 20);
+    }
+
     #[test]
     fn b_addon_2_archive_limits() {
         use tar::EntryType::Regular;
