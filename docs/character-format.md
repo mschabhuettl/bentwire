@@ -488,6 +488,8 @@ while i < frame count:
 - **Versioning:** `format` is the major version. Additions that old loaders may ignore keep
   the number; a loader refuses a higher number and an unknown `family`. `x-` keys are free
   for tools.
+  Two frozen packages, one per family with every key of section 4, pin how format 1 is
+  read: `crates/bentwire-character/tests/format1/` (test `format1`, golden dump and traces).
 - **New characters** use `family = "agent"`: percent branches, exit targets, optional
   mouths. They need neither a palette nor a GUID.
 

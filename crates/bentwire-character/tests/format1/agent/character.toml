@@ -1,0 +1,133 @@
+# Frozen format 1 fixture, family agent: every manifest key of character-format 4 once.
+# Never regenerate or edit this file: a 1.x loader must read it as tests/format1.rs expects.
+format = 1
+family = "agent"
+x-tool = "ignored by loaders"
+
+[character]
+id = "{6F0C2B1E-3A4D-4C5B-8E9F-0A1B2C3D4E5F}"
+canvas = [8, 8]
+display = [16, 16]
+standard_animation_set = true
+
+[[character.info]]
+lang = "en"
+name = "Fixture"
+description = "A frozen test character."
+extra = "Hello there~~Hi^^Still here~~Psst"
+
+[[character.info]]
+lang = "de"
+name = "Prüfling"
+
+[balloon]
+enabled = true
+lines = 2
+chars_per_line = 24
+fg = "#000000"
+bg = "#FFFFE1"
+border = "#102030"
+font = "Tahoma"
+font_height = -11
+font_weight = 700
+italic = true
+font_flag2 = 1
+size_to_text = false
+auto_hide = false
+auto_pace = true
+
+[voice]
+engine = "{B8F2C06E-7C1A-4F3B-9D2E-5A6B7C8D9E0F}"
+mode = "{0A1B2C3D-4E5F-4061-8273-94A5B6C7D8E9}"
+speed = 150
+pitch = 120
+language = "en-US"
+dialect = "general"
+gender = 2
+age = 30
+style = "calm"
+
+[icon]
+file = "icon.png"
+
+[[sheets]]
+id = "a"
+file = "sheets/a.png"
+cell = [4, 4]
+count = 6
+[sheets.hidpi]
+2 = "sheets/a@2x.png"
+
+[[sheets]]
+id = "b"
+file = "sheets/b.png"
+cell = [8, 8]
+count = 2
+scale = 2
+
+[[sheets]]
+id = "c"
+file = "sheets/c.png"
+cell = [4, 4]
+count = 3
+sizes = [[4, 4], [2, 3], [1, 1]]
+
+[sounds]
+pop = "sounds/pop.wav"
+
+[states]
+Showing = ["Show"]
+Hiding = ["Hide"]
+Speaking = ["Talk"]
+IdlingLevel1 = ["Look", "Wave"]
+GesturingUp = ["Point"]
+
+[poses]
+1 = ["a:0", ["b:1", 2, 2]]
+
+[[animations]]
+name = "Show"
+transition = "none"
+frames = [
+  { ms = 80, layers = ["a:0"], sound = "pop" },
+  { ms = 80, layers = [["a:1", 1, 2]] },
+  { ms = 0 },
+]
+
+[[animations]]
+name = "Hide"
+frames = [
+  { ms = 60, pose = 1 },
+  { ms = 60, layers = [["c:1", 0, 0, 4, 6]] },
+]
+
+[[animations]]
+name = "Look"
+transition = "exit"
+frames = [
+  { ms = 100, layers = ["a:2"], exit = "end" },
+  { ms = 100, layers = ["a:3"], exit = 4, branch = [[1, 60], [3, 20]] },
+  { ms = 400, layers = ["a:4", ["c:2", 3, 3]], exit = 4 },
+  { ms = 200, layers = ["a:5"], exit = 4 },
+  { ms = 100, layers = ["a:2"] },
+]
+
+[[animations]]
+name = "Talk"
+transition = "return"
+return = "Look"
+frames = [
+  { ms = 100, layers = ["a:2"], exit = "end", mouths = [{ type = 0, layer = ["a:3", 2, 4], anchor = [4, 6] }, { type = 4, layer = ["a:4", 2, 4], base = ["a:5"] }, { type = 6, layer = ["c:0", 2, 4] }] },
+]
+
+[[animations]]
+name = "Point"
+transition = "return"
+frames = [
+  { ms = 120, layers = ["b:0"] },
+]
+
+[source]
+file = "fixture.acs"
+format_version = "2.0"
+missing_animations = ["Wave"]

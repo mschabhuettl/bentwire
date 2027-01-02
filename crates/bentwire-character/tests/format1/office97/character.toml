@@ -1,0 +1,63 @@
+# Frozen format 1 fixture, family office97: the office97 keys of character-format 4 and 7.3.
+# Never regenerate or edit this file: a 1.x loader must read it as tests/format1.rs expects.
+format = 1
+family = "office97"
+
+[character]
+canvas = [12, 12]
+display = [6, 6]
+
+[[character.info]]
+lang = "en"
+name = "Actor"
+
+[balloon]
+fg = "#000000"
+bg = "#FFFFCC"
+
+[[sheets]]
+id = "p"
+file = "sheets/p.png"
+cell = [6, 6]
+count = 4
+
+[sounds]
+ding = "sounds/ding.wav"
+
+[states]
+Greeting = ["Greet"]
+Idle = ["Rest", "Blink"]
+
+[poses]
+1 = [["p:0", 0, 0]]
+2 = [["p:1", 0, 0], ["p:2", 6, 6]]
+3 = [["p:3", 0, 0, 12, 12]]
+
+[office97]
+rest_pose = 1
+idle = "Idle"
+transitions = [[1, 2, "Greeting"], [2, 1, "Idle"]]
+ids = { Greeting = 2, Idle = 0 }
+strings = { 40 = ["Hello!", "Good day."], 7 = ["x"] }
+
+[[animations]]
+name = "Greet"
+frames = [
+  { ms = 0, pose = 2, sound = "ding", sound_arg = 256 },
+  { ms = 120, pose = 2, branch = [[3, "daypart", 1], [3, "host", 2], [0, 16384], [3, 0]] },
+  { ms = 90, pose = 3 },
+  { ms = 60, pose = 1 },
+]
+
+[[animations]]
+name = "Rest"
+frames = [
+  { ms = 500, pose = 1 },
+]
+
+[[animations]]
+name = "Blink"
+frames = [
+  { ms = 100, pose = 3, branch = [[0, 8192]] },
+  { ms = 100, pose = 1 },
+]
