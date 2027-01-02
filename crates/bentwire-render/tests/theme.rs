@@ -115,6 +115,34 @@ fn a_theme_1_rejects_unknown_format() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// A-THEME-1: the files a theme names stay inside its folder and are regular files.
+#[test]
+fn a_theme_1_file_names_stay_inside() {
+    let dir = theme_dir("paths");
+    let inside = dir.join("info.png");
+    let text = std::fs::read_to_string(dir.join("theme.toml")).unwrap();
+    for bad in [inside.to_str().unwrap(), "../info.png", "./info.png"] {
+        std::fs::write(
+            dir.join("theme.toml"),
+            text.replace("info = \"info.png\"", &format!("info = {bad:?}")),
+        )
+        .unwrap();
+        assert!(Theme::load(&dir).is_err(), "{bad}");
+    }
+    let st = std::process::Command::new("mkfifo")
+        .arg(dir.join("fifo.png"))
+        .status()
+        .unwrap();
+    assert!(st.success());
+    std::fs::write(
+        dir.join("theme.toml"),
+        text.replace("info = \"info.png\"", "info = \"fifo.png\""),
+    )
+    .unwrap();
+    assert!(Theme::load(&dir).is_err());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn a_theme_1_rejects_mismatched_button_strips() {
     let dir = theme_dir("mismatch");

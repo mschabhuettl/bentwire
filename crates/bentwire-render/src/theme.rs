@@ -95,6 +95,10 @@ impl std::error::Error for ThemeError {}
 /// Decodes a PNG to straight RGBA8.
 pub fn load_png(path: &Path) -> Result<RgbaImage, ThemeError> {
     let err = |e: &dyn std::fmt::Display| ThemeError(format!("{}: {e}", path.display()));
+    // No FIFO to wait on, no device.
+    if !std::fs::metadata(path).map_err(|e| err(&e))?.is_file() {
+        return Err(err(&"not a regular file"));
+    }
     let file = std::fs::File::open(path).map_err(|e| err(&e))?;
     let mut dec = png::Decoder::new(std::io::BufReader::new(file));
     dec.set_transformations(png::Transformations::normalize_to_color8());
@@ -157,9 +161,15 @@ impl Theme {
                 f.format
             )));
         }
-        let strip = |file: &str, frames: &[String]| -> Result<Strip, ThemeError> {
+        // Relative paths inside the folder only (as package paths, character-format 3).
+        let file = |name: &str| {
+            bentwire_character::parse::check_path(name, "file")
+                .map(|_| dir.join(name))
+                .map_err(|e| ThemeError(format!("{}: {e}", path.display())))
+        };
+        let strip = |name: &str, frames: &[String]| -> Result<Strip, ThemeError> {
             Ok(Strip {
-                img: load_png(&dir.join(file))?,
+                img: load_png(&file(name)?)?,
                 frames: frames.to_vec(),
             })
         };
@@ -191,8 +201,8 @@ impl Theme {
             _ => None,
         };
         let mut icons = HashMap::new();
-        for (k, file) in &f.icons {
-            icons.insert(k.clone(), load_png(&dir.join(file))?);
+        for (k, name) in &f.icons {
+            icons.insert(k.clone(), load_png(&file(name)?)?);
         }
         Ok(Theme {
             buttons,

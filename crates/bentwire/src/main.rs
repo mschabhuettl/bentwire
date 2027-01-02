@@ -819,7 +819,12 @@ fn install_into(pack: &str, tmp: &Path, dest: &Path) -> Result<String, Fail> {
         .lines()
         .filter_map(|l| l.split_once(char::is_whitespace))
         .map(|(h, n)| (h.to_ascii_lowercase(), n.trim().trim_start_matches('*')))
-        .find(|(_, n)| n.starts_with(&prefix) && n.ends_with(".tar.gz") && !n.contains('/'))
+        .find(|(_, n)| {
+            n.starts_with(&prefix)
+                && n.ends_with(".tar.gz")
+                && !n.contains('/')
+                && !n.chars().any(char::is_control)
+        })
         .ok_or_else(|| fail(format!("sha256sums.txt names no {prefix}*.tar.gz")))?;
     let version = name[prefix.len()..name.len() - ".tar.gz".len()].to_string();
     let archive = tmp.join(name);

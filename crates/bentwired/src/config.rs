@@ -67,7 +67,11 @@ impl Config {
             Ok(text) => {
                 let mut c: Config =
                     toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-                c.speaking_speed = c.speaking_speed.clamp(0.5, 1.5);
+                c.speaking_speed = if c.speaking_speed.is_nan() {
+                    1.0
+                } else {
+                    c.speaking_speed.clamp(0.5, 1.5)
+                };
                 Ok(c)
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
@@ -221,14 +225,19 @@ pub fn data_home() -> PathBuf {
 }
 
 pub fn data_dirs() -> Vec<PathBuf> {
-    let v = std::env::var("XDG_DATA_DIRS").unwrap_or_default();
+    dirs_list(&std::env::var("XDG_DATA_DIRS").unwrap_or_default())
+}
+
+/// The entries of a `$XDG_DATA_DIRS` value; empty gives the default.
+fn dirs_list(v: &str) -> Vec<PathBuf> {
     let v = if v.is_empty() {
-        "/usr/local/share:/usr/share".into()
+        "/usr/local/share:/usr/share"
     } else {
         v
     };
+    // XDG base directory spec: relative entries are invalid and ignored.
     v.split(':')
-        .filter(|s| !s.is_empty())
+        .filter(|s| s.starts_with('/'))
         .map(PathBuf::from)
         .collect()
 }
@@ -274,6 +283,21 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn data_dirs_take_absolute_entries() {
+        assert_eq!(
+            dirs_list("rel:/a::b/c:/d"),
+            [PathBuf::from("/a"), PathBuf::from("/d")]
+        );
+        assert_eq!(
+            dirs_list(""),
+            [
+                PathBuf::from("/usr/local/share"),
+                PathBuf::from("/usr/share")
+            ]
+        );
+    }
+
+    #[test]
     fn b_cfg_1_defaults_and_parse() {
         let c: Config = toml::from_str("").unwrap();
         assert_eq!(c, Config::default());
@@ -290,6 +314,8 @@ pub(crate) mod tests {
             Config::load(&dir.join("missing")).unwrap(),
             Config::default()
         );
+        std::fs::write(&p, "speaking_speed = nan").unwrap();
+        assert_eq!(Config::load(&p).unwrap().speaking_speed, 1.0);
         std::fs::write(&p, "nonsense = [").unwrap();
         assert!(Config::load(&p).is_err());
         let d: Config = toml::from_str(DEFAULT_CONFIG_TEXT).unwrap();

@@ -1651,6 +1651,18 @@ fn b_cli_1_install_mascots() {
     assert!(se.contains("not allowed"), "{se}");
     assert!(!dest.join("ferris/link").exists());
     assert!(dest.join("pack.toml").is_file());
+    // A name with control characters in sha256sums.txt is not taken (it would be printed).
+    std::fs::write(
+        rel.join("sha256sums.txt"),
+        format!("{}  bentwire-mascots-1\x1b[2J.tar.gz\n", "0".repeat(64)),
+    )
+    .unwrap();
+    let (code, _, se) = out(&e.cli_env(
+        &["characters", "install", "mascots"],
+        &[("BENTWIRE_MASCOTS_URL", format!("file://{}", rel.display()))],
+    ));
+    assert_eq!(code, 1, "{se}");
+    assert!(se.contains("names no"), "{se}");
     let (code, _, se) = out(&e.cli(&["characters", "install", "other"]));
     assert_eq!(code, 1, "{se}");
     assert!(se.contains("classics or mascots"), "{se}");

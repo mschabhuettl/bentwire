@@ -69,6 +69,10 @@ impl Addon {
         if r.version.trim().is_empty() {
             return Err(format!("{MANIFEST}: version is empty"));
         }
+        // It is printed (`addons list`).
+        if r.version.chars().any(char::is_control) {
+            return Err(format!("{MANIFEST}: version has a control character"));
+        }
         let command = match (kind, r.command) {
             (Kind::Bridge, Some(c)) if c.first().is_some_and(|p| !p.is_empty()) => c,
             (Kind::Bridge, _) => return Err(format!("{MANIFEST}: a bridge needs a command")),
@@ -206,6 +210,10 @@ mod tests {
             (
                 "name = \"a\"\nkind = \"character\"\nversion = \" \"",
                 "version is empty",
+            ),
+            (
+                "name = \"a\"\nkind = \"character\"\nversion = \"1\\u001b[2J\"",
+                "control character",
             ),
             ("name = \"a\"\nkind = \"character\"", "version"),
             (
