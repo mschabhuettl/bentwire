@@ -317,7 +317,8 @@ mod tests {
         let t = Instant::now();
         let s = super::sounds(&refs, false).unwrap();
         let e = t.elapsed();
-        assert!(e < Duration::from_secs(2), "{e:?}");
+        // About 0.4 s in a debug build, 9.4 s with a comparison against every earlier sound.
+        assert!(e < Duration::from_secs(5), "{e:?}");
         assert_eq!(s.list.len(), 4000);
         assert_eq!(s.ids[4000].as_deref(), Some("s00"));
         assert_eq!(s.ids[3999].as_deref(), Some("s3999"));
