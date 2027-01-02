@@ -165,6 +165,9 @@ pub fn draw(glyphs: &mut Mask, run: &TextRun) -> Option<(f64, f64, f64, f64)> {
     };
     let mut pen = x;
     for (&g, &b) in ids.iter().zip(run.bytes) {
+        if glyphs.work > glyphs.limit {
+            break;
+        }
         if g.0 != 0 && b >= 0x20 {
             let mut o = Outline {
                 rings: Vec::new(),

@@ -517,11 +517,11 @@ impl Player<'_> {
 }
 
 /// Drawing work allowed for one picture ([`draw`], [`draw_pose`]): pixels and polygon edges
-/// visited plus records played. The most a real pose needs is 1.19 M (Lucy, 2x); this is 28
-/// times that.
+/// visited, pixels scanned for painting, plus records played. The most a real pose needs is
+/// 2.05 M (Blythe, 2x); this is 16 times that.
 pub const MAX_POSE_WORK: u64 = 1 << 25;
 /// Drawing work allowed for all poses of one actor at both densities (the converter). The
-/// most a real actor needs is 542 M (Will, Office 97); this is 7.9 times that.
+/// most a real actor needs is 1.11 G (Will, Office 97, every pose); this is 3.9 times that.
 pub const MAX_WORK: u64 = 1 << 32;
 
 fn initial_dc(bb: [i16; 4]) -> Dc {
@@ -783,6 +783,38 @@ mod tests {
         );
         let mut c = canvas(16, 12);
         assert!(draw_pose(&mut c, &act, 1).is_err());
+    }
+
+    #[test]
+    fn wmf_scan_work() {
+        // 100 diagonal lines, each a primitive whose bounding box is the whole canvas: the
+        // scan of that box counts.
+        let part = (0..100)
+            .fold(
+                WmfBuilder::new([0, 0, 100, 100])
+                    .pen(0, 1, [0, 0, 0])
+                    .select(0),
+                |b, _| b.polyline(&[(0, 0), (100, 100)]),
+            )
+            .build();
+        let act = actor(vec![PayloadSpec::Wmf(part)], 0);
+        let mut c = canvas(1024, 1024);
+        let work = draw_pose_limited(&mut c, &act, 0, u64::MAX).unwrap();
+        assert!(work >= 100 * 1024 * 1024, "{work}");
+    }
+
+    #[test]
+    fn wmf_text_work() {
+        // 30,000 glyphs far above the canvas: their outlines count although no row is drawn.
+        let part = WmfBuilder::new([0, 0, 100, 100])
+            .font(-20, 400, "Arial")
+            .select(0)
+            .text_out(0, -30000, &[b'W'; 30_000])
+            .build();
+        let act = actor(vec![PayloadSpec::Wmf(part)], 0);
+        let mut c = canvas(64, 48);
+        let work = draw_pose_limited(&mut c, &act, 0, u64::MAX).unwrap();
+        assert!(work >= 30_000, "{work}");
     }
 
     #[test]

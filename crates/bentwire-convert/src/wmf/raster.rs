@@ -12,7 +12,7 @@ pub struct Mask {
     pub bits: Vec<bool>,
     /// Bounding box of the set bits (x0, y0, x1, y1 inclusive); empty when x0 > x1.
     pub dirty: (i32, i32, i32, i32),
-    /// Drawing work so far: pixels and edges visited (plus what the player adds).
+    /// Drawing work so far: pixels and edges visited, pixels scanned by `drain` (plus what the player adds).
     pub work: u64,
     /// Drawing stops once `work` passes this.
     pub limit: u64,
@@ -38,9 +38,12 @@ impl Mask {
         }
     }
 
-    /// Visit and clear every set bit, in row-major order.
+    /// Visit and clear every set bit, in row-major order. The scanned box counts as work.
     pub fn drain(&mut self, mut f: impl FnMut(usize)) {
         let (x0, y0, x1, y1) = self.dirty;
+        let area = (i64::from(x1) - i64::from(x0.max(0)) + 1).max(0)
+            * (i64::from(y1) - i64::from(y0.max(0)) + 1).max(0);
+        self.work = self.work.saturating_add(area as u64);
         for y in y0.max(0)..=y1 {
             for x in x0.max(0)..=x1 {
                 let i = (y * self.w + x) as usize;
@@ -105,7 +108,7 @@ pub fn fill_polygons<P: Plot>(p: &mut P, rings: &[Vec<Pt>], winding: bool) {
             }
         }
     }
-    if edges.is_empty() {
+    if edges.is_empty() || !p.spend(edges.len() as u64) {
         return;
     }
     let ymin = edges

@@ -339,9 +339,9 @@ pub fn convert_act(
                 palette,
                 transparent,
             } => {
-                // Every vector picture is dw x dh: stop before a picture that the 2x sheet
-                // cannot take (it would only be rejected when the sheet is laid out).
-                sheet_layout(dw, dh, pool.pics.len() + 1, 2)?;
+                // Every vector picture is dw x dh: stop once the pictures so far overfill
+                // the 2x sheet (it would only be rejected when the sheet is laid out).
+                sheet_layout(dw, dh, pool.pics.len().max(1), 2)?;
                 let mut raster = |k: u32| -> Result<Vec<u8>, Error> {
                     let mut cv =
                         crate::wmf::Canvas::new(dw * k, dh * k, palette.clone(), *transparent);
