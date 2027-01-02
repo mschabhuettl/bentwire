@@ -8,6 +8,8 @@
 
 use std::collections::HashMap;
 
+use crate::common::{Budget, MAX_IMAGE};
+
 pub mod lz;
 pub mod palette;
 
@@ -272,6 +274,10 @@ impl ActFile {
 
 /// Parse a complete `.ACT` / `.ACP` file.
 pub fn parse(d: &[u8]) -> Result<ActFile, ActError> {
+    parse_with(d, &mut Budget::new())
+}
+
+fn parse_with(d: &[u8], budget: &mut Budget) -> Result<ActFile, ActError> {
     if slice(d, 0, 2, "magic")? != b"LP" {
         return Err(ActError::BadMagic);
     }
@@ -308,7 +314,7 @@ pub fn parse(d: &[u8]) -> Result<ActFile, ActError> {
         return Err(invalid("pack", "item offsets not ascending"));
     }
     let res = &d[offs[0]..offs[1]];
-    parse_resource(res, major, minor, names[0].to_vec())
+    parse_resource(res, major, minor, names[0].to_vec(), budget)
 }
 
 struct Sections {
@@ -327,6 +333,7 @@ fn parse_resource(
     major: u16,
     minor: u16,
     item_name: Vec<u8>,
+    budget: &mut Budget,
 ) -> Result<ActFile, ActError> {
     slice(r, 0, 0x46, "resource header")?;
     if u16_at(r, 0, "header")? != 0x46 {
@@ -413,7 +420,7 @@ fn parse_resource(
         ));
     }
 
-    let payloads = parse_payloads(r, &s)?;
+    let payloads = parse_payloads(r, &s, budget)?;
     let sounds = parse_sounds(r, &s)?;
     let (anims, unused_animation_entries) = parse_groups(r, s.anim_data, s.anim_index, s.str_data)?;
     let (strs, unused_string_entries) = if s.str_index < r.len() {
@@ -467,7 +474,7 @@ fn parse_resource(
 
 const OFFSET_MASK: u32 = 0x3FFF_FFFF;
 
-fn parse_payloads(r: &[u8], s: &Sections) -> Result<Vec<Payload>, ActError> {
+fn parse_payloads(r: &[u8], s: &Sections, budget: &mut Budget) -> Result<Vec<Payload>, ActError> {
     let len = s.snd_data - s.pay_index;
     if !len.is_multiple_of(4) || len < 4 {
         return Err(invalid("payload index", format!("size {len}")));
@@ -534,12 +541,15 @@ fn parse_payloads(r: &[u8], s: &Sections) -> Result<Vec<Payload>, ActError> {
             Payload::Composite(parse_composite(b, npay).map_err(perr)?)
         } else if b.starts_with(b"DCIK") || b.starts_with(b"MNAK") {
             if let std::collections::hash_map::Entry::Vacant(e) = packs.entry(off) {
-                e.insert(decode_pack(b).map_err(perr)?);
+                e.insert(decode_pack(b, budget).map_err(perr)?);
             }
             let imgs = &packs[&off];
             let img = imgs
                 .get(sub)
                 .ok_or_else(|| perr(format!("sub index {sub} >= {}", imgs.len())))?;
+            budget
+                .take(img.pixels.len())
+                .map_err(|e| perr(e.to_string()))?;
             Payload::Bitmap(img.clone())
         } else {
             let head: String = b.iter().take(8).map(|x| format!("{x:02x}")).collect();
@@ -630,7 +640,7 @@ fn parse_wmf(b: &[u8]) -> Result<Wmf, String> {
     })
 }
 
-fn decode_pack(b: &[u8]) -> Result<Vec<Bitmap>, String> {
+fn decode_pack(b: &[u8], budget: &mut Budget) -> Result<Vec<Bitmap>, String> {
     let rd = |o: usize| -> Result<u32, String> {
         b.get(o..o + 4)
             .map(|s| u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
@@ -651,6 +661,9 @@ fn decode_pack(b: &[u8]) -> Result<Vec<Bitmap>, String> {
         (st, 12 + 4 * (n - 1))
     };
     let src = b.get(p..).ok_or("bitmap blob header truncated")?;
+    // The LZ output and all pixels count against one budget per file, as in the ACS readers
+    // (A-FMT-1); the largest sample decodes to about 6 MB of LZ output and 22 MB of pixels.
+    budget.take(total).map_err(|e| e.to_string())?;
     let out = lz::decompress(src, total).map_err(|e| format!("LZ: {e}"))?;
     let mut ends: Vec<usize> = starts[1..].to_vec();
     ends.push(total);
@@ -659,12 +672,12 @@ fn decode_pack(b: &[u8]) -> Result<Vec<Bitmap>, String> {
         if a > e || e > total {
             return Err(format!("image {k} bounds {a}..{e} outside {total}"));
         }
-        imgs.push(decode_image(&out[a..e]).map_err(|m| format!("image {k}: {m}"))?);
+        imgs.push(decode_image(&out[a..e], budget).map_err(|m| format!("image {k}: {m}"))?);
     }
     Ok(imgs)
 }
 
-fn decode_image(im: &[u8]) -> Result<Bitmap, String> {
+fn decode_image(im: &[u8], budget: &mut Budget) -> Result<Bitmap, String> {
     if im.len() < 12 {
         return Err("image record shorter than 12 bytes".into());
     }
@@ -674,6 +687,11 @@ fn decode_image(im: &[u8]) -> Result<Bitmap, String> {
     let h = height as usize;
     let stride = w.checked_add(3).ok_or("width overflow")? & !3;
     let need = stride.checked_mul(h).ok_or("size overflow")?;
+    // The largest sample bitmap has 21,000 bytes; the cap is the ACS image limit.
+    if need > MAX_IMAGE {
+        return Err(format!("{width}x{height} too large"));
+    }
+    budget.take(need + w * h).map_err(|e| e.to_string())?;
     let src = &im[12..];
     let px: Vec<u8> = if flags & 1 != 0 {
         // RLE output is at most 127 bytes per input byte.
@@ -685,7 +703,7 @@ fn decode_image(im: &[u8]) -> Result<Bitmap, String> {
         }
         rle(src, need)
     } else if flags & 2 != 0 {
-        src.to_vec()
+        src[..need.min(src.len())].to_vec()
     } else {
         return Err(format!("bitmap flags {flags}"));
     };
@@ -894,4 +912,31 @@ fn parse_script(blob: &[u8], id: u16, npay: usize, nsnd: usize) -> Result<Script
         commands.push(cmd);
     }
     Ok(Script { header, commands })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A-FMT-1 for ACT: decoded LZ output and pixels are charged to the file budget.
+    #[test]
+    fn act_decoded_bytes_are_charged() {
+        let d = agent_fixtures::act::bitmap_actor().to_bytes();
+        let mut budget = Budget::new();
+        let f = parse_with(&d, &mut budget).unwrap();
+        let held: usize = f
+            .payloads
+            .iter()
+            .map(|p| match p {
+                Payload::Bitmap(b) => b.pixels.len(),
+                _ => 0,
+            })
+            .sum();
+        assert!(held > 0);
+        assert!(
+            budget.spent() >= held,
+            "charged {} bytes for {held} bytes of pixels",
+            budget.spent()
+        );
+    }
 }

@@ -4,7 +4,7 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use agent_fixtures::act::{bitmap_actor, bob_actor, wmf_actor};
+use agent_fixtures::act::{PayloadSpec, bitmap_actor, bob_actor, wmf_actor};
 use agent_formats::act;
 
 /// splitmix64
@@ -133,4 +133,22 @@ fn act_malformed_mso97_palette_never_panics() {
             panic!("palette: panic on round {round}");
         }
     }
+}
+
+/// A bitmap larger than the image limit is rejected before its pixels are decoded, even when
+/// its RLE data could expand to that size.
+#[test]
+fn act_bitmap_size_limit() {
+    let mut plain = Vec::new();
+    for v in [4000u32, 6000, 1] {
+        plain.extend_from_slice(&v.to_le_bytes());
+    }
+    plain.resize(plain.len() + 200_000, 0);
+    let mut blob = b"DCIK".to_vec();
+    blob.extend_from_slice(&(plain.len() as u32).to_le_bytes());
+    blob.extend_from_slice(&agent_fixtures::common::lz_compress(&plain, true));
+    let mut a = bitmap_actor();
+    a.payloads.push(PayloadSpec::Wmf(blob)); // written verbatim
+    let e = act::parse(&a.to_bytes()).unwrap_err().to_string();
+    assert!(e.contains("too large"), "{e}");
 }
