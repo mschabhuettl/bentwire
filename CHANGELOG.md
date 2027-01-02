@@ -7,6 +7,47 @@ D-Bus API (`org.bentwire.Agent1`) and the character format (`format = 1`) are fr
 
 ## [Unreleased]
 
+## [0.20.3] - 2027-01-02
+
+### Security
+
+- `bentwire convert` reads character files from the net (ACS, ACF/ACA, Agent 1.5, ACT). A
+  review of the readers and the converter, the part 0.20.2 only spot-checked, found ways
+  for a small crafted file to make the conversion panic, allocate many GiB or run for
+  hours. It affects only `convert`, never the daemon. Fixed:
+  - A WAVE sound with 0 bits per sample panicked (division by zero), and more than 32 bits
+    overflowed; sound formats now need at least one channel and 1 to 32 bits per sample.
+  - Memory: ACS animation list entries pointing at one record, the parsed ACS and ACA/AAF
+    structures, and the ACT reader's LZ output and pixels now count against the 1 GiB
+    budget per file; ACT bitmaps are limited to 10,000,000 bytes like ACS images; MS ADPCM
+    blocks must hold the samples they declare; the sheet layout and an actor's display size
+    are checked against the loader's limits before anything is allocated (the old layout
+    could also overflow and panic, and divided by zero for an empty picture).
+  - Time: OLE streams read only their own sectors and are looked up by name; ACT sounds
+    are copied once; the ACT transition check, the web character's file lookup, the WMF
+    player's object slots and colour list, and the sound deduplication no longer grow with
+    the square of the input; the WMF player reuses its masks and counts its work per pose
+    and per actor (16 and 7.8 times the most any real character needs); ACF overlays no
+    longer recompute their base picture.
+  - Web characters read animation files only if they are regular files (no fifo, no
+    device behind a link).
+  - Limits come from the real files with a wide margin; the classics pack still converts
+    byte-identically.
+- A balloon theme's `theme.toml` has at most 1 MiB and must be a regular file.
+
+### Fixed
+
+- `bentwire doctor --json` replaced its own keys when the user or host name equalled one
+  (for example a user named `result`); only values are anonymised now.
+
+### Added
+
+- Mutation fuzzing of the character loader (`.bwc`, manifest, PNG, WAVE, FLAC), balloon
+  themes, add-on archives and the whole converter, with a pass that sets header fields to
+  extreme values and a time limit per case; a short run is part of the tests.
+- The CLI's stable output (usage texts, `status`, the `doctor --json` frame) is pinned in
+  `docs/cli/`.
+
 ## [0.20.2] - 2027-01-02
 
 ### Security
@@ -752,7 +793,8 @@ First release.
 - Configuration file `~/.config/bentwire/config.toml`, reloaded on `SIGHUP`.
 - Documentation: behaviour spec, format research, sources, credits, decisions, roadmap.
 
-[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.20.2...HEAD
+[Unreleased]: https://github.com/mschabhuettl/bentwire/compare/v0.20.3...HEAD
+[0.20.3]: https://github.com/mschabhuettl/bentwire/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/mschabhuettl/bentwire/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/mschabhuettl/bentwire/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/mschabhuettl/bentwire/compare/v0.19.0...v0.20.0

@@ -183,6 +183,9 @@ track the current state.
 - 0.20.2: a review of all untrusted input (character files, themes, pack and add-on
   archives) and fixes for what it found: no downloaded file can crash the daemon or exhaust
   its memory; pack archives are unpacked by the add-on rules.
+- 0.20.3: the same for `bentwire convert`: the legacy readers and the converter keep
+  within memory and time limits taken from the real files; fuzzing of all loaders, with
+  extreme header values; the CLI's stable output pinned in `docs/cli/`.
 
 ## Next
 
