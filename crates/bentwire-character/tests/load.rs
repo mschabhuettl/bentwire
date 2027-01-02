@@ -395,6 +395,29 @@ fn indexed_palette_length_is_checked() {
     );
 }
 
+/// A-CHAR-4: only regular files are read from a folder package.
+#[test]
+fn folder_package_reads_regular_files_only() {
+    let d = tmp("fifo");
+    std::fs::create_dir_all(d.join("sheets")).unwrap();
+    let st = std::process::Command::new("mkfifo")
+        .arg(d.join("sheets/a.png"))
+        .status()
+        .unwrap();
+    assert!(st.success());
+    std::fs::write(
+        d.join("character.toml"),
+        "format = 1\nfamily = \"agent\"\n[character]\ncanvas = [1, 1]\n[[sheets]]\nid = \"a\"\nfile = \"sheets/a.png\"\ncell = [1, 1]\ncount = 1\n[[animations]]\nname = \"A\"\nframes = [{ ms = 10, layers = [\"a:0\"] }]\n",
+    )
+    .unwrap();
+    let c = Character::load(&d).unwrap();
+    assert!(
+        c.warnings.iter().any(|w| w.starts_with("sheet a ")),
+        "{:?}",
+        c.warnings
+    );
+}
+
 #[test]
 fn hostile_sizes_do_not_panic() {
     let base = |sheet: &str| {

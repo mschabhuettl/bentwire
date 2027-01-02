@@ -130,6 +130,10 @@ pub fn decode_sound(bytes: &[u8]) -> Result<Pcm, Error> {
 }
 
 fn decode_flac(bytes: &[u8]) -> Result<Pcm, Error> {
+    decode_flac_max(bytes, crate::MAX_FILE_BYTES as usize)
+}
+
+fn decode_flac_max(bytes: &[u8], max: usize) -> Result<Pcm, Error> {
     let e = |x: claxon::Error| Error::Sound(format!("FLAC: {x}"));
     let mut r = claxon::FlacReader::new(std::io::Cursor::new(bytes)).map_err(e)?;
     let info = r.streaminfo();
@@ -143,6 +147,11 @@ fn decode_flac(bytes: &[u8]) -> Result<Pcm, Error> {
         } else {
             data.extend_from_slice(&s.to_le_bytes()[..n]);
         }
+        if data.len() > max {
+            return Err(Error::Sound(format!(
+                "FLAC decodes to more than {max} bytes"
+            )));
+        }
     }
     Ok(Pcm {
         channels: info.channels as u16,
@@ -155,6 +164,20 @@ fn decode_flac(bytes: &[u8]) -> Result<Pcm, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A-CHAR-4: FLAC decodes to at most the given number of bytes.
+    #[test]
+    fn flac_output_limit() {
+        let pcm = Pcm {
+            channels: 1,
+            rate: 8000,
+            bits: 16,
+            data: vec![0; 20000],
+        };
+        let f = crate::write::encode_flac(&pcm).unwrap();
+        assert_eq!(decode_flac_max(&f, 20000).unwrap().data.len(), 20000);
+        assert!(decode_flac_max(&f, 19999).is_err());
+    }
 
     fn wav(tag: u16, ch: u16, rate: u32, bits: u16, data: &[u8]) -> Vec<u8> {
         let mut fmt = Vec::new();

@@ -49,6 +49,13 @@ pub enum Error {
     Sound(String),
 }
 
+/// A-CHAR-4: largest `.bwc` file and largest file read from a package, packed or not (the
+/// largest real ones have 3 MB).
+pub const MAX_FILE_BYTES: u64 = 256 << 20;
+/// A-CHAR-4: decoded pictures and sounds of one character together (the largest real
+/// character needs 150 MB).
+pub const MAX_MEDIA_BYTES: u64 = 1 << 30;
+
 /// First 16 hex digits of SHA-256 (the prototype's `sha`).
 pub fn sha16(b: &[u8]) -> String {
     use sha2::Digest;
@@ -69,7 +76,7 @@ impl Package {
         if p.is_dir() {
             Ok(Package::Folder(p.to_owned()))
         } else {
-            Ok(Package::Zip(zip::Archive::new(std::fs::read(p)?)?))
+            Ok(Package::Zip(zip::Archive::new(read_file(p)?)?))
         }
     }
 
@@ -77,7 +84,7 @@ impl Package {
     pub fn read(&self, name: &str) -> Result<Vec<u8>, Error> {
         parse::check_path(name, "path").map_err(|_| Error::MissingFile(name.to_owned()))?;
         match self {
-            Package::Folder(d) => std::fs::read(d.join(name)).map_err(|e| {
+            Package::Folder(d) => read_file(&d.join(name)).map_err(|e| {
                 if e.kind() == std::io::ErrorKind::NotFound {
                     Error::MissingFile(name.to_owned())
                 } else {
@@ -106,6 +113,46 @@ impl Package {
         }
         w
     }
+}
+
+/// A-CHAR-4: a regular file of at most MAX_FILE_BYTES (no FIFO to wait on, no device).
+fn read_file(p: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::{Error as E, ErrorKind, Read};
+    if !std::fs::metadata(p)?.is_file() {
+        return Err(E::new(ErrorKind::InvalidInput, "not a regular file"));
+    }
+    let mut v = Vec::new();
+    std::fs::File::open(p)?
+        .take(MAX_FILE_BYTES + 1)
+        .read_to_end(&mut v)?;
+    if v.len() as u64 > MAX_FILE_BYTES {
+        return Err(E::new(
+            ErrorKind::InvalidData,
+            format!("larger than {MAX_FILE_BYTES} bytes"),
+        ));
+    }
+    Ok(v)
+}
+
+/// Bytes a PNG decodes to by its header (1 per pixel indexed, else 4); 0 if it is none.
+fn png_bytes(b: &[u8]) -> u64 {
+    if b.len() < 26 || !b.starts_with(b"\x89PNG\r\n\x1a\n") || &b[12..16] != b"IHDR" {
+        return 0;
+    }
+    let w = u32::from_be_bytes([b[16], b[17], b[18], b[19]]) as u64;
+    let h = u32::from_be_bytes([b[20], b[21], b[22], b[23]]) as u64;
+    w * h * if b[25] == 3 { 1 } else { 4 }
+}
+
+/// Takes `n` bytes from the media budget `left` (A-CHAR-4).
+fn spend(left: &mut u64, n: u64) -> Result<(), Error> {
+    if n > *left {
+        return Err(Error::Image(format!(
+            "the character's pictures and sounds exceed the budget of {MAX_MEDIA_BYTES} bytes"
+        )));
+    }
+    *left -= n;
+    Ok(())
 }
 
 /// Cheap check of spec B-CHAR-1 on a folder or `.bwc` path.
@@ -150,6 +197,15 @@ impl Character {
     }
 
     pub fn from_package_with(pkg: &Package, decode: &mut SheetDecoder) -> Result<Self, Error> {
+        Self::from_package_within(pkg, decode, MAX_MEDIA_BYTES)
+    }
+
+    fn from_package_within(
+        pkg: &Package,
+        decode: &mut SheetDecoder,
+        budget: u64,
+    ) -> Result<Self, Error> {
+        let mut left = budget;
         let text = String::from_utf8(pkg.read("character.toml")?)
             .map_err(|_| Error::Manifest("character.toml is not UTF-8".into()))?;
         let manifest = parse::parse_manifest(&text)?;
@@ -173,6 +229,7 @@ impl Character {
             for (key, file) in files {
                 let r = pkg
                     .read(file)
+                    .and_then(|b| spend(&mut left, png_bytes(&b)).map(|_| b))
                     .and_then(|b| decode(file, &b))
                     .map_err(|e| e.to_string())
                     .and_then(|img| image::check_grid(s, key, &img).map(|_| img));
@@ -187,6 +244,7 @@ impl Character {
             let r = pkg
                 .read(file)
                 .and_then(|b| audio::decode_sound(&b))
+                .and_then(|p| spend(&mut left, p.data.len() as u64).map(|_| p))
                 .map_err(|e| e.to_string());
             if let Err(e) = &r {
                 warnings.push(format!("sound {id} ({file}): {e}"));
@@ -195,7 +253,11 @@ impl Character {
         }
         let icon = match &manifest.icon {
             None => None,
-            Some(i) => match pkg.read(&i.file).and_then(|b| image::decode_png(&b)) {
+            Some(i) => match pkg
+                .read(&i.file)
+                .and_then(|b| spend(&mut left, png_bytes(&b)).map(|_| b))
+                .and_then(|b| image::decode_png(&b))
+            {
                 Ok(img) => Some(img.to_rgba()),
                 Err(e) => {
                     warnings.push(format!("icon ({}): {e}", i.file));
@@ -300,5 +362,52 @@ impl Character {
             pick(|i| &i.name),
             pick(|i| i.description.as_deref().unwrap_or("")),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut e = png::Encoder::new(&mut out, w, h);
+        e.set_color(png::ColorType::Indexed);
+        e.set_depth(png::BitDepth::Eight);
+        e.set_palette(vec![0; 3]);
+        let mut wr = e.write_header().unwrap();
+        wr.write_image_data(&vec![0; (w * h) as usize]).unwrap();
+        wr.finish().unwrap();
+        out
+    }
+
+    /// A-CHAR-4: decoded media of one character stay within the budget; what does not fit
+    /// is not decoded and counts as broken.
+    #[test]
+    fn media_budget() {
+        let d = std::env::temp_dir().join(format!("bwc-budget-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("s")).unwrap();
+        std::fs::write(d.join("s/a.png"), png(20, 20)).unwrap();
+        let sheet = |id: &str| {
+            format!("[[sheets]]\nid = \"{id}\"\nfile = \"s/a.png\"\ncell = [20, 20]\ncount = 1\n")
+        };
+        std::fs::write(
+            d.join("character.toml"),
+            format!(
+                "format = 1\nfamily = \"agent\"\n[character]\ncanvas = [20, 20]\n{}{}{}",
+                sheet("a"),
+                sheet("b"),
+                sheet("c")
+            ) + "[[animations]]\nname = \"A\"\nframes = [{ ms = 10, layers = [\"a:0\", \"b:0\", \"c:0\"] }]\n",
+        )
+        .unwrap();
+        let pkg = Package::open(&d).unwrap();
+        let c =
+            Character::from_package_within(&pkg, &mut |_, b| image::decode_png(b), 1000).unwrap();
+        let bad: Vec<_> = c.warnings.iter().filter(|w| w.contains("budget")).collect();
+        assert_eq!(bad.len(), 1, "{:?}", c.warnings);
+        assert!(bad[0].starts_with("sheet c "), "{bad:?}");
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

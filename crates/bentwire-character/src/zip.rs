@@ -122,6 +122,12 @@ impl Archive {
         let e = self
             .entry(name)
             .ok_or_else(|| Error::MissingFile(name.to_owned()))?;
+        if e.size as u64 > crate::MAX_FILE_BYTES {
+            return Err(bad(format!(
+                "{name}: larger than {} bytes",
+                crate::MAX_FILE_BYTES
+            )));
+        }
         let raw = &self.bytes[e.data_start..e.data_start + e.comp_size];
         let out = if e.method == 0 {
             raw.to_vec()
@@ -213,6 +219,16 @@ pub fn write(entries: &[(&str, &[u8], bool)]) -> Result<Vec<u8>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A-CHAR-4: an entry declaring more than MAX_FILE_BYTES is refused before inflating.
+    #[test]
+    fn entry_size_limit() {
+        let z = write(&[("character.toml", b"format = 1\n", true)]).unwrap();
+        let mut a = Archive::new(z).unwrap();
+        a.entries[0].size = crate::MAX_FILE_BYTES as usize + 1;
+        let e = a.read("character.toml").unwrap_err().to_string();
+        assert!(e.contains("larger than"), "{e}");
+    }
 
     #[test]
     fn zip_round_trip_and_rules() {
