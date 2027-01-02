@@ -6,6 +6,7 @@
 //! ([`crate::agent15`]). Fields that a version does not store are `None`; the runtime's
 //! substitutes (exit -1, transition 0, animation set 1.50, LANGID 9) are not applied.
 
+use std::io::Read;
 use std::mem::size_of;
 use std::path::Path;
 
@@ -621,8 +622,22 @@ pub fn read_web_character(acf_path: &Path) -> Result<WebCharacter> {
             };
             let res = std::fs::metadata(p)
                 .map_err(|e| io(p, e))
-                .and_then(|m| budget.take(m.len().try_into().unwrap_or(usize::MAX)))
-                .and_then(|_| std::fs::read(p).map_err(|e| io(p, e)))
+                .and_then(|m| {
+                    // Regular files only (also through a symlink), read up to their size: a
+                    // FIFO or a device would block or never end.
+                    if !m.is_file() {
+                        return Err(Error::Io {
+                            path: p.display().to_string(),
+                            message: "not a regular file".into(),
+                        });
+                    }
+                    budget.take(m.len().try_into().unwrap_or(usize::MAX))?;
+                    let mut d = Vec::new();
+                    std::fs::File::open(p)
+                        .and_then(|f| f.take(m.len()).read_to_end(&mut d))
+                        .map_err(|e| io(p, e))?;
+                    Ok(d)
+                })
                 .and_then(|d| Aca::parse_with(&d, &acf.character, false, &mut budget))
                 .and_then(|a| a.check_checksum(entry).map(|_| a))
                 .context(|| format!("animation {:?}", entry.name));

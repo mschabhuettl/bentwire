@@ -271,3 +271,43 @@ fn web_loader_relative_path() {
     std::fs::remove_dir_all(&dir).ok();
     assert!(matches!(w.animations[0], AnimationFile::Loaded(_)));
 }
+
+/// Animation files must be regular files (symlinks to them count): a FIFO or a device next to
+/// the ACF is an error, not an endless read.
+#[test]
+fn web_loader_reads_regular_files_only() {
+    let s = fx::sample(0x2_0001);
+    let dir = std::env::temp_dir().join(format!("bentwire-acf-kind-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("webby.acf"), s.write_acf()).unwrap();
+    let fifo = dir.join("Show.aca");
+    assert!(
+        std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap()
+            .success()
+    );
+    std::fs::write(dir.join("blink.data"), s.write_aca(1)).unwrap();
+    std::os::unix::fs::symlink("blink.data", dir.join("Blink.aca")).unwrap();
+    std::os::unix::fs::symlink("/dev/null", dir.join("BlinkReturn.aca")).unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let p = dir.join("webby.acf");
+    std::thread::spawn(move || tx.send(read_web_character(&p)).unwrap());
+    let res = rx.recv_timeout(std::time::Duration::from_secs(5));
+    if res.is_err() {
+        // release a reader blocked on the FIFO
+        drop(std::fs::OpenOptions::new().write(true).open(&fifo));
+    }
+    std::fs::remove_dir_all(&dir).ok();
+    let w = res.expect("no result within 5 s").unwrap();
+    for i in [0, 2] {
+        match &w.animations[i] {
+            AnimationFile::Failed(e) => {
+                assert!(matches!(e.root(), agent_formats::Error::Io { .. }), "{e}")
+            }
+            a => panic!("{a:?}"),
+        }
+    }
+    assert!(matches!(w.animations[1], AnimationFile::Loaded(_)));
+}
