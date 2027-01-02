@@ -521,8 +521,8 @@ impl Player<'_> {
 /// 2.05 M (Blythe, 2x); this is 16 times that.
 pub const MAX_POSE_WORK: u64 = 1 << 25;
 /// Drawing work allowed for all poses of one actor at both densities (the converter). The
-/// most a real actor needs is 1.11 G (Will, Office 97, every pose); this is 3.9 times that.
-pub const MAX_WORK: u64 = 1 << 32;
+/// most a real actor needs is 1.11 G (Will, Office 97, every pose); this is 7.8 times that.
+pub const MAX_WORK: u64 = 1 << 33;
 
 fn initial_dc(bb: [i16; 4]) -> Dc {
     Dc {
