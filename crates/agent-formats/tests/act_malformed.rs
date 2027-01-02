@@ -195,3 +195,19 @@ fn act_mso97_section_offset_range() {
     }
     assert!(act::office_palette_from_mso97(&pe).is_err());
 }
+
+/// Checking the transition table takes time linear in its size: 60,000 transitions against
+/// 45,000 animation groups.
+#[test]
+fn act_transition_check_time() {
+    let mut a = bitmap_actor();
+    a.animations
+        .extend((20_000..65_000).map(|id| (id, Vec::new())));
+    a.transitions = vec![(4, 5, 64_999); 60_000];
+    let d = a.to_bytes();
+    let t = std::time::Instant::now();
+    let f = act::parse(&d).unwrap();
+    let took = t.elapsed();
+    assert_eq!(f.transitions.len(), 60_000);
+    assert!(took.as_secs_f64() < 2.0, "took {took:?}");
+}

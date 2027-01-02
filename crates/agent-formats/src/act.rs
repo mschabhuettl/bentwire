@@ -439,8 +439,12 @@ fn parse_resource(
         }
         animations.push(Group { id, variants });
     }
+    // Groups are sorted by id (checked in parse_groups).
     for t in &transitions {
-        if !animations.iter().any(|g| g.id == t.anim_id) {
+        if animations
+            .binary_search_by_key(&t.anim_id, |g| g.id)
+            .is_err()
+        {
             return Err(invalid(
                 "transition table",
                 format!("animation {} missing", t.anim_id),
