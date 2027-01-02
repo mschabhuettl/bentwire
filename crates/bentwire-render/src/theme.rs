@@ -93,6 +93,11 @@ impl std::fmt::Display for ThemeError {
 impl std::error::Error for ThemeError {}
 
 /// Decodes a PNG to straight RGBA8.
+/// A-THEME-1: largest theme picture, and all pictures of one theme together (RGBA bytes);
+/// real themes need a few KB.
+const MAX_PICTURE_PIXELS: u64 = 1 << 22;
+const MAX_THEME_BYTES: usize = 16 << 20;
+
 pub fn load_png(path: &Path) -> Result<RgbaImage, ThemeError> {
     let err = |e: &dyn std::fmt::Display| ThemeError(format!("{}: {e}", path.display()));
     // No FIFO to wait on, no device.
@@ -103,6 +108,11 @@ pub fn load_png(path: &Path) -> Result<RgbaImage, ThemeError> {
     let mut dec = png::Decoder::new(std::io::BufReader::new(file));
     dec.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = dec.read_info().map_err(|e| err(&e))?;
+    // Before the buffer is allocated.
+    let (w, h) = (reader.info().width as u64, reader.info().height as u64);
+    if w * h > MAX_PICTURE_PIXELS {
+        return Err(err(&format!("more than {MAX_PICTURE_PIXELS} pixels")));
+    }
     // PNG allows at most 256 palette entries; png's expansion indexes past a longer one.
     if reader
         .info()
@@ -167,9 +177,22 @@ impl Theme {
                 .map(|_| dir.join(name))
                 .map_err(|e| ThemeError(format!("{}: {e}", path.display())))
         };
+        // All pictures together, counted while they load.
+        let used = std::cell::Cell::new(0usize);
+        let picture = |name: &str| {
+            let img = load_png(&file(name)?)?;
+            used.set(used.get() + img.data.len());
+            if used.get() > MAX_THEME_BYTES {
+                return Err(ThemeError(format!(
+                    "{}: pictures take more than {MAX_THEME_BYTES} bytes",
+                    path.display()
+                )));
+            }
+            Ok(img)
+        };
         let strip = |name: &str, frames: &[String]| -> Result<Strip, ThemeError> {
             Ok(Strip {
-                img: load_png(&file(name)?)?,
+                img: picture(name)?,
                 frames: frames.to_vec(),
             })
         };
@@ -202,7 +225,7 @@ impl Theme {
         };
         let mut icons = HashMap::new();
         for (k, name) in &f.icons {
-            icons.insert(k.clone(), load_png(&file(name)?)?);
+            icons.insert(k.clone(), picture(name)?);
         }
         Ok(Theme {
             buttons,

@@ -325,3 +325,24 @@ fn a_theme_1_palette_length_is_checked() {
     std::fs::write(&p, short).unwrap();
     let _ = bentwire_render::theme::load_png(&p);
 }
+
+/// A-THEME-1: a theme picture has at most 2^22 pixels, all of a theme's pictures together
+/// at most 16 MiB.
+#[test]
+fn a_theme_1_picture_size_limits() {
+    let dir = theme_dir("size");
+    let big = dir.join("big.png");
+    write_png(&big, &RgbaImage::new(4096, 1025)).unwrap();
+    assert!(bentwire_render::theme::load_png(&big).is_err());
+    write_png(&big, &RgbaImage::new(1024, 1024)).unwrap();
+    assert!(bentwire_render::theme::load_png(&big).is_ok());
+    let text = std::fs::read_to_string(dir.join("theme.toml")).unwrap();
+    let icons: String = (0..5).map(|i| format!("i{i} = \"big.png\"\n")).collect();
+    std::fs::write(
+        dir.join("theme.toml"),
+        text.replace("[icons]\n", &format!("[icons]\n{icons}")),
+    )
+    .unwrap();
+    assert!(Theme::load(&dir).is_err());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
