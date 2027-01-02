@@ -1950,10 +1950,12 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   256 MiB, images and regions above 10,000,000 bytes (the runtime's image cap), and
   strings above 0x1000000 units (the 2.0 limit, also applied to 1.5 data) are errors.
   Counts are checked against the remaining bytes before allocating, and all bytes decoded
-  or copied out of one file (images, sounds, bodies, streams) are capped at 1 GiB in total,
-  so table entries that all point at one large record cannot multiply memory. Reason:
-  hostile input must not exhaust memory; real files are far below these limits (largest
-  sample about 20 MB decoded).
+  or copied out of one file (images, sounds, bodies, streams, and each parsed animation
+  record and frame element at its in-memory size) are capped at 1 GiB in total, so table
+  entries that all point at one large record cannot multiply memory. An OLE stream is read
+  only up to its size; a web character's animation file must be a regular file (also
+  through a symlink) and is read up to its size. Reason: hostile input must not exhaust
+  memory; real files are far below these limits (largest sample about 20 MB decoded).
 - **A-FMT-2 Strict records.** Every ACS block and record and every ACF and ACA/AAF body
   must be consumed exactly; decoded pixels must be exactly `stride * height` and regions
   exactly their declared size (the runtime ignores the decoder's result and can show stale
@@ -2332,8 +2334,10 @@ the menu. `--dump-frames DIR` writes
   (act-format 4) it rejects: payload index entries that share a blob unless they are
   distinct sub-images of one `MNAK` pack; a group index entry referenced twice; group
   blobs whose total size exceeds their data section; `MNAK` packs with 0 or more than 64
-  images; a declared LZ size above 256 MiB; LZ streams whose bits run past the blob end
-  (the runtime reads past it). Leniencies kept from the runtime: `mtSize` and the
+  images; a declared LZ size above 256 MiB; a bitmap above 10,000,000 bytes (stride x
+  height; the largest sample has 21,000); more than 1 GiB of LZ output and pixels in one
+  file (A-FMT-1; the largest sample decodes to about 6 MB and 22 MB); LZ streams whose bits
+  run past the blob end (the runtime reads past it). Leniencies kept from the runtime: `mtSize` and the
   placeable checksum are ignored, RLE output is truncated to stride x height, a RIFF blob
   may be one pad byte longer than its size field. Reason: no sample needs any of the
   rejected forms (all 55 parse and match the research parser), and each could make a
