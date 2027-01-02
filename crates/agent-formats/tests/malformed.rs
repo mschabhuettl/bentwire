@@ -199,14 +199,11 @@ fn ole_malformed_never_panics() {
             bytes.len() - 512..bytes.len(),
         ];
         if v == 0x1_001F {
-            // header fields, the fields of each directory entry after its name, FAT start
-            let dir = ranges[1].start;
-            let fields = (0..4).map(|k| dir + 128 * k + 64..dir + 128 * (k + 1));
-            for r in [0..0x50]
-                .into_iter()
-                .chain(fields)
-                .chain([ranges[2].start..ranges[2].start + 64])
-            {
+            // header fields, start of the FAT, each directory entry's fields after its name
+            let (dir, fat) = (ranges[1].start, ranges[2].start);
+            let mut fields = vec![0..0x50, fat..fat + 64];
+            fields.extend((0..4).map(|k| dir + 128 * k + 64..dir + 128 * (k + 1)));
+            for r in fields {
                 sweep("ole", &bytes, r, &|d| {
                     let _ = OleAcs::parse(d);
                 });
