@@ -53,7 +53,10 @@ pub fn office_palette_from_mso97(dll: &[u8]) -> Result<[[u8; 3]; 256], ActError>
         let va = rd32(dll, s + 12)?;
         let raw = rd32(dll, s + 20)?;
         if rva >= va && rva - va < vsize {
-            off = Some((raw + (rva - va)) as usize);
+            let o = raw
+                .checked_add(rva - va)
+                .ok_or_else(|| err("section offset out of range"))?;
+            off = Some(o as usize);
         }
     }
     let off = off.ok_or_else(|| err("palette address not in any section"))?;

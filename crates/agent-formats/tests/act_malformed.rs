@@ -177,3 +177,21 @@ fn act_sound_chunk_scan_time() {
     assert_eq!(f.sounds[1].sample_rate, 11025);
     assert!(took.as_secs_f64() < 2.0, "took {took:?}");
 }
+
+/// A section whose raw data offset plus the palette's offset in it passes 4 GiB is an error.
+#[test]
+fn act_mso97_section_offset_range() {
+    let mut pe = vec![0u8; 0x400];
+    pe[..2].copy_from_slice(b"MZ");
+    pe[0x3C] = 0x80;
+    pe[0x80..0x84].copy_from_slice(b"PE\0\0");
+    pe[0x86] = 1; // one section
+    pe[0x94] = 0xE0; // optional header size
+    pe[0x98..0x9A].copy_from_slice(&0x10Bu16.to_le_bytes());
+    pe[0xB4..0xB8].copy_from_slice(&0x3000_0000u32.to_le_bytes()); // image base
+    let sec = 0x98 + 0xE0;
+    for (o, v) in [(8, 0x0100_0000u32), (12, 0x009D_0000), (20, 0xFFFF_FFFF)] {
+        pe[sec + o..sec + o + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    assert!(act::office_palette_from_mso97(&pe).is_err());
+}
