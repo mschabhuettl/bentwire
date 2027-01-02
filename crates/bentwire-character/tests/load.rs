@@ -402,6 +402,21 @@ fn hostile_sizes_do_not_panic() {
             "format = 1\nfamily = \"agent\"\n[character]\ncanvas = [4, 4]\n[[sheets]]\nid = \"a\"\nfile = \"sheets/a.png\"\n{sheet}\n[[animations]]\nname = \"A\"\nframes = [{{ ms = 10, layers = [\"a:0\"] }}]\n"
         )
     };
+    // Canvas or display beyond the area limit: a manifest error; the largest real one
+    // (2880 x 2160) passes.
+    let area = |k: &str, v: &str| {
+        base("cell = [1, 1]\ncount = 1")
+            .replace("canvas = [4, 4]", &format!("canvas = [4, 4]\n{k} = {v}"))
+    };
+    for (k, v) in [("display", "[16384, 16384]"), ("display", "[4097, 4097]")] {
+        assert!(parse::parse_manifest(&area(k, v)).is_err(), "{k} {v}");
+    }
+    assert!(parse::parse_manifest(&area("display", "[2880, 2160]")).is_ok());
+    let m = base("cell = [1, 1]\ncount = 1");
+    assert!(
+        parse::parse_manifest(&m.replace("canvas = [4, 4]", "canvas = [16384, 16384]")).is_err()
+    );
+    assert!(parse::parse_manifest(&m.replace("canvas = [4, 4]", "canvas = [2880, 2160]")).is_ok());
     // Cell beyond the limit: a manifest error.
     let m = base("cell = [2147483648, 1]\ncount = 1\n[sheets.hidpi]\n2 = \"sheets/a.png\"");
     assert!(parse::parse_manifest(&m).is_err());

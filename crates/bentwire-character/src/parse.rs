@@ -12,6 +12,9 @@ type R<T> = Result<T, Error>;
 
 /// Largest canvas, display, cell or layer side accepted (A-CHAR-4).
 pub const MAX_DIM: u32 = 16384;
+/// Largest canvas or display area accepted (A-CHAR-4): 2^24 pixels, well above the largest
+/// real character (2880 x 2160), so a hostile one asks no more memory than a real one.
+pub const MAX_AREA: u64 = 1 << 24;
 /// Largest picture count per sheet and largest `scale` (A-CHAR-4).
 pub const MAX_COUNT: u32 = 1 << 24;
 pub const MAX_SCALE: u32 = 64;
@@ -382,10 +385,20 @@ pub fn parse_manifest(text: &str) -> R<Manifest> {
     {
         return err("character.id", format!("{g:?} is not a GUID {{...}}"));
     }
-    let canvas = size(c.req("canvas")?, "character.canvas")?;
+    let area = |v: &Value, path: &str| {
+        let [w, h] = size(v, path)?;
+        if w as u64 * h as u64 > MAX_AREA {
+            return err(
+                path,
+                format!("areas above {MAX_AREA} pixels are not accepted"),
+            );
+        }
+        Ok([w, h])
+    };
+    let canvas = area(c.req("canvas")?, "character.canvas")?;
     let display = c
         .get("display")
-        .map(|v| size(v, "character.display"))
+        .map(|v| area(v, "character.display"))
         .transpose()?;
     let standard_animation_set = c.opt_bool("standard_animation_set")?.unwrap_or(false);
     let mut info = Vec::new();

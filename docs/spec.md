@@ -2071,7 +2071,7 @@ gap. Details and reasons are in `docs/architecture.md` section 2 where marked.
   choice; deciding per destination rectangle also works for office97 canvases in logical
   units.
 - **A-CHAR-4 Sanity limits.** The parser rejects canvas, display, cell and `sizes` sides
-  above 16384, explicit layer sizes above 262144, more than 2^24 pictures per sheet and
+  above 16384, canvas and display areas above 2^24 pixels, explicit layer sizes above 262144, more than 2^24 pictures per sheet and
   `scale` above 64; `compose` returns an empty picture for outputs above 2^28 pixels and
   clamps the density to 1..64. A PNG declaring more than 131072 px per side or 2^28
   pixels is rejected from its header, before decoding. Reason: character-format 8 sets no limits, but a hostile
