@@ -1,12 +1,14 @@
 //! ACS 2.0 to bentwire (character-format 9.1, 10 "ACS").
 
+use std::collections::HashMap;
+
 use agent_formats::acs::Acs;
 use agent_formats::common::{Balloon as SrcBalloon, Voice as SrcVoice};
 use bentwire_character::*;
 
 use crate::Error;
 use crate::build::*;
-use crate::sound::{Decoded, decode_source_sound};
+use crate::sound::{Decoded, decode_source_sound, pcm_key};
 
 pub(crate) fn balloon(b: Option<&SrcBalloon>, flags: u32) -> Balloon {
     let Some(b) = b else {
@@ -70,6 +72,8 @@ pub(crate) fn sounds(riffs: &[&[u8]], short_ok: bool) -> Result<Sounds, Error> {
         list: Vec::new(),
         unplayable: Vec::new(),
     };
+    // pcm_key to the indices into `s.list` with that key
+    let mut index: HashMap<u64, Vec<usize>> = HashMap::new();
     for (i, r) in riffs.iter().enumerate() {
         let id = format!("s{i:02}");
         match decode_source_sound(r, short_ok)
@@ -80,9 +84,16 @@ pub(crate) fn sounds(riffs: &[&[u8]], short_ok: bool) -> Result<Sounds, Error> {
                 s.ids.push(None);
             }
             Decoded::Pcm(p) => {
-                if let Some((k, _)) = s.list.iter().find(|(_, q)| *q == p) {
-                    s.ids.push(Some(k.clone()));
+                let key = pcm_key(&p);
+                if let Some(&k) = index
+                    .get(&key)
+                    .into_iter()
+                    .flatten()
+                    .find(|&&k| s.list[k].1 == p)
+                {
+                    s.ids.push(Some(s.list[k].0.clone()));
                 } else {
+                    index.entry(key).or_default().push(s.list.len());
                     s.list.push((id.clone(), p));
                     s.ids.push(Some(id));
                 }
@@ -282,4 +293,33 @@ pub fn convert_acs(acs: &Acs, file: &str, sha: &str) -> Result<PackageData, Erro
         hidpi2: Default::default(),
     };
     model.finish(vec![format!("Converted by bentwire-convert from {file}")])
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn sound_dedup_index() {
+        // 4000 sounds of 16 KB that differ only in their last two bytes, plus a repeat of
+        // the first: each is matched without a comparison against every earlier one.
+        let base = agent_fixtures::common::wav_pcm(11025, 1, 8, 16_000, 1);
+        let mut riffs: Vec<Vec<u8>> = (0..4000u16)
+            .map(|i| {
+                let mut r = base.clone();
+                let n = r.len();
+                r[n - 2..].copy_from_slice(&i.to_le_bytes());
+                r
+            })
+            .collect();
+        riffs.push(riffs[0].clone());
+        let refs: Vec<&[u8]> = riffs.iter().map(|r| r.as_slice()).collect();
+        let t = Instant::now();
+        let s = super::sounds(&refs, false).unwrap();
+        let e = t.elapsed();
+        assert!(e < Duration::from_secs(2), "{e:?}");
+        assert_eq!(s.list.len(), 4000);
+        assert_eq!(s.ids[4000].as_deref(), Some("s00"));
+        assert_eq!(s.ids[3999].as_deref(), Some("s3999"));
+    }
 }

@@ -139,6 +139,14 @@ fn msadpcm(f: &AdpcmFmt, data: &[u8], short_ok: bool) -> Result<Decoded, Error> 
     }))
 }
 
+/// Hash of a PCM, to find an equal earlier sound without comparing against every one.
+pub(crate) fn pcm_key(p: &Pcm) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (p.channels, p.rate, p.bits, &p.data).hash(&mut h);
+    h.finish()
+}
+
 /// Decode a source RIFF WAVE: PCM `data` unchanged, MS ADPCM by Microsoft's rule.
 pub fn decode_source_sound(riff: &[u8], short_ok: bool) -> Result<Decoded, Error> {
     let chunks = wav_chunks(riff).map_err(|e| Error::Source(e.to_string()))?;

@@ -1,13 +1,15 @@
 //! ACF + ACA/AAF (Agent 2.0 web, Agent 1.5 web) and Agent 1.5 OLE `.acs` to bentwire
 //! (character-format 9.2, 9.3, 10 "ACF + ACA", "Agent 1.5").
 
+use std::collections::HashMap;
+
 use agent_formats::acf::{AcaAnimation, AcfCharacter, BaseImage};
 use bentwire_character::*;
 
 use crate::Error;
 use crate::acs::{balloon, opt_str, source_table, voice};
 use crate::build::*;
-use crate::sound::{Decoded, decode_source_sound};
+use crate::sound::{Decoded, decode_source_sound, pcm_key};
 
 /// Convert an ACF body plus its animations (index-aligned with `ch.animations`; `None` = not
 /// on disk or damaged, listed in `source.missing_animations`). `format` names the source
@@ -38,6 +40,8 @@ pub fn convert_acf(
 
     let mut pool = Pool::default();
     let mut sounds: Vec<(String, Pcm)> = Vec::new();
+    // pcm_key to the indices into `sounds` with that key
+    let mut index: HashMap<u64, Vec<usize>> = HashMap::new();
     let mut unplayable = Vec::new();
     let mut missing = Vec::new();
     let pic = |b: &agent_formats::common::Bitmap| Pic {
@@ -78,14 +82,23 @@ pub fn convert_acf(
                     unplayable.push(format!("{name}:{k}"));
                     snd.push(None);
                 }
-                Decoded::Pcm(p) => match sounds.iter().find(|(_, q)| *q == p) {
-                    Some((id, _)) => snd.push(Some(id.clone())),
-                    None => {
-                        let id = format!("s{:02}", sounds.len());
-                        sounds.push((id.clone(), p));
-                        snd.push(Some(id));
+                Decoded::Pcm(p) => {
+                    let key = pcm_key(&p);
+                    match index
+                        .get(&key)
+                        .into_iter()
+                        .flatten()
+                        .find(|&&k| sounds[k].1 == p)
+                    {
+                        Some(&k) => snd.push(Some(sounds[k].0.clone())),
+                        None => {
+                            let id = format!("s{:02}", sounds.len());
+                            index.entry(key).or_default().push(sounds.len());
+                            sounds.push((id.clone(), p));
+                            snd.push(Some(id));
+                        }
                     }
-                },
+                }
             }
         }
         let n = a.frames.len();
