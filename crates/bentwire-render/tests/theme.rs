@@ -346,3 +346,16 @@ fn a_theme_1_picture_size_limits() {
     assert!(Theme::load(&dir).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// A-THEME-1: theme.toml has at most 1 MiB.
+#[test]
+fn a_theme_1_manifest_size_limit() {
+    let dir = theme_dir("toml");
+    let text = std::fs::read_to_string(dir.join("theme.toml")).unwrap();
+    let pad = format!("#{}\n", " ".repeat(1 << 20));
+    std::fs::write(dir.join("theme.toml"), format!("{text}{pad}")).unwrap();
+    assert!(Theme::load(&dir).is_err());
+    std::fs::write(dir.join("theme.toml"), &text).unwrap();
+    assert!(Theme::load(&dir).is_ok());
+    std::fs::remove_dir_all(&dir).unwrap();
+}

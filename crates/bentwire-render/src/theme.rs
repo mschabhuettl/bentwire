@@ -97,6 +97,7 @@ impl std::error::Error for ThemeError {}
 /// real themes need a few KB.
 const MAX_PICTURE_PIXELS: u64 = 1 << 22;
 const MAX_THEME_BYTES: usize = 16 << 20;
+const MAX_MANIFEST_BYTES: u64 = 1 << 20;
 
 pub fn load_png(path: &Path) -> Result<RgbaImage, ThemeError> {
     let err = |e: &dyn std::fmt::Display| ThemeError(format!("{}: {e}", path.display()));
@@ -160,8 +161,23 @@ impl Theme {
     /// Loads `dir/theme.toml` and the PNGs it names.
     pub fn load(dir: &Path) -> Result<Theme, ThemeError> {
         let path = dir.join("theme.toml");
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| ThemeError(format!("{}: {e}", path.display())))?;
+        let e = |e: &dyn std::fmt::Display| ThemeError(format!("{}: {e}", path.display()));
+        // A regular file of at most MAX_MANIFEST_BYTES (real ones have 1 KB).
+        if !std::fs::metadata(&path).map_err(|x| e(&x))?.is_file() {
+            return Err(e(&"not a regular file"));
+        }
+        let mut text = String::new();
+        std::io::Read::read_to_string(
+            &mut std::io::Read::take(
+                std::fs::File::open(&path).map_err(|x| e(&x))?,
+                MAX_MANIFEST_BYTES + 1,
+            ),
+            &mut text,
+        )
+        .map_err(|x| e(&x))?;
+        if text.len() as u64 > MAX_MANIFEST_BYTES {
+            return Err(e(&format!("larger than {MAX_MANIFEST_BYTES} bytes")));
+        }
         let f: ThemeFile =
             toml::from_str(&text).map_err(|e| ThemeError(format!("{}: {e}", path.display())))?;
         if f.format != 1 {
