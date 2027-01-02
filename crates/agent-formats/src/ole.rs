@@ -106,7 +106,7 @@ impl<'a> CompoundFile<'a> {
             fat.extend((0..sector / 4).map(|i| u32_at(b, 4 * i)));
         }
         cf.fat = fat;
-        let dir = cf.chain_bytes(dir_start, false)?;
+        let dir = cf.chain_bytes(dir_start, false, usize::MAX)?;
         for e in dir.as_chunks::<128>().0 {
             let nl = (u16_at(e, 64) as usize).min(64);
             let units: Vec<u16> = (0..nl.saturating_sub(2) / 2)
@@ -138,7 +138,7 @@ impl<'a> CompoundFile<'a> {
             return Err(err("first directory entry is not the root"));
         }
         if nminifat > 0 {
-            let mf = cf.chain_bytes(minifat_start, false)?;
+            let mf = cf.chain_bytes(minifat_start, false, usize::MAX)?;
             cf.minifat = mf
                 .as_chunks::<4>()
                 .0
@@ -147,7 +147,7 @@ impl<'a> CompoundFile<'a> {
                 .collect();
         }
         if root.start != ENDOFCHAIN && root.size > 0 {
-            let mut ms = cf.chain_bytes(root.start, false)?;
+            let mut ms = cf.chain_bytes(root.start, false, usize::MAX)?;
             if (ms.len() as u64) < root.size {
                 return Err(err("mini stream shorter than declared"));
             }
@@ -167,8 +167,9 @@ impl<'a> CompoundFile<'a> {
         }
     }
 
-    /// Bytes of the chain starting at `start` in the FAT (or the mini FAT).
-    fn chain_bytes(&self, start: u32, mini: bool) -> Result<Vec<u8>> {
+    /// Bytes of the chain starting at `start` in the FAT (or the mini FAT), stopping once at
+    /// least `limit` bytes are read.
+    fn chain_bytes(&self, start: u32, mini: bool, limit: usize) -> Result<Vec<u8>> {
         let fat = if mini { &self.minifat } else { &self.fat };
         // a chain longer than the number of addressable sectors must contain a cycle
         let max = if mini {
@@ -179,7 +180,7 @@ impl<'a> CompoundFile<'a> {
         let mut out = Vec::new();
         let mut s = start;
         let mut n = 0;
-        while s != ENDOFCHAIN {
+        while s != ENDOFCHAIN && out.len() < limit {
             n += 1;
             if s as usize >= fat.len() || n > max {
                 return Err(err(format!("bad sector chain at {s:#x}")));
@@ -207,7 +208,9 @@ impl<'a> CompoundFile<'a> {
         if e.size == 0 {
             return Ok(Vec::new());
         }
-        let mut b = self.chain_bytes(e.start, e.size < self.cutoff)?;
+        // Only the sectors that hold `size` bytes are read, so entries sharing a stream cost
+        // what the budget charges for them.
+        let mut b = self.chain_bytes(e.start, e.size < self.cutoff, e.size as usize)?;
         if (b.len() as u64) < e.size {
             return Err(err(format!("stream {:?} shorter than its size", e.name)));
         }
@@ -245,5 +248,26 @@ impl<'a> CompoundFile<'a> {
             .into_iter()
             .find(|e| e.kind == 2 && e.name.eq_ignore_ascii_case(name));
         found.map(|e| self.stream(e)).transpose()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stream reads only the sectors its size needs: the rest of its chain is not followed.
+    #[test]
+    fn stream_reads_only_its_sectors() {
+        let mut d =
+            agent_fixtures::agent15::compound_file(&[("a".to_string(), vec![7; 5000])], [0; 16]);
+        // cutoff 0, so the 1-byte stream below is in the FAT, not the mini stream
+        d[0x38..0x3C].fill(0);
+        // the stream occupies sectors 0 to 9; its second link now points nowhere
+        let fat = (u32_at(&d, 0x4C) as usize + 1) * 512;
+        d[fat + 4..fat + 8].copy_from_slice(&0x00FF_FFF0u32.to_le_bytes());
+        let dir = (u32_at(&d, 0x30) as usize + 1) * 512;
+        d[dir + 128 + 120..dir + 128 + 124].copy_from_slice(&1u32.to_le_bytes());
+        let cf = CompoundFile::parse(&d).unwrap();
+        assert_eq!(cf.stream(&cf.entries[1]).unwrap(), [7]);
     }
 }

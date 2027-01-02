@@ -5,6 +5,8 @@
 //! [`crate::acf`] with its version gates (0x1001F, 0x1001E, 0x1001C). Agent 1.5 web files
 //! (flat ACF magic 0xABCDABC2 + `.aaf`) are plain [`crate::acf`] input.
 
+use std::collections::HashMap;
+
 use crate::acf::{Aca, AcfCharacter, compressed_block};
 use crate::common::{Budget, Context, Error, Guid, Reader, Result};
 use crate::ole::{CompoundFile, SIGNATURE};
@@ -37,7 +39,12 @@ impl OleAcs {
             .into_iter()
             .filter(|e| e.kind == 2)
             .collect();
-        let find = |name: &str| streams.iter().find(|e| e.name.eq_ignore_ascii_case(name));
+        // First stream in tree order per case-folded name (OLE compares names this way).
+        let mut by_name = HashMap::new();
+        for e in &streams {
+            by_name.entry(e.name.to_ascii_lowercase()).or_insert(*e);
+        }
+        let find = |name: &str| by_name.get(&name.to_ascii_lowercase()).copied();
         let s = find("char.acf").ok_or_else(|| Error::invalid("no char.acf stream", 0))?;
         let s = cf.stream(s).context(|| "char.acf".into())?;
         let mut r = Reader::new(&s);
