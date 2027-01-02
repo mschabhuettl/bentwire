@@ -659,7 +659,8 @@ pub fn draw_pose_limited(
 
 /// Distinct colours a set of metafiles can paint (pens, brushes, text and background
 /// colours, without 0xF5FAF5), in first-use order. For v1.0 actors, which have no colour
-/// table.
+/// table. Stops at 256 colours, one more than an indexed sheet takes (real actors: at most
+/// 74).
 pub fn collect_colors(act: &ActFile) -> Vec<[u8; 3]> {
     let mut out: Vec<[u8; 3]> = Vec::new();
     let mut add = |cr: Option<u32>| {
@@ -669,15 +670,19 @@ pub fn collect_colors(act: &ActFile) -> Vec<[u8; 3]> {
                 out.push(c);
             }
         }
+        out.len() > 255
     };
-    for p in &act.payloads {
+    'payloads: for p in &act.payloads {
         if let Payload::Wmf(w) = p {
             for r in &w.records {
-                match r.function {
+                let full = match r.function {
                     0x02FA if r.word(0).map(|s| s & 0xFF) != Some(PS_NULL) => add(r.dword(3)),
                     0x02FC if r.word(0) != Some(BS_NULL) => add(r.dword(1)),
                     0x0209 | 0x0201 => add(r.dword(0)),
-                    _ => {}
+                    _ => false,
+                };
+                if full {
+                    break 'payloads;
                 }
             }
         }
@@ -778,5 +783,17 @@ mod tests {
         );
         let mut c = canvas(16, 12);
         assert!(draw_pose(&mut c, &act, 1).is_err());
+    }
+
+    #[test]
+    fn wmf_colour_count() {
+        // 100,000 pens of distinct colours: an indexed sheet takes at most 255.
+        let part = (0..100_000u32)
+            .fold(WmfBuilder::new([0, 0, 100, 100]), |b, i| {
+                b.record(0x02FA, &[0, 0, 0, i as u16, (i >> 16) as u16])
+            })
+            .build();
+        let act = actor(vec![PayloadSpec::Wmf(part)], 0);
+        assert_eq!(collect_colors(&act).len(), 256);
     }
 }

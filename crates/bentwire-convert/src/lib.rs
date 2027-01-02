@@ -150,9 +150,8 @@ pub fn convert_to_package_with(source: &Path, opts: &ConvertOptions) -> Result<P
             let colours = crate::wmf::collect_colors(&act_file);
             if colours.len() > 255 {
                 return Err(Error::Source(format!(
-                    "{}: {} distinct WMF colours do not fit an indexed sheet",
-                    source.display(),
-                    colours.len()
+                    "{}: more than 255 distinct WMF colours do not fit an indexed sheet",
+                    source.display()
                 )));
             }
             let key = (0..=255u8)
