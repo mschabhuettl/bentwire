@@ -141,6 +141,8 @@ pub fn convert_acf(
                 )));
             }
             let mut mouths: Vec<Mouth> = Vec::new();
+            // The base picture's pool index, taken at the first overlay that uses it.
+            let mut base_ix = None;
             for o in &fr.overlays {
                 let Some(d) = &o.data else {
                     continue; // empty overlay record: no mouth of this type
@@ -148,7 +150,8 @@ pub fn convert_acf(
                 let base = if d.replace_base.unwrap_or(0) != 0 {
                     Some(match &fr.base {
                         Some(BaseImage::Image { bitmap, .. }) => {
-                            vec![pool_layer(pool.add(pic(bitmap)), 0, 0, None)]
+                            let i = *base_ix.get_or_insert_with(|| pool.add(pic(bitmap)));
+                            vec![pool_layer(i, 0, 0, None)]
                         }
                         _ => vec![],
                     })
