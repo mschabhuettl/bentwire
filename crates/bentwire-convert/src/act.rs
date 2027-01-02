@@ -159,6 +159,13 @@ pub fn convert_act(
     }
     let (lw, lh) = (h.logical_w as u32, h.logical_h as u32);
     let (dw, dh) = (h.default_px_w as u32, h.default_px_h as u32);
+    // The display size within the limits of the loader (A-CHAR-4): vector poses are drawn at
+    // this size and twice it. Real actors: at most 240 x 180.
+    if dw.max(dh) > parse::MAX_DIM || u64::from(dw) * u64::from(dh) > parse::MAX_AREA {
+        return Err(Error::Source(format!(
+            "display size {dw} x {dh} beyond the format limits"
+        )));
+    }
     let mut m = empty_manifest(Family::Office97, [lw, lh]);
     m.character.display = Some([dw, dh]);
     let office = h.kind == 7;
@@ -330,6 +337,9 @@ pub fn convert_act(
                 palette,
                 transparent,
             } => {
+                // Every vector picture is dw x dh: stop before a picture that the 2x sheet
+                // cannot take (it would only be rejected when the sheet is laid out).
+                sheet_layout(dw, dh, pool.pics.len() + 1, 2)?;
                 let raster = |k: u32| -> Result<Vec<u8>, Error> {
                     let mut cv =
                         crate::wmf::Canvas::new(dw * k, dh * k, palette.clone(), *transparent);
