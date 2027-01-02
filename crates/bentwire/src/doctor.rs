@@ -663,6 +663,23 @@ pub fn scrub(s: &str, home: Option<&Path>, user: Option<&str>, host: Option<&str
     s
 }
 
+/// [`scrub`] on the string values of JSON text; keys stay as they are.
+fn scrub_json(s: &str, home: Option<&Path>, user: Option<&str>, host: Option<&str>) -> String {
+    fn walk(v: &mut Value, f: &dyn Fn(&str) -> String) {
+        match v {
+            Value::String(t) => *t = f(t),
+            Value::Array(a) => a.iter_mut().for_each(|x| walk(x, f)),
+            Value::Object(m) => m.values_mut().for_each(|x| walk(x, f)),
+            _ => {}
+        }
+    }
+    let Ok(mut v) = serde_json::from_str::<Value>(s) else {
+        return scrub(s, home, user, host);
+    };
+    walk(&mut v, &|t| scrub(t, home, user, host));
+    serde_json::to_string_pretty(&v).unwrap_or_default() + "\n"
+}
+
 /// Replace `word` where it is not part of a longer name (letters, digits, `-`, `_`).
 fn replace_word(s: &str, word: &str, with: &str) -> String {
     let is_name = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
@@ -736,9 +753,14 @@ pub fn run(json_out: bool) -> u8 {
     let host = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .ok()
         .map(|h| h.trim().to_string());
+    let (home, user, host) = (home.as_deref(), user.as_deref(), host.as_deref());
     print!(
         "{}",
-        scrub(&out, home.as_deref(), user.as_deref(), host.as_deref())
+        if json_out {
+            scrub_json(&out, home, user, host)
+        } else {
+            scrub(&out, home, user, host)
+        }
     );
     u8::from(v.iter().any(|c| c.level == Level::Problem))
 }
@@ -746,6 +768,26 @@ pub fn run(json_out: bool) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// B-DOC-1: a user or host named like a key leaves the keys of `--json` alone.
+    #[test]
+    fn b_doc_1_scrub_json_values_only() {
+        let text = render_json(
+            "1.0",
+            &[],
+            Some(&json!({"result": "/home/result/x", "level": 1})),
+        );
+        let out = scrub_json(
+            &text,
+            Some(Path::new("/home/result")),
+            Some("result"),
+            Some("level"),
+        );
+        let v: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["result"], "ok");
+        assert_eq!(v["probe"]["result"], "~/x");
+        assert_eq!(v["probe"]["level"], 1);
+    }
 
     #[test]
     fn b_doc_1_scrub() {
