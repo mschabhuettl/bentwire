@@ -179,6 +179,19 @@ mod tests {
         assert!(decode_flac_max(&f, 19999).is_err());
     }
 
+    #[test]
+    fn flac_format_is_checked() {
+        for bits in [0, 33, 40] {
+            let pcm = Pcm {
+                channels: 1,
+                rate: 8000,
+                bits,
+                data: vec![0; 40],
+            };
+            assert!(crate::write::encode_flac(&pcm).is_err(), "{bits} bits");
+        }
+    }
+
     fn wav(tag: u16, ch: u16, rate: u32, bits: u16, data: &[u8]) -> Vec<u8> {
         let mut fmt = Vec::new();
         fmt.extend_from_slice(&tag.to_le_bytes());

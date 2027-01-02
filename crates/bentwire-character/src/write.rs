@@ -443,6 +443,9 @@ fn png_end(mut out: Vec<u8>, raw: &[u8]) -> Result<Vec<u8>, Error> {
 pub fn encode_flac(pcm: &Pcm) -> Result<Vec<u8>, Error> {
     use flacenc::component::BitRepr;
     use flacenc::error::Verify;
+    if pcm.bits == 0 || pcm.bits > 32 {
+        return Err(Error::Sound(format!("{} bits per sample", pcm.bits)));
+    }
     let n = pcm.data.len() / pcm.bytes_per_sample();
     let samples: Vec<i32> = (0..n).map(|i| pcm.sample(i)).collect();
     let config = flacenc::config::Encoder::default()

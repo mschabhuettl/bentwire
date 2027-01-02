@@ -57,6 +57,13 @@ fn parse_adpcm_fmt(fmt: &[u8]) -> Result<AdpcmFmt, Error> {
             "MS ADPCM block smaller than its header (7 bytes per channel)".into(),
         ));
     }
+    // A block decodes to its 2 header samples plus 2 per data byte and channel; every real
+    // sound states exactly that (500, 1012 or 2036). More would pad each block with silence.
+    if samples_per_block > 2 + (block_align - 7 * channels) * 2 / channels {
+        return Err(Error::Source(
+            "MS ADPCM wSamplesPerBlock above what one block holds".into(),
+        ));
+    }
     Ok(AdpcmFmt {
         channels,
         rate,
@@ -144,10 +151,15 @@ pub fn decode_source_sound(riff: &[u8], short_ok: bool) -> Result<Decoded, Error
             if fmt.len() < 16 {
                 return Err(Error::Source("short fmt chunk".into()));
             }
+            let (channels, bits) = (u16le(fmt, 2).unwrap(), u16le(fmt, 14).unwrap());
+            // As for package sounds (bentwire_character::audio::decode_sound).
+            if channels == 0 || bits == 0 || bits > 32 {
+                return Err(Error::Source("bad WAVE format".into()));
+            }
             Ok(Decoded::Pcm(Pcm {
-                channels: u16le(fmt, 2).unwrap(),
+                channels,
                 rate: u32::from_le_bytes([fmt[4], fmt[5], fmt[6], fmt[7]]),
-                bits: u16le(fmt, 14).unwrap(),
+                bits,
                 data: data.to_vec(),
             }))
         }
@@ -295,5 +307,57 @@ mod tests {
         let mut b = header(0, 16, 0, 0);
         b.extend(std::iter::repeat_n(0x88, 200));
         assert!(msadpcm(&fmt(1, 207, 402), &b, false).is_ok());
+    }
+
+    /// `fmt ` chunk of MS ADPCM with the standard coefficients.
+    fn adpcm_fmt(nch: u16, align: u16, spb: u16) -> Vec<u8> {
+        let mut raw = vec![2u8, 0];
+        raw.extend_from_slice(&nch.to_le_bytes());
+        raw.extend_from_slice(&11025u32.to_le_bytes());
+        raw.extend_from_slice(&0u32.to_le_bytes());
+        raw.extend_from_slice(&align.to_le_bytes());
+        raw.extend_from_slice(&4u16.to_le_bytes());
+        raw.extend_from_slice(&32u16.to_le_bytes());
+        raw.extend_from_slice(&spb.to_le_bytes());
+        raw.extend_from_slice(&7u16.to_le_bytes());
+        for (a, b) in STD_COEFS {
+            raw.extend_from_slice(&(a as i16).to_le_bytes());
+            raw.extend_from_slice(&(b as i16).to_le_bytes());
+        }
+        raw
+    }
+
+    #[test]
+    fn adpcm_block_layout_limit() {
+        // One 7-byte block holds 2 samples per channel, yet claims 65535: every input byte
+        // would become about 18,700 output bytes.
+        assert!(parse_adpcm_fmt(&adpcm_fmt(1, 7, 65535)).is_err());
+        assert!(parse_adpcm_fmt(&adpcm_fmt(1, 7, 3)).is_err());
+        assert!(parse_adpcm_fmt(&adpcm_fmt(2, 2048, 2037)).is_err());
+        // What a block decodes to (all real files): 2 + 2 * data bytes / channels.
+        for (nch, align, spb) in [(1, 7, 2), (1, 256, 500), (1, 512, 1012), (2, 2048, 2036)] {
+            assert!(parse_adpcm_fmt(&adpcm_fmt(nch, align, spb)).is_ok());
+        }
+    }
+
+    #[test]
+    fn pcm_format_is_checked() {
+        // 16-byte PCM `fmt ` with the given channels and bits, one data byte.
+        let wave = |nch: u16, bits: u16| {
+            let mut w = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0".to_vec();
+            w.extend_from_slice(&nch.to_le_bytes());
+            w.extend_from_slice(&11025u32.to_le_bytes());
+            w.extend_from_slice(&11025u32.to_le_bytes());
+            w.extend_from_slice(&1u16.to_le_bytes());
+            w.extend_from_slice(&bits.to_le_bytes());
+            w.extend_from_slice(b"data\x01\0\0\0\x80\0");
+            w
+        };
+        for (nch, bits) in [(1, 0), (1, 33), (1, 40), (0, 8)] {
+            assert!(decode_source_sound(&wave(nch, bits), false).is_err());
+        }
+        for (nch, bits) in [(1, 8), (2, 16), (1, 24), (8, 32)] {
+            assert!(decode_source_sound(&wave(nch, bits), false).is_ok());
+        }
     }
 }
