@@ -134,14 +134,15 @@ fn read_file(p: &Path) -> std::io::Result<Vec<u8>> {
     Ok(v)
 }
 
-/// Bytes a PNG decodes to by its header (1 per pixel indexed, else 4); 0 if it is none.
-fn png_bytes(b: &[u8]) -> u64 {
+/// Bytes a PNG decodes to by its header (1 per pixel indexed unless `rgba`, else 4); 0 if
+/// it is none.
+fn png_bytes(b: &[u8], rgba: bool) -> u64 {
     if b.len() < 26 || !b.starts_with(b"\x89PNG\r\n\x1a\n") || &b[12..16] != b"IHDR" {
         return 0;
     }
     let w = u32::from_be_bytes([b[16], b[17], b[18], b[19]]) as u64;
     let h = u32::from_be_bytes([b[20], b[21], b[22], b[23]]) as u64;
-    w * h * if b[25] == 3 { 1 } else { 4 }
+    w * h * if b[25] == 3 && !rgba { 1 } else { 4 }
 }
 
 /// Takes `n` bytes from the media budget `left` (A-CHAR-4).
@@ -227,13 +228,20 @@ impl Character {
         for s in &manifest.sheets {
             let files = std::iter::once((1, &s.file)).chain(s.hidpi.iter().map(|(k, f)| (*k, f)));
             for (key, file) in files {
+                let mut spent = 0;
                 let r = pkg
                     .read(file)
-                    .and_then(|b| spend(&mut left, png_bytes(&b)).map(|_| b))
-                    .and_then(|b| decode(file, &b))
+                    .and_then(|b| {
+                        let n = png_bytes(&b, false);
+                        spend(&mut left, n)?;
+                        spent = n;
+                        decode(file, &b)
+                    })
                     .map_err(|e| e.to_string())
                     .and_then(|img| image::check_grid(s, key, &img).map(|_| img));
                 if let Err(e) = &r {
+                    // Nothing is kept of a picture that failed.
+                    left += spent;
                     warnings.push(format!("sheet {} ({file}): {e}", s.id));
                 }
                 sheets.files.insert((s.id.clone(), key), r);
@@ -253,9 +261,10 @@ impl Character {
         }
         let icon = match &manifest.icon {
             None => None,
+            // Kept as RGBA, whatever the file holds.
             Some(i) => match pkg
                 .read(&i.file)
-                .and_then(|b| spend(&mut left, png_bytes(&b)).map(|_| b))
+                .and_then(|b| spend(&mut left, png_bytes(&b, true)).map(|_| b))
                 .and_then(|b| image::decode_png(&b))
             {
                 Ok(img) => Some(img.to_rgba()),
@@ -408,6 +417,38 @@ mod tests {
         let bad: Vec<_> = c.warnings.iter().filter(|w| w.contains("budget")).collect();
         assert_eq!(bad.len(), 1, "{:?}", c.warnings);
         assert!(bad[0].starts_with("sheet c "), "{bad:?}");
+        // A picture that fails to decode gives its share back.
+        let mut broken = png(20, 20);
+        let n = broken.len();
+        broken[n - 20] ^= 0xFF;
+        std::fs::write(d.join("s/a.png"), &broken).unwrap();
+        std::fs::write(d.join("s/b.png"), png(20, 20)).unwrap();
+        let text = std::fs::read_to_string(d.join("character.toml")).unwrap();
+        // Sheet a is the broken one, b and c share the good file.
+        let text = text
+            .replace("s/a.png", "s/b.png")
+            .replacen("s/b.png", "s/a.png", 1);
+        std::fs::write(d.join("character.toml"), &text).unwrap();
+        let pkg = Package::open(&d).unwrap();
+        let c =
+            Character::from_package_within(&pkg, &mut |_, b| image::decode_png(b), 1000).unwrap();
+        assert!(
+            !c.warnings.iter().any(|w| w.contains("budget")),
+            "{:?}",
+            c.warnings
+        );
+        assert!(
+            c.warnings.iter().any(|w| w.starts_with("sheet a ")),
+            "{:?}",
+            c.warnings
+        );
+        // The icon is kept as RGBA: 4 bytes per pixel count.
+        let text = text.replacen("[character]", "[icon]\nfile = \"s/b.png\"\n[character]", 1);
+        std::fs::write(d.join("character.toml"), &text).unwrap();
+        let pkg = Package::open(&d).unwrap();
+        let c =
+            Character::from_package_within(&pkg, &mut |_, b| image::decode_png(b), 2399).unwrap();
+        assert!(c.icon.is_none(), "{:?}", c.warnings);
         let _ = std::fs::remove_dir_all(&d);
     }
 }
