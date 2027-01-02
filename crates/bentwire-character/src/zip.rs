@@ -30,7 +30,8 @@ pub struct Entry {
     pub method: u16,
     data_start: usize,
     comp_size: usize,
-    size: usize,
+    /// Uncompressed size as declared.
+    pub size: usize,
     crc: u32,
 }
 

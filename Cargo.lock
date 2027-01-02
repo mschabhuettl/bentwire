@@ -250,7 +250,6 @@ dependencies = [
  "wayland-protocols-plasma",
  "wayland-protocols-wlr",
  "zbus",
- "zip",
 ]
 
 [[package]]

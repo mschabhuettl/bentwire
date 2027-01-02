@@ -4,7 +4,6 @@
 use bentwire_character::addon::{self, Kind};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
@@ -273,24 +272,19 @@ fn entry_id(path: &Path) -> String {
 const MAX_MANIFEST: u64 = 4 << 20;
 
 pub fn read_manifest_text(path: &Path) -> Result<String, String> {
-    let mut s = String::new();
-    if path.is_dir() {
-        let f = std::fs::File::open(path.join("character.toml")).map_err(|e| e.to_string())?;
-        f.take(MAX_MANIFEST + 1)
-            .read_to_string(&mut s)
-            .map_err(|e| e.to_string())?;
-    } else {
-        let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
-        let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
-        let m = z.by_name("character.toml").map_err(|e| e.to_string())?;
-        m.take(MAX_MANIFEST + 1)
-            .read_to_string(&mut s)
-            .map_err(|e| e.to_string())?;
-    }
-    if s.len() as u64 > MAX_MANIFEST {
+    // The loader's package reading (A-CHAR-4): regular files only, a bounded `.bwc` read by
+    // its own ZIP reader (no ZIP64, at most 65535 entries).
+    use bentwire_character::Package;
+    let pkg = Package::open(path).map_err(|e| e.to_string())?;
+    let size = match &pkg {
+        Package::Folder(d) => std::fs::metadata(d.join("character.toml")).map_or(0, |m| m.len()),
+        Package::Zip(z) => z.entry("character.toml").map_or(0, |e| e.size as u64),
+    };
+    if size > MAX_MANIFEST {
         return Err(format!("character.toml larger than {MAX_MANIFEST} bytes"));
     }
-    Ok(s)
+    let b = pkg.read("character.toml").map_err(|e| e.to_string())?;
+    String::from_utf8(b).map_err(|_| "character.toml is not UTF-8".into())
 }
 
 /// The cheap check: the manifest parses, `format = 1`, `family` is known.
@@ -355,14 +349,10 @@ mod tests {
     /// or not.
     #[test]
     fn a_char_4_manifest_read_is_bounded() {
-        use std::io::Write;
         let d = tempdir();
         let big = format!("format = 1\n#{}\n", " ".repeat(MAX_MANIFEST as usize));
-        let mut z = zip::ZipWriter::new(std::fs::File::create(d.join("big.bwc")).unwrap());
-        z.start_file("character.toml", zip::write::SimpleFileOptions::default())
-            .unwrap();
-        z.write_all(big.as_bytes()).unwrap();
-        z.finish().unwrap();
+        let z = bentwire_character::zip::write(&[("character.toml", big.as_bytes(), true)]);
+        std::fs::write(d.join("big.bwc"), z.unwrap()).unwrap();
         assert!(std::fs::metadata(d.join("big.bwc")).unwrap().len() < 1 << 20);
         assert!(read_manifest_text(&d.join("big.bwc")).is_err());
         std::fs::create_dir_all(d.join("big")).unwrap();
@@ -370,6 +360,14 @@ mod tests {
         assert!(read_manifest_text(&d.join("big")).is_err());
         write_char(&d, "small", "agent");
         assert!(read_manifest_text(&d.join("small")).is_ok());
+        // A FIFO is not waited on.
+        std::fs::create_dir_all(d.join("fifo")).unwrap();
+        let st = std::process::Command::new("mkfifo")
+            .arg(d.join("fifo/character.toml"))
+            .status()
+            .unwrap();
+        assert!(st.success());
+        assert!(read_manifest_text(&d.join("fifo")).is_err());
     }
 
     #[test]

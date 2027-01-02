@@ -26,7 +26,6 @@ libc = "0.2"
 env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
 # deflate-flate2 keeps flate2 on its default backend (miniz_oxide); the "deflate" feature
 # switches it to zlib-rs for the whole build and so changes the bytes of written .bwc files.
-zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 rodio = { version = "0.21", default-features = false, features = ["playback"] }
 smithay-client-toolkit = "0.21"
 ksni = { version = "0.4", default-features = false, features = ["blocking", "zruntime"] }
