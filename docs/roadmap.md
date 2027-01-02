@@ -186,6 +186,38 @@ track the current state.
 - Results of the owner's hardware test first (issues #4, #5, #7, #8).
 - Flathub: the submission, once the app ID and its domain are decided.
 
+## 1.0
+
+1.0 is the promise that scripts, integrations and character files written against it keep
+working for all of 1.x.
+
+**Stable from 1.0** (changes only in 2.0):
+
+- The D-Bus API `org.bentwire.Agent1` and `org.bentwire.Character1`: methods, signals,
+  properties, their types and meaning, the error names (docs/dbus.md;
+  `docs/dbus/org.bentwire.Agent.xml`, pinned by the e2e test
+  `spec_5_1_introspection_matches_docs_dbus_xml`). `org.bentwire.Test1` is not part of it.
+- The character format `format = 1` (docs/character-format.md), pinned by the frozen packages
+  in `crates/bentwire-character/tests/format1/`, and the add-on format (docs/addon-format.md).
+- The CLI: commands, options, what they print on stdout and their exit codes (spec 5.5, the
+  man pages). Messages on stderr may change.
+- `config.toml` keys and their meaning, and the client hooks' interfaces (shell, Claude
+  Code, git, systemd).
+
+**Allowed in 1.x:** new methods, signals, properties, CLI commands and options, config keys
+and optional manifest keys that old readers may ignore (character-format 8); bug fixes that
+make behaviour match the spec. A name that is to go is marked deprecated in the docs and the
+CHANGELOG and keeps working until 2.0.
+
+**Not covered:** the state file (`state.toml`, migrated by the daemon), the caches, the
+log output, `bentwire doctor`'s wording and the Test1 interface.
+
+**1.0 is released when:** the owner's hardware test issues (#4, #5, #7, #8) are resolved or
+documented as known gaps; the review of untrusted input (character install, parsers,
+config) is done and its findings fixed; state and config files of earlier versions load
+(fixtures in the tests); every check of docs/releasing.md passes on the release commit;
+a 1.0.0-rc.1 has been out without a new blocking report. Flathub is not a condition.
+
 ## Own characters (after 0.2)
 
 - Free (CC0) characters made by code, with no image generators. Each character is
