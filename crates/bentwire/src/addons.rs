@@ -407,7 +407,7 @@ pub(crate) fn extract(file: &Path, to: &Path, limits: &Limits) -> Result<(), Str
     let mut names = limits.entries;
     if magic[..n].starts_with(b"PK") {
         // Before the zip crate reads the whole central directory into memory.
-        if zip_entries(&mut f).map_err(io)? > limits.entries as u64 {
+        if zip_entries(&mut f).map_err(io)?? > limits.entries as u64 {
             return Err(too_many());
         }
         let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
@@ -478,7 +478,7 @@ pub(crate) fn extract(file: &Path, to: &Path, limits: &Limits) -> Result<(), Str
 /// The entry count of a zip file's end of central directory record (0 when there is none;
 /// the zip crate then fails on its own). A Zip64 archive stores 0xFFFF here, which is above
 /// any entry limit.
-fn zip_entries(f: &mut std::fs::File) -> std::io::Result<u64> {
+fn zip_entries(f: &mut std::fs::File) -> std::io::Result<Result<u64, String>> {
     use std::io::SeekFrom;
     let len = f.seek(SeekFrom::End(0))?;
     let back = len.min(22 + 0xFFFF);
@@ -486,15 +486,27 @@ fn zip_entries(f: &mut std::fs::File) -> std::io::Result<u64> {
     let mut tail = Vec::with_capacity(back as usize);
     f.by_ref().take(back).read_to_end(&mut tail)?;
     f.rewind()?;
-    // Every end record whose comment reaches the end of the file could be the one the
-    // zip crate uses; the largest count of them counts.
+    // Only plain archives: an end record whose comment ends the file, no ZIP64. Every such
+    // record could be the one the zip crate uses; the largest count of them counts.
     let u16_at = |i: usize| u16::from_le_bytes([tail[i], tail[i + 1]]) as usize;
-    let n = (0..tail.len().saturating_sub(21))
+    let ends: Vec<usize> = (0..tail.len().saturating_sub(21))
         .filter(|&i| &tail[i..i + 4] == b"PK\x05\x06" && i + 22 + u16_at(i + 20) == tail.len())
-        .map(|i| u16_at(i + 10))
+        .collect();
+    let zip64 = |i: usize| {
+        u16_at(i + 10) == 0xFFFF
+            || tail[i + 12..i + 20].chunks(4).any(|c| c == [0xFF; 4])
+            || (i >= 20 && &tail[i - 20..i - 16] == b"PK\x06\x07")
+    };
+    if ends.is_empty() || ends.iter().any(|&i| zip64(i)) {
+        return Ok(Err(
+            "not a plain ZIP archive (data after its end, or ZIP64)".into(),
+        ));
+    }
+    Ok(Ok(ends
+        .iter()
+        .map(|&i| u16_at(i + 10) as u64)
         .max()
-        .unwrap_or(0);
-    Ok(n as u64)
+        .unwrap_or(0)))
 }
 
 fn too_many(limit: usize) -> String {
@@ -792,7 +804,20 @@ mod tests {
         }
         w.finish().unwrap();
         let n = zip_entries(&mut std::fs::File::open(&z).unwrap()).unwrap();
-        assert_eq!(n, 20);
+        assert_eq!(n, Ok(20));
+        // Bytes after the end record, or ZIP64: not a plain archive, refused.
+        let plain = std::fs::read(&z).unwrap();
+        let mut trailing = plain.clone();
+        trailing.push(0);
+        let mut zip64 = plain.clone();
+        let eocd = zip64.len() - 22 - 22;
+        assert_eq!(&zip64[eocd..eocd + 4], b"PK\x05\x06");
+        zip64[eocd + 12..eocd + 16].copy_from_slice(&[0xFF; 4]);
+        for (tag, bytes) in [("trailing", trailing), ("zip64", zip64)] {
+            std::fs::write(&z, bytes).unwrap();
+            let n = zip_entries(&mut std::fs::File::open(&z).unwrap()).unwrap();
+            assert!(n.is_err(), "{tag}: {n:?}");
+        }
     }
 
     #[test]
@@ -850,7 +875,7 @@ mod tests {
         zip_file(&mz, &many_zip, None);
         assert_eq!(
             zip_entries(&mut std::fs::File::open(&mz).unwrap()).unwrap(),
-            11
+            Ok(11)
         );
         // An end record claiming 60000 entries is refused before the central directory is
         // read (the zip crate would reserve memory for all of them).
