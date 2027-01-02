@@ -2679,7 +2679,9 @@ bridges `command`; other keys are errors.
   extension data, which are held in memory) have at most 1 MiB. The limits are checked
   while downloading (curl's output is cut off) and unpacking, so no more is ever written
   or held; the install fails with `<what> more than <limit> (the limit for add-on
-  archives)`. A folder is not limited.
+  archives)`. A folder is not limited. A ZIP must be plain: its end record ends the file
+  (no data after it) and it uses no ZIP64; the entry count is read from every end record
+  that could be the real one before the central directory is read.
 - A character or balloon-theme add-on is enabled by its install. A bridge is never enabled
   by an install: a bridge that replaces an enabled add-on of the same name is disabled
   first, before its files are in place.
