@@ -741,31 +741,14 @@ fn fail(m: impl Into<String>) -> Fail {
     Fail::Exit(1, Some(m.into()))
 }
 
-fn run_tool(cmd: &mut Command) -> Result<(), Fail> {
-    let what = format!("{:?}", cmd.get_program());
-    match cmd.status() {
-        Ok(s) if s.success() => Ok(()),
-        Ok(s) => Err(fail(format!("{what} failed ({s})"))),
-        Err(e) => Err(fail(format!("cannot run {what}: {e}"))),
-    }
-}
-
 /// Quiet curl (`-sS`: no progress meter, errors still shown) for `url`; HTTPS or a local
-/// file, and redirects only to HTTPS. It writes to stdout unless given `-o`.
+/// file, and redirects only to HTTPS. It writes to stdout.
 fn curl(url: &str) -> Command {
     let mut c = Command::new("curl");
     c.args(["-fsSL", "--proto", "=https,file", "--proto-redir", "=https"])
         .args(["--retry", "2"])
         .arg(url);
     c
-}
-
-fn download(url: &str, to: &Path) -> Result<(), Fail> {
-    match curl(url).arg("-o").arg(to).status() {
-        Ok(s) if s.success() => Ok(()),
-        Ok(_) => Err(fail(format!("downloading {url} failed"))),
-        Err(e) => Err(fail(format!("cannot run \"curl\": {e}"))),
-    }
 }
 
 fn sha256_hex(p: &Path) -> Result<String, Fail> {
@@ -830,7 +813,7 @@ fn install_into(pack: &str, tmp: &Path, dest: &Path) -> Result<String, Fail> {
     let base = base.trim_end_matches('/');
     let prefix = format!("bentwire-{pack}-");
     let sums = tmp.join("sha256sums.txt");
-    download(&format!("{base}/sha256sums.txt"), &sums)?;
+    addons::download(&format!("{base}/sha256sums.txt"), &sums, 1 << 20)?;
     let text = std::fs::read_to_string(&sums).map_err(|e| fail(format!("sha256sums.txt: {e}")))?;
     let (hash, name) = text
         .lines()
@@ -841,39 +824,24 @@ fn install_into(pack: &str, tmp: &Path, dest: &Path) -> Result<String, Fail> {
     let version = name[prefix.len()..name.len() - ".tar.gz".len()].to_string();
     let archive = tmp.join(name);
     eprintln!("bentwire: downloading {name}");
-    download(&format!("{base}/{name}"), &archive)?;
+    addons::download(&format!("{base}/{name}"), &archive, addons::LIMITS.packed)?;
     if sha256_hex(&archive)? != hash {
         return Err(fail(format!(
             "{name}: SHA-256 does not match sha256sums.txt"
         )));
     }
-    let list = Command::new("tar")
-        .arg("-tzf")
-        .arg(&archive)
-        .output()
-        .map_err(|e| fail(format!("cannot run tar: {e}")))?;
-    let names = String::from_utf8_lossy(&list.stdout);
-    if !list.status.success()
-        || names.lines().any(|n| {
-            !(n == format!("{pack}/") || n.starts_with(&format!("{pack}/")))
-                || n.split('/').any(|c| c == "..")
-        })
-    {
+    // The add-on rules (B-ADDON-2): folders and regular files only, paths inside, limits.
+    let unpack = tmp.join("unpack");
+    addons::extract(&archive, &unpack, &addons::LIMITS)
+        .map_err(|e| fail(format!("{name}: {e}")))?;
+    let top: Vec<_> = std::fs::read_dir(&unpack)
+        .map_err(|e| fail(format!("{}: {e}", unpack.display())))?
+        .map(|d| d.map(|d| d.file_name()))
+        .collect::<Result<_, _>>()
+        .map_err(|e| fail(format!("{}: {e}", unpack.display())))?;
+    if top != [std::ffi::OsString::from(pack)] {
         return Err(fail(format!("{name}: not a {pack} pack archive")));
     }
-    let unpack = tmp.join("unpack");
-    std::fs::create_dir(&unpack).map_err(|e| fail(format!("{}: {e}", unpack.display())))?;
-    run_tool(
-        Command::new("tar")
-            .arg("-xzf")
-            .arg(&archive)
-            .arg("-C")
-            .arg(&unpack)
-            .arg("--no-same-owner")
-            // Extraction time as mtime: releases carry one fixed time, and discovery caches
-            // by mtime and size.
-            .arg("-m"),
-    )?;
     let new = unpack.join(pack);
     if !new.join("pack.toml").is_file() {
         return Err(fail(format!("{name}: no {pack}/pack.toml")));

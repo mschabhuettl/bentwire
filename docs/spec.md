@@ -2525,7 +2525,8 @@ Exit status:
   `https://github.com/mschabhuettl/bentwire-<pack>/releases/latest/download`), and
   checks the SHA-256. curl runs quiet (`-sS`: no progress meter, errors shown); the CLI
   prints one line of its own on stderr, `bentwire: downloading <archive name>`.
-- Unpacks the archive (top-level `<pack>/` only) with `tar` into a temporary directory
+- Unpacks the archive (top-level `<pack>/` only) by the rules and limits of B-ADDON-2
+  (folders and regular files only, the download too is capped) into a temporary directory
   in `$XDG_DATA_HOME/bentwire/characters/`, then renames `<pack>/` into place,
   replacing an older copy as a whole. A git checkout or a symbolic link at
   `characters/<pack>` is left alone with a message. Any failure leaves the installed
@@ -2533,8 +2534,7 @@ Exit status:
 - If the daemon runs (it is not started for this), the CLI lists its characters, which
   makes it rescan (B-CHAR-1) and apply B-CHAR-4.
 - Reason: the classics are Microsoft data and cannot be packaged, and every mascot has its
-  own licence; `curl` and `tar` are in every base system, so no HTTP or TLS library is
-  needed.
+  own licence; `curl` is in every base system, so no HTTP or TLS library is needed.
 
 **B-DOC-1 `bentwire doctor`.** **bentwire decision.**
 - Says whether this machine can run bentwire well, for users and bug reports. The daemon's

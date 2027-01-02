@@ -1620,6 +1620,37 @@ fn b_cli_1_install_mascots() {
     );
     assert!(dest.join("ferris").is_dir());
     assert!(dest.join("pack.toml").is_file());
+    // Only folders and regular files are unpacked (as for add-ons, B-ADDON-2): an archive
+    // with a link fails and leaves the installed copy alone.
+    let stage = e.dir.join("stage-mascots-2026.12.1");
+    copy_dir(&dest, &stage.join("mascots"));
+    std::os::unix::fs::symlink("/dev/zero", stage.join("mascots/ferris/link")).unwrap();
+    let rel = e.dir.join("release-mascots-2026.12.1");
+    std::fs::create_dir_all(&rel).unwrap();
+    let archive = "bentwire-mascots-2026.12.1.tar.gz";
+    let st = std::process::Command::new("tar")
+        .arg("-czf")
+        .arg(rel.join(archive))
+        .arg("-C")
+        .arg(&stage)
+        .arg("mascots")
+        .status()
+        .unwrap();
+    assert!(st.success());
+    let sum = std::process::Command::new("sha256sum")
+        .arg(archive)
+        .current_dir(&rel)
+        .output()
+        .unwrap();
+    std::fs::write(rel.join("sha256sums.txt"), sum.stdout).unwrap();
+    let (code, _, se) = out(&e.cli_env(
+        &["characters", "install", "mascots"],
+        &[("BENTWIRE_MASCOTS_URL", format!("file://{}", rel.display()))],
+    ));
+    assert_eq!(code, 1, "{se}");
+    assert!(se.contains("not allowed"), "{se}");
+    assert!(!dest.join("ferris/link").exists());
+    assert!(dest.join("pack.toml").is_file());
     let (code, _, se) = out(&e.cli(&["characters", "install", "other"]));
     assert_eq!(code, 1, "{se}");
     assert!(se.contains("classics or mascots"), "{se}");

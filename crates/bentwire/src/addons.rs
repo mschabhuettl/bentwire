@@ -14,13 +14,13 @@ const USAGE: &str =
 
 /// B-ADDON-2: an archive or download has at most `packed` bytes, unpacks to at most
 /// `unpacked` bytes and has at most `entries` entries.
-struct Limits {
-    packed: u64,
+pub(crate) struct Limits {
+    pub(crate) packed: u64,
     unpacked: u64,
     entries: usize,
 }
 
-const LIMITS: Limits = Limits {
+pub(crate) const LIMITS: Limits = Limits {
     packed: 256 << 20,
     unpacked: 1 << 30,
     entries: 10_000,
@@ -224,7 +224,7 @@ fn tell_daemon() {
 }
 
 /// B-ADDON-2: curl as in B-CLI-1, cut off after `max` bytes.
-fn download(url: &str, to: &Path, max: u64) -> Result<(), Fail> {
+pub(crate) fn download(url: &str, to: &Path, max: u64) -> Result<(), Fail> {
     let mut child = curl(url)
         .stdout(std::process::Stdio::piped())
         .spawn()
@@ -355,10 +355,7 @@ fn install_into(tmp: &Path, dir: &Path, src: &str, sha: Option<&str>) -> Result<
 }
 
 fn not_allowed(p: &Path) -> String {
-    format!(
-        "{}: links and special files are not allowed in an add-on",
-        p.display()
-    )
+    format!("{}: links and special files are not allowed", p.display())
 }
 
 /// Copy a folder; links and special files are refused, modes become 0755 or 0644.
@@ -394,7 +391,7 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
 /// folders and regular files with relative paths that stay inside are allowed; the mode
 /// becomes 0755 for executable files, else 0644, and the times are those of the unpacking.
 /// `limits` are checked while unpacking, so no more than they allow is ever written.
-fn extract(file: &Path, to: &Path, limits: &Limits) -> Result<(), String> {
+pub(crate) fn extract(file: &Path, to: &Path, limits: &Limits) -> Result<(), String> {
     let io = |e: std::io::Error| e.to_string();
     let mut f = std::fs::File::open(file).map_err(io)?;
     if f.metadata().map_err(io)?.len() > limits.packed {
